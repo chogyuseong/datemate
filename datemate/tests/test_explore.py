@@ -42,7 +42,9 @@ def test_default_list_is_public_data_with_photos_first(api):
     # 관광지·문화시설만(검색어가 없으면 동네를 몰라 상가정보는 없다). 사진 있는 곳이 먼저, 후보가 아닌 분류·다른 시·도는 빠진다.
     assert names == ['부산시립미술관', '해운대 해수욕장']
     assert all(p['id'].startswith('public:tour-') and p['region'] == '부산' for p in data['places'])
-    assert [c['contentTypeId'] for c in calls(api, 'tour_area')] == ['12', '14'] and not calls(api, 'store')
+    # 관광공사 목록 여럿은 동시에 부른다(2026-12-22 3차 QA-21). 부른 차례는 그때그때 달라 모아서 본다(결과 차례는 sources 가 지킨다).
+    assert sorted(c['contentTypeId'] for c in calls(api, 'tour_area')) == ['12', '14'] and not calls(api, 'store')
+    assert [s['source'] for s in data['sources']] == ['tour_area:12:all', 'tour_area:14:all']
     assert data['center'] is None and '동네 이름' in data['center_hint']
     assert '인기·별점 순위가 아니에요' in data['ranking_method'] and '공공 자료' in data['data_note']
     assert not api['naver'], '기본 목록은 네이버 검색을 부르지 않는다'

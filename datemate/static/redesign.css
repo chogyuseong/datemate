@@ -345,6 +345,11 @@ body.mode-travel { --hong:#1D4ED8; --accent:var(--hong); --accent-soft:rgba(37,9
 #conditions :is(.transport-group,.detail-setting) .segmented { gap:4px; padding:4px; border:1px solid #E2E8F0; border-radius:16px; background:var(--platform); }
 #conditions :is(.transport-group,.detail-setting) .quick-chip { min-height:40px; padding:6px 4px; border:0; border-radius:12px; background:none; color:var(--muted); font-size:14px; }
 #conditions :is(.transport-group,.detail-setting) .quick-chip[aria-pressed=true] { background:#fff; color:var(--hong); font-weight:800; box-shadow:inset 0 -3px 0 var(--hong),0 1px 3px rgba(17,24,39,.12); }
+/* 휴대폰·터치 화면: 이동 수단·실내외 칩의 누르는 높이 40px → 44px(2026-12-22 3차 QA-24, 위 2-0) QA-17 과 같은 기준). 글자 크기는 그대로.
+   위 규칙과 명시도가 같아 이 뒤에 둔다. 함께 볼 것: tests/test_qa_3rd_2026_12_22.py. */
+@media(max-width:720px), (pointer:coarse) {
+  #conditions :is(.transport-group,.detail-setting) .quick-chip { min-height:44px; }
+}
 #conditions .budget-note { margin:8px 0 0; }
 /* 한 줄 요청·상세 조건 접힘. */
 #conditions details.simple-dream,#conditions .simple-extra-options { margin:0; padding:0; border:1px solid #E2E8F0; border-radius:16px; background:var(--platform); overflow:hidden; }
@@ -352,6 +357,9 @@ body.mode-travel { --hong:#1D4ED8; --accent:var(--hong); --accent-soft:rgba(37,9
 #conditions details[open].simple-dream>summary,#conditions .simple-extra-options[open]>summary { border-bottom:1px solid #E2E8F0; }
 #conditions details.simple-dream[open],#conditions .simple-extra-options[open] { padding-bottom:20px; background:#fff; }
 #conditions details.simple-dream>:not(summary),#conditions .simple-extra-options>:not(summary) { margin:16px 20px 0; }
+/* 폭 100% 단추(.full, 한 줄 요청의 '이 마음으로 조건 채우기' #parse)는 위 좌우 여백 20px 이 더해져 카드 오른쪽 밖으로 나갔다
+   (2026-12-22 3차 QA-22, 1366px: 카드 끝 1150·단추 끝 1169, 단추로 초점이 가면 카드 안 내용이 왼쪽으로 20px 밀렸다). 여백만큼 폭을 줄여 위 입력 칸과 같은 좌우 끝에 둔다. */
+#conditions details.simple-dream>.full,#conditions .simple-extra-options>.full { width:calc(100% - 40px); }
 #conditions .simple-extra-hint { font-size:14px; font-weight:500; color:var(--muted); }
 #conditions .detail-badge { padding:2px 10px; border:1px solid #A7F3D0; border-radius:var(--radius-pill); background:#ECFDF5; color:var(--accent-safe); font-size:14px; }
 /* 배지가 보이면(설정한 상세 조건이 있으면) 회색 안내는 숨긴다(시안). */
@@ -377,6 +385,11 @@ body.mode-travel { --hong:#1D4ED8; --accent:var(--hong); --accent-soft:rgba(37,9
 #conditions #parse-notice:empty { display:none; }
 #conditions #submit-plan { display:flex; align-items:center; justify-content:center; min-height:56px; border:0; border-radius:16px; background:var(--hong); color:#fff; font-size:17px; font-weight:800; }
 #conditions #submit-plan:hover { filter:brightness(.94); }
+/* 넓은 화면의 간격(2026-12-22 3차 QA-25): '지도에서 고르기'가 위 검색칸에, '내 데이터 관리' 카드(privacy-controls.js)가 코스 만들기 카드에 붙어 있었다(0px).
+   지도 단추 위 12px, 코스 만들기 칸(.conditions) 아래 28px. 휴대폰은 아래 @media(max-width:800px)(10px)와 home.css(.conditions 28px)가 정한 값 그대로.
+   결과 화면에서는 .conditions 가 hidden 이라(app.js) 아래 여백이 생기지 않는다. */
+#conditions #origin-location > button { margin-top:12px; }
+#planner-section .conditions.panel { margin-bottom:28px; }
 #conditions .saved-decisions { justify-self:start; min-height:44px; padding:8px 14px; border:0; background:none; color:var(--muted); text-decoration:underline; text-underline-offset:4px; }
 @media(max-width:800px) {
   #conditions.simple-plan-form { padding:20px 16px; }

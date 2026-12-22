@@ -1,0 +1,30 @@
+# Production check, four times a day. A failed run makes GitHub notify the repository owner.
+# Added after the 2026-12-22 outage (QA-20): the production database had been deleted, the home page
+# still loaded from the edge, and nobody was told that every API request was failing.
+# Each run wakes the sleeping container once, so keep the interval long.
+name: Production status
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: production-status
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # /api/status opens a session, so it fails when the container or its database is down.
+      # A cold start takes 8-40 seconds; six tries leave room for a slow one.
+      - name: API and database answer
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -sS -m 60 -o /dev/null -w '%{http_code}' https://datemate.guseong-family.workers.dev/api/status) || code=000
+            echo "attempt $attempt: $code"
+            if [ "$code" = 200 ]; then exit 0; fi
+            sleep 20
+          done
+          echo '::error::Production API is not answering. Check the container logs and the Neon project datemate-production.'
+          exit 1

@@ -48,3 +48,8 @@
 .shared-festival-visit::after { content:''; position:absolute; left:6px; top:2px; width:24px; height:24px; box-sizing:border-box; border:3px solid var(--cheong); border-radius:50%; background:#fff; }
 .shared-festival-visit h2 { margin:0 0 4px; font-family:var(--font-head); font-weight:800; font-size:19px; line-height:1.45; color:var(--cheong); }
 .shared-festival-visit p { margin:0 0 10px; }
+/* 휴대폰·터치 화면: 맨 아래 '나의 코스 만들기'(105×19px)의 누르는 높이를 44px 로(2026-12-22 3차 QA-24, redesign.css 2-0) QA-17 과 같은 기준).
+   이 링크는 shared.js 가 숨기지 않지만, display 가 [hidden] 을 풀지 않게 :not([hidden]) 로만 준다. */
+@media(max-width:720px), (pointer:coarse) {
+  main > a[href="/"]:not([hidden]) { display:inline-flex; align-items:center; min-height:44px; }
+}

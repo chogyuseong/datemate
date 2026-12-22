@@ -173,29 +173,62 @@ def center_for(region, q, keyword_rows=()):
 
 
 def public_list(region, activity="", q=""):
-    """공공 자료 기본 목록. dict(status, places, sources, center, …)."""
-    sources, tour_rows, center = [], [], None
+    """공공 자료 기본 목록. dict(status, places, sources, center, …).
+
+    공공 API 는 동시에 부른다(2026-12-22 3차 QA-21: 처음 찾는 동네가 관광공사 0.7초를 받은 뒤에야 상가정보 2.8초를 차례로 불러 서버 안에서만 3.7~7.3초).
+    검색어의 동네를 사전(center_for 의 dictionary)만으로 알면 관광공사 이름 검색과 상가정보 묶음들을 함께, 모르면 관광공사 결과로 중심을 정한 뒤
+    묶음끼리 함께 부른다. 검색어가 없을 때의 관광공사 목록 여러 개도 함께. 받은 결과는 예전 차례(관광공사 → 묶음 순서) 그대로 쓰므로
+    places·sources 의 순서와 내용, 부르는 API 와 수는 차례로 부를 때와 같다. 하루 상한(_reserve)은 각 호출이 그대로 확인한다."""
+    from concurrent.futures import ThreadPoolExecutor
+    from .request_usage import context_map
+
+    sources, tour_rows, center, stores = [], [], None, None
     tour_specs, sheets, keep = SPECS[activity]
-    if q:
-        found = public_places.tour_keyword(region, q)
-        sources.append(
-            dict(
-                source="tour_keyword", status=found.get("status"), rows=len(found.get("rows") or [])
+
+    def near(sheet):
+        return public_places.stores_near(sheet, center["lat"], center["lon"])
+
+    def fetch(job):
+        kind, value = job
+        if kind == "store":
+            return near(value)
+        if kind == "tour_keyword":
+            return public_places.tour_keyword(region, q)
+        return public_places.tour_area(region, *value)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        if q:
+            # 사전으로 찾은 중심은 관광공사 결과와 상관없다(center_for 는 사전을 먼저 보고, 없을 때만 관광공사 결과를 쓴다).
+            center = center_for(region, q)
+            jobs = [("tour_keyword", None)] + (
+                [("store", sheet) for sheet in sheets] if center else []
             )
-        )
-        tour_rows = list(found.get("rows") or [])
-        center = center_for(region, q, tour_rows)
-    else:
-        for content_type, lcls in tour_specs:
-            found = public_places.tour_area(region, content_type, lcls)
+            found, *early = context_map(pool, fetch, jobs)
             sources.append(
                 dict(
-                    source=f"tour_area:{content_type or 'all'}:{lcls or 'all'}",
+                    source="tour_keyword",
                     status=found.get("status"),
                     rows=len(found.get("rows") or []),
                 )
             )
-            tour_rows += found.get("rows") or []
+            tour_rows = list(found.get("rows") or [])
+            if center:
+                stores = early
+            else:
+                center = center_for(region, q, tour_rows)
+                if center:
+                    stores = context_map(pool, fetch, [("store", sheet) for sheet in sheets])
+        else:
+            areas = context_map(pool, fetch, [("tour_area", spec) for spec in tour_specs])
+            for (content_type, lcls), found in zip(tour_specs, areas):
+                sources.append(
+                    dict(
+                        source=f"tour_area:{content_type or 'all'}:{lcls or 'all'}",
+                        status=found.get("status"),
+                        rows=len(found.get("rows") or []),
+                    )
+                )
+                tour_rows += found.get("rows") or []
     places, seen = [], set()
     for row in tour_rows:
         place = public_places.tour_place(row, region)
@@ -210,8 +243,7 @@ def public_list(region, activity="", q=""):
     )
     if center:
         pairs = []
-        for sheet in sheets:
-            data, radius_m = public_places.stores_near(sheet, center["lat"], center["lon"])
+        for sheet, (data, radius_m) in zip(sheets, stores):
             sources.append(
                 dict(
                     source="store:" + sheet,
