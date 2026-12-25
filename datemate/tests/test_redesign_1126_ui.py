@@ -53,9 +53,9 @@ def test_quick_search_palette_finds_and_applies_a_neighborhood(audit_page):
     page.wait_for_function("document.getElementById('quick-search').open")
     field = page.locator('#quick-search-input')
     assert page.evaluate('document.activeElement.id') == 'quick-search-input'
-    # 처음에는 묶음별 전체 목록(페이지·상황 테마·인기 동네·시·도).
+    # 처음에는 묶음별 전체 목록(페이지·테마·인기 동네·시·도).
     groups = dialog.locator('.quick-search-group').all_inner_texts()
-    assert groups == ['페이지', '상황 테마', '인기 동네', '시·도']
+    assert groups == ['페이지', '테마', '인기 동네', '시·도']
     field.fill('성수')
     options = dialog.locator('[role=option]')
     assert options.all_inner_texts() == ['서울 성수']

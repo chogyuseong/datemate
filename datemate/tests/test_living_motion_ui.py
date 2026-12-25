@@ -127,14 +127,14 @@ def test_theme_cards_rise_once_when_scrolled_in(server):
     with browser_page(server, PHONE) as (page, _):
         open_home(page, server)
         assert page.evaluate("document.documentElement.classList.contains('motion-reveal')")
-        page.wait_for_function("document.querySelectorAll('#curation-situation .curation-card').length>0")
-        before = page.evaluate("getComputedStyle(document.querySelector('#curation-situation .curation-card')).opacity")
+        page.wait_for_function("document.querySelectorAll('#curation-do .curation-card').length>0")
+        before = page.evaluate("getComputedStyle(document.querySelector('#curation-do .curation-card')).opacity")
         assert before == "0", before
         page.evaluate("document.querySelector('#curation').scrollIntoView({block:'start'})")
-        page.wait_for_function("[...document.querySelectorAll('#curation-situation .curation-card')].slice(0,2).every(c=>getComputedStyle(c).opacity==='1')", timeout=4000)
+        page.wait_for_function("[...document.querySelectorAll('#curation-do .curation-card')].slice(0,2).every(c=>getComputedStyle(c).opacity==='1')", timeout=4000)
         page.evaluate("scrollTo(0,0)")
         page.wait_for_timeout(200)
-        assert page.evaluate("getComputedStyle(document.querySelector('#curation-situation .curation-card')).opacity") == "1"
+        assert page.evaluate("getComputedStyle(document.querySelector('#curation-do .curation-card')).opacity") == "1"
 
 
 def test_without_scripts_scene_and_cards_are_visible(server):

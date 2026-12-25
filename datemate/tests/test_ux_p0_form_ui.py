@@ -84,23 +84,28 @@ def test_area_then_submit_is_enough(audit_page):  # noqa: F811
 
 @pytest.mark.parametrize('width', [375, 1280])
 def test_theme_card_fills_tags_and_focuses_the_quick_submit(audit_page, width):  # noqa: F811
-    """테마 카드 → 채운 조건 태그 + '이 조건으로 바로 추천받기'에 포커스. 토스트는 하나(예전에는 두 핸들러가 겹쳤다)."""
+    """동네까지 채우는 테마(바로 시작 칩 '강릉 커피거리 드라이브') → 채운 조건 태그 + '이 조건으로 바로 추천받기'에 포커스. 토스트는 하나(예전에는 두 핸들러가 겹쳤다).
+    2026-12-25 '주말 떠나기 좋은 동네' 카드(서울 성수)를 없애 같은 흐름(theme-cards.js pickArea)을 타는 칩으로 본다.
+    강릉은 시험용 로컬 장소 자료가 없어(외부 호출 막음) 코스를 만드는 대신 보낸 요청 본문을 본다."""
+    from test_nationwide_home import intercept_plan_jobs, wait_for_job
     page, _, _ = audit_page
+    bodies = intercept_plan_jobs(page)
     page.set_viewport_size({'width': width, 'height': 900})
     page.wait_for_function('!!statusData')
-    page.get_by_role('tab', name='주말 떠나기 좋은 동네').click()
-    page.locator('[data-preset="서울 성수"]').click()
+    page.locator('#hero-quick button', has_text='강릉 커피거리 드라이브').click()
     tags = page.locator('#preset-tags')
     tags.wait_for()
-    assert tags.is_visible() and '서울 성수' in tags.inner_text()
+    assert tags.is_visible() and '강릉 안목해변' in tags.inner_text()
     go = tags.get_by_role('button', name='이 조건으로 바로 추천받기', exact=True)
     page.wait_for_function("document.activeElement?.classList.contains('preset-go')")
     toast_text = page.locator('#toast').text_content()
     assert '에서 시작하는 테마를 골랐어요' in toast_text and '날짜와 예산을 확인하고' not in toast_text, toast_text
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     go.click()
-    page.wait_for_selector('#plan-detail .stop', timeout=60000)
-    # 다른 지역을 고르면 태그를 지운다.
+    body = wait_for_job(page, bodies)
+    assert (body['region'], body['origin']['name'], body['transport'], body['date_subcategory']) == ('강원', '강원 강릉 안목해변 지역 중심', 'car', '사교적인')
+    # 다른 지역을 고르면 태그를 지운다('어디서' 단계는 동네를 채우면 접혀 다시 연다).
     page.locator('#edit-conditions').click()
+    page.evaluate("PlanSteps.open('where')")
     page.get_by_role('group', name='인기 동네').get_by_role('button', name='부산 해운대', exact=True).click()
     page.wait_for_function("document.getElementById('preset-tags').hidden")

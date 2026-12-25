@@ -1,6 +1,8 @@
-"""홈 인기 동네 카드 6곳의 기본 추천. 외부 호출 없음.
+"""이름 있는 동네(예전 홈 동네 카드)의 분위기 기본값으로 받는 추천. 외부 호출 없음.
 
-카드(static/theme-cards.js)는 data-mood로 데이트 분류를 넣지만 사용자가 고른 것이 아니라서 explicit_fields 가 비어 있다.
+2026-12-25 '주말 떠나기 좋은 동네' 카드를 없앴다. 분위기(mood)를 넣는 곳은 이제 바로 시작 칩 '강릉 커피거리 드라이브'(static/theme-cards.js
+HERO_QUICK_STARTS, '사교적인')뿐이지만, 아래 다섯 동네의 요청 본문은 서버의 '분류는 우선순위로만' 규칙을 지키는 회귀 시험으로 남긴다.
+분위기는 데이트 분류를 넣지만 사용자가 고른 것이 아니라서 explicit_fields 가 비어 있다.
 이 분류는 후보를 거르지 않고 우선순위로만 쓴다(app/taxonomy.py classification_strict). 그래서 엄격 추천이 status ok 로
 3안을 내고, '분류 확대' 완화 안내나 미충족 표시가 붙지 않아야 한다.
 부산·경주는 2026-11-13 실제 키 측정 때 캐시된 장소(tests/fixtures/regional_places.json), 서울 성수는 저장소 자료,
@@ -39,7 +41,7 @@ def synthetic(region, origin, counts):
     return rows
 
 
-# (카드 이름, 시·도, 출발지, data-mood, 대분류, 재현 자료). static/index.html 의 data-preset·data-mood 그대로.
+# (동네 이름, 시·도, 출발지, 분위기, 대분류, 재현 자료). 출발지는 static/theme-cards.js AREA_PRESETS, 분위기는 2026-11-24 동네 카드 값.
 JEJU = dict(name='제주 애월 한담해변 지역 중심', lat=33.4621, lon=126.3104)
 GANGNEUNG = dict(name='강원 강릉 안목해변 지역 중심', lat=37.7716, lon=128.9477)
 CARDS = [
@@ -51,7 +53,7 @@ CARDS = [
     ('강릉 안목해변', '강원', GANGNEUNG, '사교적인', '타입별', synthetic('강원', GANGNEUNG, dict(meal=1, cafe=10, walk=2))),
 ]
 
-# 동네 카드의 이동 수단(index.html data-transport, 2026-11-24 2트랙 개편부터 카드가 채운다).
+# 동네의 이동 수단(2026-11-24 동네 카드 값. 지금은 강릉 바로 시작 칩만 'car' 를 채운다).
 TRANSPORT = {'서울 성수': 'walk', '부산 해운대': 'transit', '제주 애월': 'car', '경주 황리단길': 'walk', '강릉 안목해변': 'car'}
 
 

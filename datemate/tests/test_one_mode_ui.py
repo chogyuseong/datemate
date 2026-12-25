@@ -29,7 +29,7 @@ def date_screen(page):
     assert screen == {'switches': 0, 'travel': False, 'mode': None, 'h1': '어디서 만날까요?',
                       'description': '지역·시간·예산만 정하면, 동선과 비용까지 계산된 하루 코스 3개를 비교해요.',
                       'chips': DATE_CHIPS, 'placeholder': DATE_PLACEHOLDER, 'brand': '#FC656D',
-                      'tab': 'curation-tab-situation'}, screen
+                      'tab': 'curation-tab-do'}, screen
 
 
 def test_there_is_no_mode_switch_and_the_date_screen_is_the_only_screen(audit_page):

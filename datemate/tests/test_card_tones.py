@@ -1,5 +1,5 @@
-"""같은 달 첫 화면에 함께 보이는 테마 카드(상황 카드 7장 + 그달 계절 카드 1장)는 색(tone)이 서로 달라야 한다(2026-12-07).
-예전에는 실내 놀이·가을(amber), 비 오는 날 실내·여름(ocean)이 같은 색이었다. 흰 글자 대비는 tests/test_redesign_mockup_ui.py."""
+"""테마 카드 색(tone)은 한 탭에 함께 보이는 여섯 장끼리 서로 달라야 한다(2026-12-07 규칙). 2026-12-25 두 탭 열두 장은 모두 다른 색을 쓴다
+(계절 카드는 없앴다). 흰 글자 대비는 tests/test_redesign_mockup_ui.py."""
 import re
 from pathlib import Path
 
@@ -8,22 +8,21 @@ STATIC = Path(__file__).resolve().parents[1] / 'static'
 
 def tones():
     js = (STATIC / 'theme-cards.js').read_text(encoding='utf-8')
-    situation = js[js.index('const SITUATION_THEMES'):js.index('const SEASON_THEMES')]
-    season = js[js.index('const SEASON_THEMES'):]
-    season = season[:season.index('};') + 2]
-    return re.findall(r"tone:'([a-z]+)'", situation), dict(re.findall(r"(\w+):\{key:'season-\w+'[^}]*?tone:'([a-z]+)'", season))
+    do = js[js.index('const DO_THEMES'):js.index('const MEET_THEMES')]
+    meet = js[js.index('const MEET_THEMES'):js.index('const ALL_THEMES')]
+    return re.findall(r"tone:'([a-z]+)'", do), re.findall(r"tone:'([a-z]+)'", meet)
 
 
 def test_cards_shown_together_never_share_a_tone():
-    situation, seasons = tones()
-    assert len(situation) == 7 and set(seasons) == {'spring', 'summer', 'autumn', 'winter'}
-    for name, tone in seasons.items():
-        shown = situation + [tone]
-        assert len(set(shown)) == len(shown), (name, shown)
+    do, meet = tones()
+    assert len(do) == 6 and len(meet) == 6
+    for shown in (do, meet):
+        assert len(set(shown)) == len(shown), shown
+    assert len(set(do + meet)) == 12, (do, meet)
 
 
 def test_every_card_tone_has_colors():
     css = (STATIC / 'redesign.css').read_text(encoding='utf-8')
-    situation, seasons = tones()
-    for tone in set(situation) | set(seasons.values()):
+    do, meet = tones()
+    for tone in set(do) | set(meet):
         assert f'[data-tone={tone}]' in css, tone
