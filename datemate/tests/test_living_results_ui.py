@@ -8,6 +8,8 @@
 다른 화면 테스트는 conftest.py PLAN_FOLDS_OPEN 이 '더보기'를 미리 펼친다. 기본 접힘은 여기서 sessionStorage 표시로 끄고 본다."""
 import json
 
+import pytest
+
 from test_functional_audit import audit_page, generate, wait_for_selected_detail  # noqa: F401  (pytest fixture)
 
 VISIBLE = """()=>[...document.querySelectorAll('.results-area :is(button,a,summary)')].filter(e=>e.checkVisibility())"""
@@ -322,3 +324,96 @@ def test_search_scene_is_large_enough_to_watch(audit_page):
         last = page.evaluate(measure)
         assert (last['w'], last['h']) == (first[width]['w'], first[width]['h']), (width, first[width], last)
     assert errors == [] or all('abort' in json.dumps(e).lower() for e in errors), errors
+
+
+# ---------- 검색을 시작해 결과가 나올 때까지 화면이 밀리지 않는다(2026-12-25 fix/search-shift-1225) ----------
+# 고치기 전: 검색 중에 보이던 축제 구역·바닥글이 결과에 밀려 내려가고, 안내 글 줄 수가 바뀌어 취소 단추·적용 조건이 밀리고,
+# 휴대폰은 안내 상자가 줄며 결과가 위로 올라오고, 데스크톱은 지도 칸이 생기며 결과 구역 전체가 왼쪽으로 옮겨 갔다
+# (cls 0.23~0.87, 0.1 이하가 '좋음'). 브라우저가 재는 layout-shift 값(입력 직후 0.5초 제외)을 그대로 더한다.
+SHIFTS = """window.__shifts=[];new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.__shifts.push({v:e.value,
+  src:e.sources.map(s=>{const n=s.node,el=n&&(n.nodeType===1?n:n.parentElement);return el?(el.id?'#'+el.id:el.tagName.toLowerCase()+'.'+el.classList[0]):'?'})})}).observe({type:'layout-shift'})"""
+SHIFT_LIMIT = 0.1
+
+
+def held_search(page, state):
+    """실제 서버로 데모 추천을 돌리되, 첫 조회는 0.7초 늦게 답하고(입력 직후 0.5초가 지난 뒤 안내 글이 바뀌게) 완료 응답은
+    state['release'] 전까지 '가격 확인 중' + 확정 전 후보(preview_options)로 바꿔 준다. state['fail'] 이면 실패로 끝낸다."""
+    def handle(route):
+        if route.request.method != 'GET':
+            return route.continue_()
+        if not state.get('asked'):
+            state['asked'] = True
+            page.wait_for_timeout(700)
+        response = route.fetch()
+        data = response.json()
+        if data.get('status') == 'complete' and not state.get('release'):
+            if state.get('fail'):
+                data = dict(id=data['id'], status='failed', stage='가격 확인', message='가격 확인 단계에서 처리 오류가 발생했어요.')
+            else:
+                data = dict(HELD_STAGE, id=data['id'], preview=data.get('preview'), preview_options=data.get('preview_options'))
+        route.fulfill(response=response, json=data)
+    page.route('**/api/plan-jobs/*', handle)
+
+
+HELD_STAGE = dict(status='running', stage='가격 확인', message='코스 후보를 찾았어요. 가격과 필수 조건을 마지막으로 확인해요')
+
+
+def shift_total(page):
+    shifts = page.evaluate('window.__shifts')
+    return round(sum(s['v'] for s in shifts), 4), [s for s in shifts if s['v'] >= 0.005]
+
+
+@pytest.mark.parametrize('width,height', [(390, 844), (768, 1024), (1440, 900)])
+def test_search_until_results_does_not_shift_the_screen(audit_page, width, height):
+    """검색 시작 → 안내 글 바뀜 → 확정 전 후보 → 결과까지 밀림 합이 0.1 이하. 결과가 나온 뒤에는 자리 잡기를 풀어 큰 빈칸이 남지 않는다."""
+    page, base, errors = audit_page
+    page.set_viewport_size({'width': width, 'height': height})
+    default_folds(page, base, plan_more_open=False)
+    state = {}
+    held_search(page, state)
+    page.evaluate("form.elements.mode.value='demo';form.elements.mode.dispatchEvent(new Event('change',{bubbles:true}));form.elements.visit_date.value='2026-10-24';"
+                  "form.elements.start.value='11:00';form.elements.end.value='19:00';form.elements.max_leg.value=180;form.elements.budget.value=1000000;")
+    page.wait_for_timeout(300)
+    page.evaluate(SHIFTS)
+    page.locator('#submit-plan').click()
+    page.wait_for_function('document.querySelectorAll(".plan-preview-card").length>0', timeout=45000)
+    page.wait_for_timeout(1200)
+    during, _ = shift_total(page)
+    state['release'] = True
+    page.wait_for_function('selected?.id&&!document.querySelector("#submit-plan").disabled', timeout=45000)
+    wait_for_selected_detail(page)
+    page.wait_for_timeout(1500)
+    total, big = shift_total(page)
+    assert total <= SHIFT_LIMIT, (width, during, total, big)
+    # 결과 뒤 빈칸 없음: 결과 바로 아래 축제 구역이 이어지고(축제 구역이 숨었으면 다음 칸), 자리 잡기 최소 높이가 풀렸다.
+    gap = page.evaluate("""()=>{const r=document.querySelector('#results'),f=[...document.querySelectorAll('#results ~ *')].find(e=>e.checkVisibility());
+      return {min:getComputedStyle(r).minHeight,gap:f?f.getBoundingClientRect().top-r.getBoundingClientRect().bottom:0}}""")
+    assert gap['min'] in ('0px', 'auto') and gap['gap'] <= 60, gap
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    assert errors == []
+
+
+@pytest.mark.parametrize('width,height', [(390, 844), (1440, 900)])
+def test_search_failure_keeps_the_screen_steady_and_tight(audit_page, width, height):
+    """확정 전 후보까지 보인 뒤 실패해도 크게 밀리지 않고(0.1 이하), 실패 안내 아래 큰 빈칸이 남지 않는다."""
+    page, base, errors = audit_page
+    page.set_viewport_size({'width': width, 'height': height})
+    default_folds(page, base, plan_more_open=False)
+    state = {}
+    held_search(page, state)
+    start = "form.elements.mode.value='demo';form.elements.mode.dispatchEvent(new Event('change',{bubbles:true}));form.elements.visit_date.value='2026-10-24';"
+    page.evaluate(start + "form.elements.max_leg.value=180;form.elements.budget.value=1000000;")
+    page.wait_for_timeout(300)
+    page.evaluate(SHIFTS)
+    page.locator('#submit-plan').click()
+    page.wait_for_function('document.querySelectorAll(".plan-preview-card").length>0', timeout=45000)
+    page.wait_for_timeout(1200)
+    state['fail'] = True
+    page.wait_for_function("document.querySelector('#progress').innerText.includes('검색을 완료하지 못했어요')", timeout=20000)
+    page.wait_for_timeout(1500)
+    total, big = shift_total(page)
+    assert total <= SHIFT_LIMIT, (width, total, big)
+    gap = page.evaluate("""()=>{const p=document.querySelector('#progress'),f=[...document.querySelectorAll('#progress ~ *')].find(e=>e.checkVisibility()&&e.getBoundingClientRect().height>0);
+      return f?f.getBoundingClientRect().top-p.getBoundingClientRect().bottom:0}""")
+    assert gap <= 60, gap
+    assert errors == []

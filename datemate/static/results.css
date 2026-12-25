@@ -135,9 +135,9 @@
 .path-text { margin:10px 0 18px; padding:0; background:none; border:0; border-radius:12px; color:var(--ink); font-size:16px; font-weight:600; line-height:1.9; }
 
 /* 검색 중 후보 미리보기(점선 상자) */
-#results .plan-preview { border:1px dashed var(--muted); border-radius:12px; padding:16px; margin:0 0 16px; min-width:0; background:var(--paper); }
-#results .plan-preview h3 { margin:0 0 6px; font-size:17px; line-height:1.5; color:var(--ink); }
-#results .plan-preview .hint { margin:0 0 12px; overflow-wrap:anywhere; }
+.results-area > .plan-preview { border:1px dashed var(--muted); border-radius:12px; padding:16px; margin:0 0 16px; min-width:0; background:var(--paper); }
+.results-area > .plan-preview h3 { margin:0 0 6px; font-size:17px; line-height:1.5; color:var(--ink); }
+.results-area > .plan-preview .hint { margin:0 0 12px; overflow-wrap:anywhere; }
 .plan-preview-list { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
 .plan-preview-card { display:flex; flex-direction:column; gap:2px; min-width:0; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--platform); overflow-wrap:anywhere; word-break:keep-all; }
 .plan-preview-card .option-label { font-family:var(--font-head); font-weight:800; font-size:15px; color:var(--ink); }

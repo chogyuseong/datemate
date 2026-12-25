@@ -159,6 +159,8 @@ def test_main_flows_cause_no_csp_violation():
             page.locator('#submit-plan').click()
             poll(page, 'selected && selected.id', 60)
             poll(page, "document.querySelector('.plan-map .leaflet-tile')", 20)
+            # 축제 구역은 결과 아래에 나타나고 사진은 loading=lazy 라, 그 자리로 가서 받게 한다(전에는 검색 중 화면 안에 보여 바로 받았다).
+            page.evaluate("() => document.getElementById('festival-section').scrollIntoView()")
             poll(page, "document.querySelector('.festival-photo img') && document.querySelector('.festival-photo img').naturalWidth > 0", 20)
             page.evaluate("() => showPlace(selected.places[0].id, 'demo')")
             poll(page, "document.getElementById('dialog').open")

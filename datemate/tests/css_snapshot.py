@@ -314,7 +314,7 @@ def searching(page, base):
     page.evaluate("form.elements.mode.value='demo';form.elements.mode.dispatchEvent(new Event('change',{bubbles:true}));"
                   "form.elements.visit_date.value='2026-10-24';form.elements.max_leg.value=180;form.elements.budget.value=1000000;")
     page.locator('#submit-plan').click()
-    page.wait_for_function("document.querySelector('#results .plan-preview')&&document.querySelector('#progress .search-progress-copy strong')")
+    page.wait_for_function("document.querySelector('.results-area > .plan-preview')&&document.querySelector('#progress .search-progress-copy strong')")
     for _ in range(100):
         if held:
             break

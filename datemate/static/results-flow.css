@@ -7,6 +7,7 @@
    ③ 등장 효과: 새 코스를 처음 보일 때·코스를 바꿀 때만 JS 가 .stop.is-entering(--enter-i 순번)과 지도 표시 [data-enter-i]를 붙인다.
       지도 표시는 Leaflet·네이버 지도가 바깥 칸의 transform 으로 자리를 잡으므로 표시 자체에는 opacity·scale 만 쓴다.
    ④ 기다리는 장면(.search-route, app.js searchRouteScene): 핀 → 길 → 다음 핀. data-step 1·2·3.
+   ⑤ 검색 중 자리 잡기: 검색을 시작해 결과·실패 안내가 나올 때까지 화면이 밀리지 않게.
    색은 tokens.css 변수(--brand-*·--ink-*·--bg-*·--cat-*·--border-*)만 쓴다. '움직임 줄이기'에서는 모든 효과를 끄고 완성된 모습을 바로 보인다. */
 
 /* ---------- ① 결과 맨 위 ---------- */
@@ -155,6 +156,42 @@
 #progress .search-route[data-step="3"] .search-route-pin[data-pin="3"] { animation:search-route-arrive 360ms cubic-bezier(.22,.61,.36,1) backwards, search-route-wait 1.8s ease-in-out 400ms infinite; }
 @media(max-width:600px) {
   #progress .search-route { flex:1 0 100%; width:100%; height:72px; }
+}
+
+/* ---------- ⑤ 검색 중 자리 잡기 ---------- */
+/* 검색을 시작해 결과가 나올 때까지 화면이 밀리지 않게(2026-12-25 fix/search-shift-1225, 고치기 전 밀림 합 0.23~0.87).
+   검색 중 표시(#progress.is-searching)는 app.js·plan-progress.js 가 결과·실패 안내를 그리는 것과 같은 화면 갱신에서 뗀다.
+   · #results: 검색 중에는 비어 있다(확정 전 후보는 #results 바로 앞, plan-progress.js PlanPreview). 빈 #plan-detail 도 그동안 빼 둔다 —
+     자식이 하나도 없는 빈 칸은 그리는 것이 없어, 안내 상자가 줄며 #results 가 올라가도 밀림이 아니다(보이는 것은 새로 들어온
+     결과뿐. 2026-12-25 Edge 로 확인: 자식이 하나라도 있으면 높이 0 인 자식이어도 빈 칸 전체를 밀림으로 친다).
+   · 그 아래 축제 구역과 바닥글은 결과·실패 안내가 나온 뒤에 보인다. 전에는 검색 중 안내 상자 바로 아래 보이다가 결과에 밀려
+     내려갔고, 실패하면 아래에서 올라왔다. 축제 바로가기 단추는 검색 중에 자리만 두고 감춘다(머리말 높이 그대로).
+   · 안내 글은 마지막 단계(가격 확인: 두 줄 문구 + 후보 안내)가 가장 길다. 그 높이를 처음부터 잡아 둔다(2026-12-25 잰 높이:
+     600px 이하 218, 601~1279px 228, 1280px 이상 174 — 장면·단추 옆이라 글 칸이 좁다). 데스크톱은 글을 그 칸 가운데에 둔다.
+   · 데스크톱: 결과 화면은 코스가 있든 없든 지도 칸(maps.js 의 .has-plan-map, home.css)과 같은 열 배치를 쓴다.
+     검색 중·실패·0개에서 가운데 1000px 이던 결과 구역이 지도 칸이 생기며 왼쪽으로 옮겨 가 화면 전체가 밀렸다.
+   · 휴대폰 머리말: 결과 제목은 두 줄('{지역} 맞춤 데이트 코스 N가지를 찾았어요')이고 영업시간 안내는 조건 확인 칩 아래로 옮겨 간다.
+     코스(.plan-card)가 없을 때(검색 중·실패·0개)도 제목 두 줄 자리를 두고, 안내할 장소가 없으니 영업시간 안내는 뺀다. */
+.results-area:has(> #progress.is-searching) #plan-detail:empty,
+.results-area:has(> #progress.is-searching) > #festival-section,
+body:has(.results-area > #progress.is-searching) > footer { display:none; }
+.results-area:has(> #progress.is-searching) .results-heading .festival-jump { visibility:hidden; }
+#progress.is-searching .search-progress-copy { display:flex; flex-direction:column; justify-content:center; min-height:228px; }
+#progress.is-searching .search-progress-copy > * { flex:none; }
+@media(min-width:1280px) {
+  #progress.is-searching .search-progress-copy { min-height:174px; }
+  body.show-date-plan main { max-width:1760px; }
+}
+@media(max-width:600px) {
+  #progress.is-searching .search-progress-copy { justify-content:flex-start; min-height:218px; }
+  .results-area:not(:has(#results .plan-card)) .results-heading h2 { min-height:2lh; }
+}
+@media(min-width:801px) {
+  body.show-date-plan #planner-section.workspace { grid-template-columns:minmax(0,1fr) 340px; gap:24px; max-width:1400px; }
+  body.show-date-plan #planner-section > .results-area { grid-column:1; grid-row:1; }
+}
+@media(max-width:800px) {
+  .results-area:not(:has(#results .plan-card)) .results-heading .visit-check-note { display:none; }
 }
 
 /* ---------- '움직임 줄이기': 효과 없이 완성된 모습 ---------- */
