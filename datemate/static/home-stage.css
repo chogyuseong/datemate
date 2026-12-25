@@ -42,7 +42,7 @@
 }
 
 /* 바로 시작 칩: 휴대폰(600px 이하)은 가로로 넘기는 한 줄(첫 화면 높이를 줄인다). 601px 이상은 넘치면 줄을 바꾼다 — 한 줄에 약 762px 이 필요해
-   768·1024·1100·1280px 에서 넷째 칩이 잘렸고(2026-12-25 사용자 캡처), 넘친 줄의 scroll-snap 이 4px 밀어 첫 칩이 제목보다 왼쪽에 섰다.
+   768·1024·1100·1280px 에서 넷째 칩이 잘렸고(2026-12-25 사용자 캡처), 넘친 줄의 scroll-snap 이 4px 밀어 첫 칩이 제목보다 왼쪽으로 나갔다.
    자리 칩(data-placeholder)과 실제 칩은 같은 규칙이라 그리는 동안 높이가 변하지 않는다. 테스트 tests/test_living_home_ui.py 의 바로 시작 칩 두 개. */
 main .home-stage .romance-hero .hero-quick { display:flex; flex-wrap:nowrap; gap:8px; margin:0 -4px; padding:4px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity; scrollbar-width:none; }
 main .home-stage .romance-hero .hero-quick::-webkit-scrollbar { display:none; }

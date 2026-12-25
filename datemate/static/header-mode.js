@@ -76,7 +76,9 @@
       nav.classList.add('has-indicator');
     }
     const on = nav.querySelector(':scope > .active');
-    if (!on || !on.offsetWidth || getComputedStyle(mark).display === 'none') { mark.style.opacity = '0'; return; }
+    // 숨길 때는 위치도 지운다 — 넓은 화면에서 잰 위치(가운데 둔 메뉴는 오른쪽으로 700px 넘게)가 남아 있으면 휴대폰 폭에서 다시 넓힐 때
+    // resize 처리 전 한 순간 화면 밖으로 나가 가로 스크롤이 생긴다(2026-12-25 tests/test_functional_audit.py 둘러보기 768px).
+    if (!on || !on.offsetWidth || getComputedStyle(mark).display === 'none') { mark.style.opacity = '0'; mark.style.transform = ''; mark.style.width = '0'; return; }
     mark.style.opacity = '1';
     mark.style.width = on.offsetWidth + 'px';
     mark.style.height = on.offsetHeight + 'px';
