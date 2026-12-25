@@ -1,6 +1,6 @@
 """색 '해 질 녘'(2026-12-25, docs/superpowers/specs/2026-12-25-living-ui-design.md '색' 절)의 값 검사. 브라우저 없이 static/tokens.css 를 읽는다.
 
-(가) 글자·바탕 짝 4.5:1, 표시·입력 테두리 3:1 — 데이트·여행 두 모드(여행은 html[data-mode=travel] 이 --brand-* 를 travel 값으로 바꾼다).
+(가) 글자·바탕 짝 4.5:1, 표시·입력 테두리 3:1(화면은 하나 — 데이트/여행 스위치와 여행 색은 2026-12-25 에 없앴다).
 (나) 분류 6색: 정상·적색맹·녹색맹·청색맹 시뮬레이션(Machado 2009, 선형 sRGB 행렬)에서 가장 가까운 두 색의 OKLab 거리 x100 이 11 이상.
 (다) tokens.css 밖의 CSS 에 남은 직접 색 값은 흰색·검정(투명도 포함)뿐. 따로 그리는 곳(404 화면·파비콘·지도·공유 이미지)의 값은 토큰과 같다.
 """
@@ -13,16 +13,11 @@ STATIC = Path(__file__).resolve().parents[1] / 'static'
 HEX = r'#[0-9A-Fa-f]{6}'
 
 
-def tokens(mode='date'):
+def tokens():
     css = (STATIC / 'tokens.css').read_text(encoding='utf-8')
-    root = css[css.index(':root {'):css.index('html[data-mode="travel"]')]
-    values = dict(re.findall(r'--([\w-]+):\s*(' + HEX + r')\s*;', root))
-    if mode == 'travel':
-        travel = css[css.index('html[data-mode="travel"]'):]
-        travel = travel[:travel.index('}')]
-        for name, source in re.findall(r'--([\w-]+):\s*var\(--([\w-]+)\)', travel):
-            values[name] = values[source]
-    return values
+    root = css[css.index(':root {'):]
+    root = root[:root.index('\n}')]
+    return dict(re.findall(r'--([\w-]+):\s*(' + HEX + r')\s*;', root))
 
 
 def linear(color):
@@ -89,16 +84,14 @@ def pairs(t):
     return out
 
 
-def test_text_and_borders_meet_contrast_in_date_and_travel_mode():
-    date, travel = tokens('date'), tokens('travel')
-    assert travel['brand-primary'] == date['travel-primary'] and travel['brand-ink'] == date['travel-ink']
-    assert travel['night'] == date['night'], '고른 상태 색은 두 모드에서 같다'
+def test_text_and_borders_meet_contrast():
+    t = tokens()
+    assert not any(name.startswith('travel-') for name in t), '여행 색 토큰은 없앴다'
     fails = []
-    for mode, t in (('date', date), ('travel', travel)):
-        for fg, bg, need in pairs(t):
-            value = contrast(t.get(fg, fg), t.get(bg, bg))
-            if value < need:
-                fails.append((mode, fg, bg, round(value, 2), need))
+    for fg, bg, need in pairs(t):
+        value = contrast(t.get(fg, fg), t.get(bg, bg))
+        if value < need:
+            fails.append((fg, bg, round(value, 2), need))
     assert not fails, fails
 
 

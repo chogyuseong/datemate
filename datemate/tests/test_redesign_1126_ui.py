@@ -1,7 +1,7 @@
 """2026-11-26 사용자 시안(Gemini Canvas, Downloads\\datemate-시안-2026-11-26)대로 바꾼 화면.
 
 - 처음 화면: 안내 알약 · 한 줄 제목 · 아이콘 상황 칩 · '추천 동선 미리보기 예시' 카드. 예전 한 줄 입력 막대(#hero-command)·사진은 없다.
-  한 줄 입력은 코스 만들기 카드 맨 위(펼쳐 둠), 예시 문구는 데이트/여행에 따라 바뀐다(header-mode.js COPY).
+  한 줄 입력은 코스 만들기 카드 맨 위(펼쳐 둠), 예시 문구는 하나(데이트/여행 스위치는 2026-12-25 에 없앴다).
 - 빠른 검색 ⌘K/Ctrl+K(static/quick-search.js): 걸러 고르고 Enter 로 화면의 동네 칩을 누른 것과 같이 적용, Esc 로 닫는다.
 - 메뉴 미끄럼 표시(header-mode.js placeNavIndicator): 데스크톱에서 고른 메뉴 자리로 옮겨 간다.
 - 장소 카드 분류 색(data-kind)과 체류 −15분/+15분(delay-check.js changeStay → GET delay-check stays): 뒤 장소가 밀리고 되돌리기로 지운다."""
@@ -35,19 +35,12 @@ def test_hero_follows_the_mockup(audit_page):
     assert preview.bounding_box()['y'] > hero.locator('.hero-copy').bounding_box()['y']
 
 
-def test_request_box_is_open_at_the_top_of_the_builder_and_follows_the_mode(audit_page):
+def test_request_box_is_open_at_the_top_of_the_builder_with_the_date_example(audit_page):
     page, _, _ = audit_page
-    page.evaluate("try{localStorage.removeItem('datemate-mode')}catch{}")
     dream = page.locator('details.simple-dream')
     assert dream.evaluate('d=>d.open')
     request = page.locator('#conditions [name=request]')
     assert request.get_attribute('placeholder') == '예: 비 오는 날 성수에서 덜 걷고 분위기 좋은 저녁 코스'
-    page.locator('#mode-switch [data-mode=travel]').click()
-    page.wait_for_function("document.querySelector('.hero-copy h1').textContent==='어디로 떠날까요?'")
-    assert request.get_attribute('placeholder') == '예: 강릉에서 바다 보며 드라이브하고 저녁은 시장에서'
-    page.locator('#mode-switch [data-mode=date]').click()
-    page.wait_for_function("document.querySelector('.hero-copy h1').textContent==='어디서 만날까요?'")
-    page.evaluate("try{localStorage.removeItem('datemate-mode')}catch{}")
 
 
 def test_quick_search_palette_finds_and_applies_a_neighborhood(audit_page):
@@ -60,9 +53,9 @@ def test_quick_search_palette_finds_and_applies_a_neighborhood(audit_page):
     page.wait_for_function("document.getElementById('quick-search').open")
     field = page.locator('#quick-search-input')
     assert page.evaluate('document.activeElement.id') == 'quick-search-input'
-    # 처음에는 묶음별 전체 목록(페이지·상황 테마·인기 동네·시·도).
+    # 처음에는 묶음별 전체 목록(페이지·테마·인기 동네·시·도).
     groups = dialog.locator('.quick-search-group').all_inner_texts()
-    assert groups == ['페이지', '상황 테마', '인기 동네', '시·도']
+    assert groups == ['페이지', '테마', '인기 동네', '시·도']
     field.fill('성수')
     options = dialog.locator('[role=option]')
     assert options.all_inner_texts() == ['서울 성수']

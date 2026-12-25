@@ -31,7 +31,7 @@
   main .home-stage .romance-hero h1 { margin-bottom:6px; }
   main .home-stage .romance-hero .hero-description { margin-bottom:10px; font-size:15px; line-height:1.6; }
 }
-/* 머리글(721~800px): 메뉴가 한 줄을 다 차지해 검색·데이트/여행 전환이 셋째 줄로 밀렸다(196px). 메뉴를 둘째 줄로 보내 두 줄로 둔다.
+/* 머리글(721~800px): 메뉴가 한 줄을 다 차지해 검색 단추(그때는 모드 전환도)가 셋째 줄로 밀렸다(196px). 메뉴를 둘째 줄로 보내 두 줄로 둔다.
    읽는 순서(DOM)는 그대로이고, 고른 메뉴 표시(.nav-indicator)는 header-mode.js 가 메뉴 위치로 다시 잰다.
    order 는 그리는 순서도 바꿔 메뉴 바탕이 표시를 덮으므로 표시를 한 층(z-index 1), 메뉴 글자를 그 위(2)로 올린다. */
 @media(min-width:721px) and (max-width:800px) {
@@ -41,12 +41,22 @@
   html body > header nav > :is(.nav,a) { z-index:2; }
 }
 
-/* 바로 시작 칩: 가로로 넘기는 한 줄(첫 화면 높이를 줄인다). 자리 칩(data-placeholder)과 실제 칩이 같은 한 줄이라 그리는 동안 높이가 변하지 않는다. */
+/* 바로 시작 칩: 휴대폰(600px 이하)은 가로로 넘기는 한 줄(첫 화면 높이를 줄인다). 601px 이상은 넘치면 줄을 바꾼다 — 한 줄에 약 762px 이 필요해
+   768·1024·1100·1280px 에서 넷째 칩이 잘렸고(2026-12-25 사용자 캡처), 넘친 줄의 scroll-snap 이 4px 밀어 첫 칩이 제목보다 왼쪽으로 나갔다.
+   자리 칩(data-placeholder)과 실제 칩은 같은 규칙이라 그리는 동안 높이가 변하지 않는다. 테스트 tests/test_living_home_ui.py 의 바로 시작 칩 두 개. */
 main .home-stage .romance-hero .hero-quick { display:flex; flex-wrap:nowrap; gap:8px; margin:0 -4px; padding:4px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity; scrollbar-width:none; }
 main .home-stage .romance-hero .hero-quick::-webkit-scrollbar { display:none; }
 main .home-stage .romance-hero .hero-quick button { flex:0 0 auto; white-space:nowrap; scroll-snap-align:start; }
 @media(max-width:600px) {
   main .home-stage .romance-hero .hero-quick { margin-inline:-16px; padding-inline:16px; scroll-padding-inline:16px; }
+}
+@media(min-width:601px) {
+  main .home-stage .romance-hero .hero-quick { flex-wrap:wrap; scroll-snap-type:none; }
+}
+/* 태블릿(601~999px): 칩 안쪽 여백 16→12px, 글자 15→14px(휴대폰 칩과 같은 크기, 높이 44px 그대로)로 768px 에서는 네 칩이 한 줄에 든다(약 30px 남음) —
+   두 줄이 되면 첫 화면 지역 칩이 고정 추천 줄 아래로 밀렸다(768x1024 에서 5개 → 0개, tests/test_living_home_ui.py test_sticky_submit_bar…). */
+@media(min-width:601px) and (max-width:999px) {
+  main .home-stage .romance-hero .hero-quick button { padding-inline:12px; font-size:14px; }
 }
 
 /* 예시 카드: 데스크톱은 그림 위, 목록 아래. 휴대폰은 그림과 짧은 목록을 나란히(낮게). */

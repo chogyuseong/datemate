@@ -33,5 +33,4 @@ function setDateClassification(category,subcategory=''){
     '타입별':'함께 즐기고 싶은 데이트 스타일을 골라주세요. 성격을 진단하는 분류는 아니에요.'};
   document.getElementById('date-category-note').textContent=notes[category];
   document.querySelectorAll('[name=themes]').forEach(input=>input.checked=false);
-  document.querySelectorAll('[data-mood]').forEach(item=>item.setAttribute('aria-pressed','false'));
 }

@@ -30,8 +30,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   function setUnlimited(on){if(!unlimited||unlimited.checked===on)return;unlimited.checked=on;unlimited.dispatchEvent(new Event('change',{bubbles:true}));}
 
   // 1. 어디로 갈까요?: 인기 동네 칩(시안 순서) + 오른쪽 '전국 17 시·도' 고르기 + 현재 위치·지역 칸 검색·지도에서 고르기.
-  // 칩 가운데 preset 이 있는 것은 홈 '주말 떠나기 좋은 동네' 카드(index.html data-preset)를 그대로 쓴다(값을 한 곳에서 관리).
-  // 연남·서촌은 카드에 없어 기준 역 좌표를 여기 둔다(연남 = 2호선 홍대입구역, 서촌 = 3호선 경복궁역 — 서촌은 theme-cards.js
+  // 칩 가운데 preset 이 있는 것은 이름 있는 출발지(theme-cards.js AREA_PRESETS)를 그대로 쓴다(값을 한 곳에서 관리).
+  // 연남·서촌은 AREA_PRESETS 에 없어 기준 역 좌표를 여기 둔다(연남 = 2호선 홍대입구역, 서촌 = 3호선 경복궁역 — 서촌은 theme-cards.js
   // HERO_QUICK_STARTS 와 같은 값). 출발지 이름은 시·도로 시작해야 서버의 지역 일치 검증을 통과한다.
   const HOTSPOTS=[
     {label:'서울 성수',preset:'서울 성수'},
@@ -52,7 +52,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   regionSelect.append(Object.assign(node('option','시·도 직접 선택'),{value:''}),...Object.keys(REGION_HUBS).map(name=>Object.assign(node('option',name),{value:name})));
   region.querySelector('legend').after(regionPick);
   const areaRow=chipRow('인기 동네'),areaStatus=node('p','','hint area-status');areaStatus.setAttribute('role','status');
-  const areaCards=[...document.querySelectorAll('.curation-card[data-preset]')];
   function ready(){if(statusData)return true;toast('장소 정보를 준비 중이에요. 잠시 후 다시 눌러 주세요.');return false;}
   // 화면이 뜬 직후 서버 상태를 받기 전에 누른 동네는 버리지 않고, 서버가 준비되는 대로(server-wake.js) 마지막으로 누른 것을 적용한다.
   let pendingArea=null,pendingWait=null;
@@ -66,15 +65,11 @@ document.addEventListener('DOMContentLoaded',()=>{
       if(statusData)run();else areaStatus.textContent='장소 정보를 불러오지 못했어요. 새로고침한 뒤 다시 눌러 주세요.';
     });
   }
-  // 칩마다 출발지(state·origin·lat·lon). preset 칩은 동네 카드의 data-* 를 읽는다.
-  const spots=HOTSPOTS.map(spot=>{
-    if(!spot.preset)return spot;
-    const card=areaCards.find(c=>c.dataset.preset===spot.preset);
-    return card?{...spot,card,state:card.dataset.state,origin:card.dataset.origin,lat:Number(card.dataset.lat),lon:Number(card.dataset.lon)}:null;
-  }).filter(Boolean);
+  // 칩마다 출발지(state·origin·lat·lon). preset 칩은 AREA_PRESETS 의 값을 읽는다.
+  const spots=HOTSPOTS.map(spot=>spot.preset?{...spot,...AREA_PRESETS[spot.preset]}:spot);
   const areaChips=spots.map(spot=>{
     const item=chip(spot.label,()=>whenReady(()=>{
-      if(spot.card)applyPresetArea(spot.card);else applyArea(spot.state,{name:spot.origin,lat:spot.lat,lon:spot.lon});
+      applyArea(spot.state,{name:spot.origin,lat:spot.lat,lon:spot.lon});
       areaStatus.textContent=withObjectParticle(spot.label)+' 데이트할 지역으로 골랐어요.';refresh();advance('where');
     }));
     item.dataset.area=spot.label;item.spot=spot;return item;
@@ -336,7 +331,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   // 4. 원하는 활동(여러 개, 가이드 2.4 '원하는 활동 대분류 복수 선택 칩').
   // 숨긴 분류 체크박스(name=themes, app.js 가 서버 /status 의 themes 로 만든다)를 누르기 쉬운 칩으로 꺼낸다. 값은 서버 분류 이름 그대로
   // (app/models.py THEMES), 칩 글자만 쉬운 말로. 고르면 그 분류의 장소로만 코스를 짜고(app/planner.py — 식사 시간대 식당은 예외),
-  // 안 고르면 예전처럼 골고루. 상황 테마·자연어 해석이 체크박스를 바꿔도 refresh 가 칩 눌림을 맞춘다. 분류가 늘면 ACTIVITY_CHIPS 에 더한다.
+  // 안 고르면 예전처럼 골고루. 테마 카드·자연어 해석이 체크박스를 바꿔도 refresh 가 칩 눌림을 맞춘다. 분류가 늘면 ACTIVITY_CHIPS 에 더한다.
   const ACTIVITY_CHIPS=[['카페·미식','카페·맛집'],['산책·풍경','산책·풍경'],['문화·예술','전시·문화'],['체험·제작','공방·체험'],['오락·놀이','놀거리'],['레저·활동','레저·스포츠'],['휴식·힐링','휴식·힐링']];
   const activity=group('선호 활동',false,'(복수 선택 가능)');activity.classList.add('activity-group');
   const activityRow=chipRow('원하는 활동');
@@ -353,14 +348,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   activity.append(activityRow,node('p','고른 종류의 장소로만 코스를 짜요(식사 시간대 식당은 따로 넣어요). 고르지 않으면 골고루 섞어요.','hint'));
 
   // 5. 한 줄 요청(자연어, 선택): 카드 맨 위에 접어 둔다(2026-12-25 화면 개편 — 첫 화면에서 지역 칩이 보이도록. 예전에는 펼쳐 두었다).
-  // 칸에 글이 이미 있으면(되돌아온 화면) 펼친다. 예시 문구는 header-mode.js COPY.placeholder(데이트/여행)가 넣는다.
+  // 칸에 글이 이미 있으면(되돌아온 화면) 펼친다. 예시 문구는 index.html 의 textarea placeholder 그대로다.
   // 겹치던 예시 칩 줄(.simple-dream-examples)은 첫 화면의 바로 시작 칩과 같은 일을 해서 뺐다 — 자주 쓰는 조건 칩(request-understanding.js)은 그대로.
   const preference=node('details',undefined,'simple-dream');
   preference.append(node('summary','한 줄로 적어서 조건 채우기 (선택)','simple-dream-summary'));
   form.insertBefore(preference,region);
   const request=take('request');request.firstChild.textContent='어떤 데이트를 꿈꾸나요?';
-  // 예시 문구는 데이트/여행에 따라 header-mode.js COPY.placeholder 가 정한다. 이 카드는 서버 상태를 받은 뒤 그려져 header-mode.js 보다 늦으므로 여기서 한 번 더 맞춘다.
-  form.elements.request.placeholder='예: 비 오는 날 성수에서 덜 걷고 분위기 좋은 저녁 코스';window.syncRequestPlaceholder?.();
   preference.open=Boolean(form.elements.request.value.trim());
   // 자주 쓰는 조건 칩은 입력칸 바로 위, ‘이렇게 이해했어요’는 해석 버튼 아래에 둔다(request-understanding.js).
   preference.append(request);
@@ -547,7 +540,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(f.return_home?.checked)parts.push('귀가 포함');
     if(f.use_mbti?.checked&&f.mbti?.value)parts.push(`MBTI ${f.mbti.value.toUpperCase()}`);
     if(f.include_meal&&!f.include_meal.checked)parts.push('식사 빼기');
-    // 상황 테마가 채운 분류(숨긴 체크박스 themes, theme-cards.js)도 배지에 보인다 — 활동 칩과 같은 값이다.
+    // 테마 카드가 채운 분류(숨긴 체크박스 themes, theme-cards.js)도 배지에 보인다 — 활동 칩과 같은 값이다.
     const themes=[...form.querySelectorAll('[name=themes]:checked')].map(input=>input.value);
     if(themes.length)parts.push('분류 '+themes.join('·'));
     const shown=parts.slice(0,2).join(', ')+(parts.length>2?` 외 ${parts.length-2}건`:'');

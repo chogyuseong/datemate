@@ -24,29 +24,29 @@ def no_overflow(page):
 
 @pytest.mark.parametrize('width', [390, 1440])
 def test_theme_cards_show_theme_first(audit_page, width):
-    # 2026-11-24 2트랙: 첫 탭(상황 테마 8장 = 계절 1 + 상황 7, 2026-12-06 활동 테마를 공방·실내 놀이로 나눔)이 기본, 둘째 탭이 동네 5곳.
+    # 2026-12-25: 두 탭('하고 싶은 것'·'만나는 상황') 여섯 장씩, 첫 탭이 기본. 계절 카드·동네 카드 탭은 없앴다(tests/test_timeless_themes_ui.py).
     page, base, errors = audit_page
     page.set_viewport_size({'width': width, 'height': 900})
     section = page.locator('#curation')
     assert section.locator('#curation-title').inner_text() == '테마로 고르는 하루'
-    # 설명 문장은 화면 읽기용으로 남는다(2026-11-25 시안은 라벨 + 제목만 보인다).
+    # 설명 문장은 화면 읽기용으로 남는다. 날짜 느낌의 영문 라벨('Curated for today')은 뺐다.
     assert '테마를 고르면' in section.locator('.curation-heading p.visually-hidden').inner_text()
-    assert section.locator('.curation-heading .eyebrow').inner_text().lower() == 'curated for today'
-    cards = section.locator('#curation-situation .curation-card')
-    assert cards.count() == 8
+    assert section.locator('.curation-heading .eyebrow').count() == 0
+    cards = section.locator('#curation-do .curation-card')
+    assert cards.count() == 6
     first = cards.first
     # 배지 → 제목(크게) → 문구 → 조건 태그 → 그림(오른쪽 위에 겹쳐 놓음, 화면 읽기에서는 숨김).
     assert first.evaluate('c=>[...c.children].map(e=>e.className.split(" ")[0])') == ['curation-badge', 'curation-mood', 'curation-copy', 'curation-tags', 'curation-icon']
     sizes = first.evaluate("c=>['.curation-mood','.curation-badge'].map(s=>parseFloat(getComputedStyle(c.querySelector(s)).fontSize))")
-    # 계절 카드 제목도 다른 카드와 같은 크기(2026-12-06, 한 칸이 되어 키우지 않는다).
     assert sizes == [21, 14]
-    for card in cards.all():
-        assert 2 <= card.locator('.curation-tags span').count() <= 3
+    # 태그는 values 가 채우는 조건만 적어 한두 개다('예산 가볍게'는 1인 예산 하나).
+    for card in section.locator('.curation-card').all():
+        assert 1 <= card.locator('.curation-tags span').count() <= 3
     if width == 1440:
-        # 4열 두 줄: 계절 카드도 한 칸이라 8장이 빈칸 없이 맞는다(2026-12-06).
+        # 3열 두 줄: 여섯 장이 빈칸 없이 맞는다.
         lefts = {round(card.bounding_box()['x']) for card in cards.all()}
         tops = {round(card.bounding_box()['y']) for card in cards.all()}
-        assert len(lefts) == 4 and len(tops) == 2
+        assert len(lefts) == 3 and len(tops) == 2
         assert len({round(card.bounding_box()['width']) for card in cards.all()}) == 1
         for card in cards.all():
             assert card.evaluate('c=>[...c.children].every(s=>s.scrollWidth<=s.clientWidth+1)')
@@ -54,15 +54,13 @@ def test_theme_cards_show_theme_first(audit_page, width):
         # 휴대폰: 가로로 넘기는 한 줄(카드는 같은 줄, 목록만 옆으로 넘친다).
         tops = {round(card.bounding_box()['y']) for card in cards.all()}
         assert len(tops) == 1
-        assert section.locator('#curation-situation').evaluate('g=>g.scrollWidth>g.clientWidth')
+        assert section.locator('#curation-do').evaluate('g=>g.scrollWidth>g.clientWidth')
     assert no_overflow(page)
-    # 조건 화면 동네 칩은 그대로 동네 이름(data-preset)을 쓴다. 2026-11-25 시안: 둘째 칩이 '서울 연남·홍대'(부산 해운대는 넷째).
+    # 조건 화면 동네 칩 순서(2026-11-25 시안: 둘째 칩이 '서울 연남·홍대', 부산 해운대는 넷째). 성수 칩은 AREA_PRESETS 의 출발지를 넣는다.
     assert page.get_by_role('group', name='인기 동네').get_by_role('button').all_inner_texts()[:4] == ['서울 성수', '서울 연남·홍대', '서울 서촌·안국', '부산 해운대']
-    section.get_by_role('tab', name='주말 떠나기 좋은 동네').click()
-    areas = section.locator('#curation-areas .curation-card')
-    assert areas.count() == 5 and not cards.first.is_visible()
-    assert areas.first.locator('.curation-badge').inner_text() == '서울 성수'
-    areas.first.click()
+    section.get_by_role('tab', name='만나는 상황').click()
+    assert section.locator('#curation-meet .curation-card').count() == 6 and not cards.first.is_visible()
+    page.get_by_role('group', name='인기 동네').get_by_role('button', name='서울 성수', exact=True).click()
     page.wait_for_function('form.elements.origin_name.value==="서울 성수역 지역 중심"')
 
 

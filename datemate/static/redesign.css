@@ -23,17 +23,12 @@ header nav { margin-inline:auto; gap:4px; padding:4px; border-radius:var(--radiu
 header nav .nav,header nav a { min-height:44px; display:inline-flex; align-items:center; padding:8px 16px; border:0; border-radius:var(--radius-pill); color:var(--muted); background:none; font-weight:600; }
 header nav .nav:hover,header nav a:hover { color:var(--ink); background:#fff; }
 header nav .nav.active,header nav a[aria-current=page] { color:#fff; background:var(--night); border-bottom:0; }
-/* 2026-11-25 시안: 로고는 진한 동그라미 안 흰 그림 + 'DateMate'. 오른쪽 끝 데이트/여행 스위치(header-mode.js).
+/* 2026-11-25 시안: 로고는 진한 동그라미 안 흰 그림 + 'DateMate'. 오른쪽 끝은 빠른 검색 단추(17), quick-search.js).
    '홈 · 테마' 링크는 header-mode.js 가 지금 보는 곳이면 .active 를 준다. 피드백은 데스크톱 메뉴에서 빼고 바닥글(.footer-feedback)로 —
    720px 이하 하단 바에서는 네 번째 칸으로 다시 보인다(아래 3)). */
 header nav a.active { color:#fff; background:var(--night); }
 body > header .brand-icon { display:grid; place-items:center; width:40px; height:40px; border:0; border-radius:50%; background:var(--ink); color:#fff; font-size:0; box-shadow:none; }
 body > header .brand-name { font-size:20px; font-weight:800; letter-spacing:-.03em; }
-.mode-switch { flex:0 0 auto; display:inline-flex; gap:2px; padding:4px; border:1px solid var(--line); border-radius:var(--radius-pill); background:var(--platform); }
-.mode-switch button { min-height:44px; min-width:64px; padding:6px 16px; border:0; border-radius:var(--radius-pill); background:none; color:var(--muted); font-size:15px; font-weight:700; }
-.mode-switch button:hover { color:var(--ink); }
-.mode-switch button[aria-pressed=true] { color:#fff; background:var(--night); }
-.mode-switch button:focus-visible { outline:2px solid var(--night); outline-offset:2px; }
 footer .footer-feedback { color:var(--ink); font-weight:700; text-underline-offset:4px; }
 /* 2-0) 휴대폰·터치 화면의 누르는 영역(2026-11-27 2차 QA-17). 바닥글 '의견 보내기'(64×25px)와 코스 만들기 '예산 무관' 체크박스 label(높이 32px)이
    권장 44px 보다 작았다. 보이는 글자·상자 크기는 그대로 두고 누르는 높이만 44px 로 늘린다.
@@ -44,17 +39,13 @@ footer .footer-feedback { color:var(--ink); font-weight:700; text-underline-offs
   footer .footer-feedback { display:inline-flex; align-items:center; min-height:44px; }
   #conditions label.check:not([hidden]) { display:flex; min-height:44px; }
 }
-@media(max-width:720px) {
-  /* 휴대폰: 머리글은 로고 + 스위치 한 줄(메뉴는 하단 바). 스위치 칸 44px 은 그대로, 글자만 조금 작게. */
-  .mode-switch { margin-left:auto; }
-  .mode-switch button { min-width:54px; padding:6px 12px; font-size:14px; }
-}
 
 /* ---------- 2-1) 머리글(2026-11-25 HTML 시안) ---------- */
 /* 로고: --brand-primary 둥근 네모(그림은 --on-brand) 안 핀+하트, '데이트메이트' + 작은 'DATEMATE'. 메뉴: 옅은 알약 묶음 안에서 고른 것은 흰 알약(그림자).
    메뉴 그림(.nav-icon)은 휴대폰 하단 바에서만 보인다. '코스 결과'(#nav-results)는 휴대폰 하단 바에만, '피드백'은 데스크톱 메뉴에만
-   (휴대폰은 바닥글 '의견 보내기'). 데이트/여행은 미끄러지는 --night 손잡이(.mode-thumb)가 고른 칸 아래로 옮겨 간다. */
+   (휴대폰은 바닥글 '의견 보내기'). 로고 링크는 누르는 높이 44px(그림·글자 크기는 그대로). */
 body > header .brand-icon { display:grid; place-items:center; width:36px; height:36px; border:0; border-radius:14px; background:var(--brand-primary); color:var(--on-brand); font-size:0; box-shadow:0 1px 2px color-mix(in srgb,var(--ink-primary) 10%,transparent); transition:transform .3s; }
+body > header .brand { min-height:44px; }
 body > header .brand:hover .brand-icon { transform:scale(1.05); }
 body > header .brand-name { display:grid; gap:2px; font-size:17px; font-weight:800; line-height:1.1; letter-spacing:-.03em; }
 body > header .brand-name .brand-sub { display:block; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
@@ -64,20 +55,12 @@ header nav .nav.active,header nav a.active,header nav a[aria-current=page] { col
 header nav .nav-icon { display:none; }
 /* 하단 바 규칙(3) 'body > header nav > :is(a,button.nav)', 이 파일 뒤쪽)보다 명시도를 높이려고 html 부터 적는다. */
 html body > header nav > button.nav-results { display:none; }
-.mode-switch { position:relative; display:inline-grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; width:148px; padding:4px; }
-.mode-switch .mode-thumb { position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px); border-radius:var(--radius-pill); background:var(--night); box-shadow:0 1px 3px color-mix(in srgb,var(--ink-primary) 15%,transparent); transition:transform .28s cubic-bezier(.22,1,.36,1),background-color .28s; }
-body.mode-travel .mode-switch .mode-thumb { transform:translateX(100%); }
-.mode-switch button { position:relative; z-index:1; display:inline-flex; align-items:center; justify-content:center; gap:4px; min-width:0; padding:6px 4px; background:none; }
-.mode-switch button[aria-pressed=true] { color:#fff; background:none; }
-@media(prefers-reduced-motion:reduce) { .mode-switch .mode-thumb { transition:none; } }
 @media(max-width:720px) {
-  .mode-switch { width:128px; }
   body > header nav .nav-icon { display:block; }
   body > header nav > :is(a,button.nav) { flex-direction:column; gap:2px; }
   html body > header nav > button.nav-results { display:flex; order:2; }
   html body > header nav > #nav-explore { order:3; }
   html body > header nav > a.nav-feedback { display:none; }
-  .mode-switch button svg { display:none; }
   header nav .nav.active,header nav a.active { color:var(--night); background:none; box-shadow:none; }
   /* 하단 바에서는 :hover 를 칠하지 않는다. 터치 화면(iOS)은 누른 칸에 :hover 가 남아, 다른 탭으로 옮긴 뒤에도 '추천 결과'에
      2) 의 흰 알약·진한 글자가 현재 탭처럼 남았다(2026-11-27 아이폰 캡처). 고르지 않은 칸의 모양(옅은 글자·바탕 없음) 그대로 둔다. */
@@ -143,20 +126,20 @@ body.mode-travel .mode-switch .mode-thumb { transform:translateX(100%); }
 }
 
 /* ---------- 5) 테마 카드(벤토) ---------- */
-/* 2026-11-25 사용자 시안(Downloads/screencapture-gemini-*-09_02_25.png): 진한 그라데이션 카드에 흰 글자, 계절 카드(.is-feature)는 첫 칸(2026-12-06부터 한 칸).
-   데스크톱 4열(계절 2칸 + 2장, 다음 줄 4장), 601~1000px 2열(계절 2칸), 600px 이하는 home.css 의 가로 넘김 그대로(카드 82%).
-   색: 카드마다 data-tone(theme-cards.js tone, 동네 카드는 index.html). 글자 대비는 그라데이션의 가장 밝은 곳에서도 흰 글자 4.5:1 이상이
+/* 2026-11-25 사용자 시안(Downloads/screencapture-gemini-*-09_02_25.png): 진한 그라데이션 카드에 흰 글자.
+   탭마다 여섯 장(2026-12-25): 데스크톱 3열×2줄, 601~1000px 2열×3줄, 600px 이하는 home.css 의 가로 넘김 그대로(카드 82%).
+   색: 카드마다 data-tone(theme-cards.js tone). 글자 대비는 그라데이션의 가장 밝은 곳에서도 흰 글자 4.5:1 이상이
    되도록 어두운 막(::before, 아래쪽이 짙음)을 한 겹 깐다. 배지(흰 18% 알약)는 --tone-from 위에서 4.5:1 이상이 되게 시작 색을 골랐다 — 색을 밝게 바꾸면 tests/test_redesign_mockup_ui.py 의 대비 시험이 잡는다.
    background-color 는 그라데이션을 못 그리는 경우(강제 색 모드·인쇄)의 바탕이자 대비 계산 기준(짙은 쪽)이다. */
 #curation .curation-heading { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px 24px; margin:0 0 20px; }
 #curation .curation-heading h2 { margin:0; font-size:30px; font-weight:800; }
-#curation .eyebrow { flex-basis:100%; margin:0 0 -6px; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--hong); }
-/* 탭은 머리말과 같은 줄 오른쪽(데스크톱). 마크업은 머리말 다음 형제라 음수 위 여백으로 올린다 — 머리말 높이(라벨+제목 ≈ 64px)에 맞춘 값. */
+/* 탭은 머리말과 같은 줄 오른쪽(데스크톱). 마크업은 머리말 다음 형제라 음수 위 여백으로 올린다 — 머리말 높이(탭 높이 54px 에 맞춘 줄)와
+   아래 여백(20px)을 더한 값. 예전 영문 라벨('Curated for today')은 날짜 느낌이라 2026-12-25 에 뺐다. */
 @media(min-width:801px) {
-  #curation .curation-heading { padding-right:min(420px,45%); min-height:64px; }
-  #curation .curation-tabs { position:relative; margin:-70px 0 26px auto; }
+  #curation .curation-heading { padding-right:min(420px,45%); min-height:54px; align-items:center; }
+  #curation .curation-tabs { position:relative; margin:-74px 0 20px auto; }
 }
-#curation .curation-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; border-top:0; }
+#curation .curation-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; border-top:0; }
 #curation .curation-card { --tone:var(--card-aurora); --tone-from:var(--card-aurora-from); --tone-to:var(--card-aurora-to);
   position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-height:184px; padding:22px 22px 20px; overflow:hidden;
   border:0; border-radius:var(--radius-card); color:#fff; text-align:left;
@@ -172,9 +155,8 @@ body.mode-travel .mode-switch .mode-thumb { transform:translateX(100%); }
 /* 2026-12-06: 상황 카드가 7장이 되어(활동 테마를 공방·실내 놀이로 나눔) 계절 카드도 한 칸 — 4열 두 줄에 8장이 빈칸 없이 맞는다. */
 /* 카드 안 글: 배지(반투명 흰 알약) → 제목(굵게) → 문구 → 태그(반투명 검은 알약). 모두 흰 글자. */
 #curation .curation-card .curation-badge { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:var(--radius-pill); background:rgba(255,255,255,.18); color:#fff; font-size:14px; font-weight:800; line-height:1.5; }
-#curation .curation-card .curation-badge.is-season::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--status-warn-bg); }
 #curation .curation-card .curation-mood { margin-top:auto; padding-right:44px; font-size:21px; font-weight:800; line-height:1.35; letter-spacing:-.03em; color:#fff; text-decoration:none; }
-#curation .curation-card .curation-copy,#curation .curation-card .curation-area { margin:0; font-size:15px; line-height:1.55; color:rgba(255,255,255,.92); }
+#curation .curation-card .curation-copy { margin:0; font-size:15px; line-height:1.55; color:rgba(255,255,255,.92); }
 #curation .curation-card .curation-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; color:#fff; }
 #curation .curation-card .curation-tags span { padding:3px 10px; border-radius:var(--radius-pill); background:rgba(0,0,0,.3); font-size:14px; font-weight:700; line-height:1.5; }
 #curation .curation-card .curation-icon { position:absolute; top:18px; right:18px; display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.18); color:#fff; }
@@ -278,18 +260,6 @@ body.mode-travel .mode-switch .mode-thumb { transform:translateX(100%); }
 .rail-share { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px; }
 /* 글자 14px: readability.css 의 main button.primary(15px)보다 명시도를 높여 두 단추가 패널 폭 안에서 한두 줄에 들어가게 한다. */
 .plan-rail-summary .rail-share button { min-height:44px; padding:8px 10px; font-size:14px; line-height:1.35; white-space:normal; }
-/* 5-1) 동네 다섯 곳(#curation-areas): 6칸 격자에서 첫 줄 두 장(3칸씩), 둘째 줄 세 장(2칸씩) — 4열이면 마지막 줄에 한 장만 남았다. */
-@media(min-width:1001px) {
-  #curation #curation-areas { grid-template-columns:repeat(6,minmax(0,1fr)); }
-  #curation #curation-areas .curation-card { grid-column:span 2; }
-  #curation #curation-areas .curation-card:nth-child(-n+2) { grid-column:span 3; }
-}
-
-/* ---------- 8) 여행 모드(데이트/여행 스위치, header-mode.js) ---------- */
-/* 여행 모드 색은 tokens.css html[data-mode=travel] 이 --brand-* 를 바꿔 정한다. 아래 규칙은 예전 이름(--hong·--accent*)이 같은 토큰을 가리키게 둔 것.
-   테마 카드 그라데이션·초록(줄어듦)·문제 빨강 같은 뜻이 있는 색과 고른 상태(--night)는 그대로 둔다. */
-body.mode-travel { --hong:var(--brand-ink); --accent:var(--hong); --accent-soft:var(--brand-soft); --accent-border:var(--brand-border); }
-
 /* ---------- 9) 코스 만들기 폼(2026-11-25 HTML 시안 — 사용자가 대화에 붙인 Gemini 디자인, simple-form.js) ---------- */
 /* 머리말: 영문 라벨 + '코스 만들기', 오른쪽 한 줄 안내. 폼은 흰 카드 하나(20px 모서리) 안에 묶는다. 칩 색은 여기서만 정한다
    (home.css 의 .quick-chip 규칙은 2026-11-25 에 !important 를 뺐다). */
@@ -310,7 +280,7 @@ body.mode-travel { --hong:var(--brand-ink); --accent:var(--hong); --accent-soft:
 #conditions .quick-chips { display:flex; flex-wrap:wrap; gap:8px; margin:0; }
 #conditions .quick-chip { min-height:44px; padding:8px 16px; border:1px solid transparent; border-radius:var(--radius-pill); background:var(--platform); color:var(--ink); font-size:15px; font-weight:700; text-decoration:none; }
 #conditions .quick-chip:hover { border-color:var(--border-strong); background:var(--platform); }
-/* 고른 상태는 한 색(--night, 흰 글자). 2026-12-06 시안 A 의 한 색 규칙을 2026-12-25 색에서 --night 로 옮겼다. 여행 모드에서도 같다. */
+/* 고른 상태는 한 색(--night, 흰 글자). 2026-12-06 시안 A 의 한 색 규칙을 2026-12-25 색에서 --night 로 옮겼다. */
 #conditions .quick-chip[aria-pressed=true] { border-color:var(--night); background:var(--night); color:#fff; text-decoration:none; }
 #conditions .quick-chip.current-location { border:1px dashed var(--border-strong); background:#fff; }
 #conditions .quick-chip:disabled { background:var(--platform); color:var(--muted); border-color:transparent; text-decoration:none; cursor:not-allowed; opacity:.6; }
@@ -915,8 +885,7 @@ html body #quick-search-input, html body #quick-search-input:focus { border:0; b
 .route-marker.route-stop-marker[data-kind]:not(.is-focused) { background:var(--kind-ink); border-color:#fff; color:#fff; }
 
 /* ---------- 25) 375px 휴대폰 정리 — 2026-11-26 101차 운영 확인(아이폰 SE·미니 폭) ----------
-   ① 머리글: 돋보기(빠른 검색) 단추가 생겨 375px 에서 3px 모자라 데이트/여행 스위치가 둘째 줄로 밀렸다 → 400px 이하에서 스위치의 작은 그림을 숨기고 폭을 112px 로(글자는 그대로)
-      머리글 간격·돋보기 오른쪽 여백을 줄인다. 320px 은 로고 131 + 돋보기 44 + 스위치 104 + 여백이 화면(305)보다 22px 넓어 스위치가 둘째 줄로 내려간다(넘침 없음, 요구 기준 375px).
+   ① 머리글: 간격을 8px 로, 돋보기(빠른 검색) 오른쪽 여백 없이 오른쪽 끝에 붙인다(예전 모드 스위치는 2026-12-25 에 없앴다 — 그 폭을 맞추던 400px·340px 규칙도 함께 뺐다).
    ② 하단 바: 네 칸을 같은 폭(375px 에서 78px)으로 나눠 '장소 둘러보기'(약 88px)만 두 줄이 됐다 → 340~400px 에서는 칸 폭을 글자 길이에 맞춘다(합 약 322px).
       340px 미만은 예전처럼 같은 폭(두 줄 허용 — 글자 합이 화면보다 넓다).
    ③ 바구니 도크: 휴대폰에서는 제목 한 줄 · 담은 장소 칩 한 줄(가로로 밀기) · 단추 한 줄. 장소 이름은 줄바꿈하지 않는다. */
@@ -929,22 +898,9 @@ html body #quick-search-input, html body #quick-search-input:focus { border:0; b
   .basket-clear { flex:0 0 auto; }
   .basket-go { flex:1 1 auto; }
 }
-@media(max-width:400px) { #mode-switch svg { display:none; } html body .mode-switch { width:112px; } }
 @media(min-width:340px) and (max-width:400px) {
   html body > header nav { grid-template-columns:repeat(4,minmax(max-content,1fr)); }
   html body > header nav > :is(a,button.nav) { white-space:nowrap; }
-}
-/* 320px(가장 좁은 휴대폰): 스위치 단추 안쪽 여백을 줄여 머리글 한 줄을 지킨다(누르는 높이 44px 는 그대로). */
-/* 340px 이하(320px 휴대폰): 머리글 한 줄·높이 120px 이하를 지킨다(tests/test_readability_stage1_ui.py test_phone_header_is_one_compact_block).
-   간격 8→6px, 로고 아이콘 36→30px·글자 20→15px, 스위치 100px. 합 약 299px(305px 안). 글자는 14px 이상 그대로.
-   좌우 여백(16px)은 line.css 의 '!important' 규칙이라 여기서 줄이지 않는다. */
-@media(max-width:340px) {
-  .mode-switch button { min-width:0; padding:6px 2px; font-size:14px; letter-spacing:-.04em; white-space:nowrap; }
-  html body .mode-switch { width:100px; }
-  html body > header { column-gap:6px; }
-  html body > header .brand { gap:6px; }
-  html body > header .brand-icon { width:30px; height:30px; border-radius:11px; }
-  html body > header .brand-name { font-size:15px; }
 }
 
 /* ---------- 26) 사진 없는 장소의 네이버 이미지 검색 결과(place-photos.js naverImageFold·naverImageBlock, app/naver_images.py) — 2026-11-26 ----------

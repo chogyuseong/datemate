@@ -18,7 +18,7 @@ def route_festivals(page, hours=None):
 
 
 def test_header_brand_fits_mobile_without_overlapping_navigation(audit_page):
-    # 2026-11-25 시안: 로고 글자는 '데이트메이트' + 작은 'DATEMATE'(.brand-sub, 스크린리더에는 숨김). 로고·메뉴·데이트/여행 스위치가 겹치지 않는다.
+    # 2026-11-25 시안: 로고 글자는 '데이트메이트' + 작은 'DATEMATE'(.brand-sub, 스크린리더에는 숨김). 로고·메뉴·빠른 검색 단추가 겹치지 않는다(데이트/여행 스위치는 2026-12-25 에 없앴다).
     page, base, errors = audit_page
     assert page.locator('header .brand-name').text_content() == '데이트메이트DateMate'
     assert page.locator('header .brand-sub').get_attribute('aria-hidden') == 'true'
@@ -26,7 +26,7 @@ def test_header_brand_fits_mobile_without_overlapping_navigation(audit_page):
     for width in (360, 390, 768, 1440):
         page.set_viewport_size({'width': width, 'height': 800})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), width
-        switch = page.evaluate('''()=>{const t=document.querySelector('header .brand').getBoundingClientRect(),s=document.querySelector('#mode-switch').getBoundingClientRect();
+        switch = page.evaluate('''()=>{const t=document.querySelector('header .brand').getBoundingClientRect(),s=document.querySelector('#quick-search-open').getBoundingClientRect();
             return !(t.right<=s.left||s.right<=t.left||t.bottom<=s.top||s.bottom<=t.top)}''')
         assert not switch, width
         boxes = page.evaluate('''()=>{const t=document.querySelector('header .brand').getBoundingClientRect(),n=document.querySelector('header nav').getBoundingClientRect();

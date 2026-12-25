@@ -1,7 +1,7 @@
 /* 빠른 검색(⌘K / Ctrl+K) 명령 팔레트 — 2026-11-26 사용자 시안(Gemini Canvas, Downloads\datemate-시안-2026-11-26)의 '빠른 검색 ⌘K'.
    머리글 오른쪽 단추(#quick-search-open) 또는 Cmd/Ctrl+K 로 연다. 입력하면 아래 네 묶음을 거른다:
      · 페이지: 코스 만들기·테마 추천·장소 둘러보기·코스 결과·피드백 → 머리글 메뉴(#nav-*)를 누르는 것과 같다.
-     · 상황 테마: 테마 구역의 카드(.curation-card[data-situation]) → 그 카드를 누르는 것과 같다(theme-cards.js pickSituation).
+     · 테마: 테마 구역의 카드 열두 장(.curation-card[data-theme-key], 두 탭 모두) → 그 카드를 누르는 것과 같다(theme-cards.js pickSituation).
      · 인기 동네: 코스 만들기의 동네 칩(.area-group 안 단추) → 그 칩을 누르는 것과 같다(simple-form.js HOTSPOTS).
      · 시·도: '전국 17 시·도' 고르기(.region-pick select) → 그 값을 고르는 것과 같다(중심가 위치 검색이 이어진다).
    새 동작을 만들지 않고 화면에 이미 있는 단추·칸을 대신 눌러서, 그쪽 규칙(서버 준비 기다리기, 토스트, 배너)이 그대로 적용된다.
@@ -23,15 +23,14 @@
   opener.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
   opener.setAttribute('aria-label', '빠른 검색 (' + (mac ? '⌘K' : 'Ctrl+K') + ')');
   opener.innerHTML = SEARCH_ICON + '<span class="quick-search-label">빠른 검색</span><kbd aria-hidden="true">' + (mac ? '⌘K' : 'Ctrl K') + '</kbd>';
-  const modeSwitch = document.getElementById('mode-switch');
-  if (modeSwitch) modeSwitch.before(opener); else header.append(opener);
+  header.append(opener); // 머리글 맨 끝(오른쪽 끝). 휴대폰 하단 메뉴 바(nav)는 position:fixed 라 자리를 차지하지 않는다.
 
   const dialog = document.createElement('dialog');
   dialog.id = 'quick-search';
   dialog.className = 'quick-search';
   dialog.setAttribute('aria-label', '빠른 검색');
   dialog.innerHTML = '<div class="quick-search-bar">' + SEARCH_ICON +
-    '<input id="quick-search-input" type="search" autocomplete="off" enterkeyhint="go" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="quick-search-list" aria-label="동네·상황·페이지 검색" placeholder="동네, 상황, 페이지 검색 (예: 성수, 비 오는 날, 둘러보기)">' +
+    '<input id="quick-search-input" type="search" autocomplete="off" enterkeyhint="go" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="quick-search-list" aria-label="동네·상황·페이지 검색" placeholder="동네, 상황, 페이지 검색 (예: 성수, 실내, 둘러보기)">' +
     '<button type="button" class="quick-search-close" aria-label="빠른 검색 닫기">Esc</button></div>' +
     '<ul id="quick-search-list" class="quick-search-list" role="listbox" aria-label="검색 결과"></ul>' +
     '<p class="quick-search-help" aria-hidden="true">↑↓ 이동 · Enter 열기 · Esc 닫기</p>';
@@ -52,9 +51,9 @@
     if (typeof plans !== 'undefined' && plans.length) page('추천 결과', 'nav-results', '결과 일정 비교 코스');
     const feedback = document.getElementById('nav-feedback');
     if (feedback) out.push({ group: '페이지', label: '피드백', keywords: '의견 문의', run: () => { location.href = feedback.href; } });
-    document.querySelectorAll('.curation-card[data-situation]').forEach(card => {
+    document.querySelectorAll('.curation-card[data-theme-key]').forEach(card => {
       const title = text(card.querySelector('.curation-mood')) || text(card);
-      out.push({ group: '상황 테마', label: title, keywords: text(card), run: () => click(card) });
+      out.push({ group: '테마', label: title, keywords: text(card), run: () => click(card) });
     });
     const seen = new Set();
     document.querySelectorAll('.area-group .quick-chips button').forEach(chip => {
@@ -81,7 +80,7 @@
       const empty = document.createElement('li');
       empty.className = 'quick-search-empty';
       empty.setAttribute('role', 'presentation');
-      empty.textContent = '맞는 항목이 없어요. 동네 이름이나 상황(예: 실내, 야경)으로 찾아보세요.';
+      empty.textContent = '맞는 항목이 없어요. 동네 이름이나 테마(예: 실내, 기념일)로 찾아보세요.';
       list.append(empty);
       setActive(-1);
       return;

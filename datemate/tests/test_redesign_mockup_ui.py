@@ -1,6 +1,6 @@
-"""2026-11-25 사용자 시안(Downloads/screencapture-gemini-*.png) 반영: 머리글 메뉴 표시·데이트/여행 스위치·테마 카드 글자 대비.
+"""2026-11-25 사용자 시안(Downloads/screencapture-gemini-*.png) 반영: 머리글 메뉴 표시·테마 카드 글자 대비(데이트/여행 스위치는 2026-12-25 에 없앴다).
 
-화면 규칙은 static/header-mode.js, static/theme-cards.js, static/redesign.css 2)·5)·8)."""
+화면 규칙은 static/header-mode.js, static/theme-cards.js, static/redesign.css 2)·5)."""
 import pytest
 
 from test_functional_audit import audit_page  # noqa: F401  (pytest fixture)
@@ -34,60 +34,67 @@ def test_white_text_stays_readable_on_every_card_tone(audit_page):
     page, _, _ = audit_page
     tones = page.evaluate("""()=>[...document.querySelectorAll('#curation .curation-card')].map(c=>{const s=getComputedStyle(c);
       return {tone:c.dataset.tone,colors:['--tone','--tone-from','--tone-to'].map(n=>s.getPropertyValue(n))}})""")
-    assert len(tones) == 13 and all(t['tone'] for t in tones), tones
+    # 2026-12-25: 두 탭 열두 장(동네 카드 다섯 장은 없앴다).
+    assert len(tones) == 12 and all(t['tone'] for t in tones), tones
     for item in tones:
         for color in item['colors']:
             assert contrast((255, 255, 255), hex_rgb(color)) >= 4.5, item
         assert contrast((255, 255, 255), blend(hex_rgb(item['colors'][1]), .18)) >= 4.5, item
 
 
-def test_season_card_text_and_tags_match_the_filled_conditions(audit_page):
+# 태그 → 그 태그가 약속하는 값(theme-cards.js values). 태그를 더하면 여기에도 더한다.
+TAG_VALUES = {
+    '#식사 포함': lambda v: v.get('include_meal') is True,
+    '#음식 우선': lambda v: v.get('priority') == 'food',
+    '#문화·예술': lambda v: '문화·예술' in v.get('themes', []),
+    '#카페·휴식': lambda v: {'카페·미식', '휴식·힐링'} <= set(v.get('themes', [])),
+    '#체험·제작': lambda v: '체험·제작' in v.get('themes', []),
+    '#오락·놀이': lambda v: '오락·놀이' in v.get('themes', []),
+    '#레저·활동': lambda v: '레저·활동' in v.get('themes', []),
+    '#산책·풍경': lambda v: '산책·풍경' in v.get('themes', []),
+    '#예약 필요한 곳 포함': lambda v: v.get('reservation') is True,
+    '#장소당 120분': lambda v: v.get('stay_minutes') == 120,
+    '#14:00~17:00': lambda v: (v.get('start'), v.get('end')) == ('14:00', '17:00'),
+    '#18:30~21:30': lambda v: (v.get('start'), v.get('end')) == ('18:30', '21:30'),
+    '#2곳': lambda v: v.get('count') == 2,
+    '#도보 15분 이하': lambda v: v.get('max_walk') == 15,
+    '#도보 10분 이하': lambda v: v.get('max_walk') == 10,
+    '#구간 이동 10분까지': lambda v: v.get('max_leg') == 10,
+    '#실내만': lambda v: v.get('setting') == 'indoor',
+    '#1인 10만 원까지': lambda v: v.get('budget_per_person') == 100000,
+    '#1인 3만 원까지': lambda v: v.get('budget_per_person') == 30000,
+}
+
+
+def test_card_tags_match_the_filled_conditions(audit_page):
     page, _, _ = audit_page
-    # 태그가 약속한 조건을 실제로 채우는지: 공방 '#예약 가능', 휴식 '#도보 10분 제한', 기념일 '#10만원대'(1인).
-    values = page.evaluate("Object.fromEntries(SITUATION_THEMES.map(t=>[t.key,[t.tags,t.values]]))")
-    assert values['craft'][1]['reservation'] is True and '#예약 가능' in values['craft'][0]
-    # 2026-12-06 활동 테마를 둘로: 공방은 체험·제작, 실내 놀이는 오락·놀이·레저·활동(볼링).
-    assert values['craft'][1]['themes'][0] == '체험·제작'
-    assert values['play'][1]['themes'][:2] == ['오락·놀이', '레저·활동'] and not values['play'][1].get('reservation')
-    assert values['rest'][1]['max_walk'] == 10 and '#도보 10분 제한' in values['rest'][0]
-    assert values['anniversary'][1]['budget_per_person'] == 100000 and '#10만원대' in values['anniversary'][0]
-    assert values['after-work'][1]['start'] == '18:30' and values['after-work'][1]['end'] == '21:30'
+    # 태그가 약속한 조건을 실제로 채우는지(카드 열두 장 모두). 1인 예산은 simple-form.js BUDGET_TIERS 의 값만 쓴다.
+    themes = page.evaluate("ALL_THEMES.map(t=>({key:t.key,tags:t.tags,values:t.values}))")
+    assert len(themes) == 12
+    for theme in themes:
+        for tag in theme['tags']:
+            assert tag in TAG_VALUES and TAG_VALUES[tag](theme['values']), (theme['key'], tag, theme['values'])
+        if 'budget_per_person' in theme['values']:
+            assert theme['values']['budget_per_person'] in (30000, 60000, 100000, 150000), theme
+    values = {t['key']: t['values'] for t in themes}
+    # 2026-12-06 활동 테마를 둘로: 공방은 체험·제작, 놀이는 오락·놀이·레저·활동(볼링).
+    assert values['craft']['themes'][0] == '체험·제작'
+    assert values['play']['themes'][:2] == ['오락·놀이', '레저·활동'] and not values['play'].get('reservation')
 
 
 @pytest.mark.parametrize('width', [390, 1440])
-def test_mode_switch_changes_color_copy_chips_and_tab_and_is_remembered(audit_page, width):
+def test_one_screen_keeps_the_date_color_copy_chips_and_tab(audit_page, width):
+    # 2026-12-25 데이트/여행 스위치를 없앴다(tests/test_one_mode_ui.py). 남은 한 화면은 예전 데이트 화면 그대로다.
     page, base, _ = audit_page
     page.set_viewport_size({'width': width, 'height': 900})
-    page.evaluate("try{localStorage.removeItem('datemate-mode')}catch{}")
     page.goto(base + '/', wait_until='networkidle')
-    switch = page.get_by_role('group', name='추천 모드')
-    date, travel = switch.get_by_role('button', name='데이트'), switch.get_by_role('button', name='여행')
-    assert date.get_attribute('aria-pressed') == 'true' and travel.get_attribute('aria-pressed') == 'false'
-    assert all(b.bounding_box()['height'] >= 44 for b in (date, travel))
-    accent = "getComputedStyle(document.body).getPropertyValue('--hong').trim()"
-    # 2026-12-25 색: --hong 은 강조 글자 토큰(--brand-ink)의 별칭. 데이트 #C61B49, 여행 #016F82(tokens.css).
-    assert page.evaluate(accent).upper() == '#C61B49'
-    travel.click()
-    assert travel.get_attribute('aria-pressed') == 'true' and page.evaluate("document.body.classList.contains('mode-travel')")
-    assert page.evaluate(accent).upper() == '#016F82'
-    assert page.locator('.hero-copy h1').inner_text().replace('\n', ' ') == '어디로 떠날까요?'
-    chips = page.locator('#hero-quick button')
-    assert chips.all_inner_texts() == ['강릉 커피거리 드라이브', '부산 광안리 밤바다', '경주 황리단길 한옥 산책', '제주 애월 오션뷰']
-    assert page.get_by_role('tab', name='주말 떠나기 좋은 동네').get_attribute('aria-selected') == 'true'
-    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-    # 다시 열어도 여행(이 브라우저에 기억).
-    page.reload(wait_until='networkidle')
-    assert page.evaluate("document.body.classList.contains('mode-travel')")
-    assert page.get_by_role('group', name='추천 모드').get_by_role('button', name='여행').get_attribute('aria-pressed') == 'true'
-    # 여행 칩은 동네 카드를 그대로 고른다(조건 화면으로 넘어가 지역이 채워진다).
-    page.wait_for_function("!!statusData&&!!document.querySelector('[name=themes]')")
-    page.locator('#hero-quick button', has_text='제주 애월 오션뷰').click()
-    page.wait_for_function('form.elements.origin_name.value==="제주 애월 한담해변 지역 중심"')
-    page.evaluate("document.body.classList.remove('show-date-plan')")
-    page.get_by_role('group', name='추천 모드').get_by_role('button', name='데이트').click()
+    assert page.get_by_role('group', name='추천 모드').count() == 0
+    # 2026-12-25 색: --hong 은 강조 글자 토큰(--brand-ink)의 별칭(tokens.css #C61B49).
+    assert page.evaluate("getComputedStyle(document.body).getPropertyValue('--hong').trim()").upper() == '#C61B49'
     assert page.locator('.hero-copy h1').inner_text().replace('\n', ' ') == '어디서 만날까요?'
-    assert page.get_by_role('tab', name='오늘의 상황으로 고르기').get_attribute('aria-selected') == 'true'
-    assert page.evaluate("localStorage.getItem('datemate-mode')") == 'date'
+    assert page.locator('#hero-quick button').all_inner_texts() == ['비 오는 날 성수 실내', '퇴근 후 한남 3시간', '강릉 커피거리 드라이브', '어색함 없는 서촌 소개팅']
+    assert page.get_by_role('tab', name='하고 싶은 것').get_attribute('aria-selected') == 'true'
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
 
 
 def test_menu_follows_the_section_on_screen(audit_page):

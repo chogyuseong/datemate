@@ -266,6 +266,26 @@ def test_quick_start_chips_scroll_in_one_row(server, width):
         assert info["sw"] <= width, info
 
 
+# 2026-12-25 사용자 캡처(PC 에서 넷째 칩 '어색함 없는 서촌 소개팅'이 오른쪽에서 잘림): 601px 이상은 넘치면 줄을 바꿔 칩 넷이 모두 온전히 보이고,
+# 첫 칩 왼쪽이 제목 왼쪽과 맞는다. 자리 칩(index.html data-placeholder)도 같은 규칙이라 그리기 전후 높이가 같다(첫 화면 CLS).
+@pytest.mark.parametrize("width", [601, 768, 1024, 1100, 1280, 1366, 1920])
+def test_quick_start_chips_are_all_whole_from_tablet_up(server, width):
+    with browser_page(server, {"width": width, "height": 900}) as (page, _):
+        open_home(page, server)
+        info = page.evaluate("""(()=>{const q=document.querySelector('#hero-quick'),qb=q.getBoundingClientRect(),h1=document.querySelector('.hero-copy h1').getBoundingClientRect();
+          const chips=[...q.querySelectorAll('button')].map(b=>b.getBoundingClientRect());
+          return {count:chips.length,whole:chips.every(c=>c.left>=qb.left-.5&&c.right<=qb.right+.5&&c.right<=innerWidth),
+            scroll:q.scrollWidth-q.clientWidth,scrollLeft:q.scrollLeft,firstLeft:chips[0].left,titleLeft:h1.left,h:qb.height,sw:document.documentElement.scrollWidth};})()""")
+        assert info["count"] == 4 and info["whole"] and info["scroll"] <= 0 and info["scrollLeft"] == 0, info
+        assert abs(info["firstLeft"] - info["titleLeft"]) <= 1, info
+        assert info["sw"] <= width, info
+        # 자리 칩(서버가 준 index.html 그대로)을 같은 자리에 넣어 잰 높이 = 실제 칩 높이.
+        placeholder = page.evaluate("""(async()=>{const html=await (await fetch('/')).text();const doc=new DOMParser().parseFromString(html,'text/html');
+          const ghost=doc.querySelector('#hero-quick');ghost.id='hero-quick-ghost';const q=document.querySelector('#hero-quick');q.after(ghost);
+          const h=ghost.getBoundingClientRect().height;ghost.remove();return {has:ghost.hasAttribute('data-placeholder'),h};})()""")
+        assert placeholder["has"] and abs(placeholder["h"] - info["h"]) < 0.5, (placeholder, info)
+
+
 def test_preview_list_uses_general_names_only(server):
     with browser_page(server, PHONE) as (page, _):
         open_home(page, server)
@@ -319,9 +339,9 @@ def test_phone_submit_summary_is_short_and_not_cut(server):
 def test_tablet_header_fits_two_rows_with_menu_marker_on_top(server, width):
     with browser_page(server, {"width": width, "height": 1024}) as (page, _):
         open_home(page, server)
-        # 첫 줄: 이름·검색·데이트/여행 전환, 둘째 줄: 메뉴(예전에는 검색·전환이 셋째 줄로 밀려 196px).
+        # 첫 줄: 이름·검색, 둘째 줄: 메뉴(예전에는 검색·모드 전환이 셋째 줄로 밀려 196px).
         rows = page.evaluate("""(()=>{const nav=document.querySelector('body > header nav').getBoundingClientRect();
-          return [...document.querySelectorAll('body > header > :is(a.brand,.quick-search-open,.mode-switch)')].map(e=>e.getBoundingClientRect().bottom<=nav.top);})()""")
+          return [...document.querySelectorAll('body > header > :is(a.brand,.quick-search-open)')].map(e=>e.getBoundingClientRect().bottom<=nav.top);})()""")
         height = page.evaluate("document.querySelector('body > header').getBoundingClientRect().height")
         assert all(rows) and height <= 160, (rows, height)
         # 고른 메뉴의 흰 알약(.nav-indicator, 눌림 판정 없음)이 메뉴 바탕에 가려지지 않는다: 알약 안쪽 한 점이 흰색이다.

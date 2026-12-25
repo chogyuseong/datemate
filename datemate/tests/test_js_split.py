@@ -460,8 +460,8 @@ def test_slow_later_bundle_submit_waits_and_posts_once(session):
 
 def test_slow_later_bundle_theme_card_submit_waits_and_posts_once(session):
     page, later, seen = session.open(mode="hold")
-    page.locator("#curation-tab-areas").click()
-    page.locator('#curation-areas [data-preset="서울 성수"]').click()
+    # 동네까지 채우는 바로 시작 칩(2026-12-25 동네 카드를 없애 같은 흐름의 칩으로).
+    page.locator("#hero-quick button", has_text="강릉 커피거리 드라이브").click()
     go = page.locator(".preset-go")
     go.wait_for(state="visible")
     page.evaluate("()=>{form.elements.visit_date.value='2026-10-24';}")
@@ -549,14 +549,14 @@ def test_slow_later_bundle_resumes_the_remaining_search(session):
 
 
 def test_slow_later_bundle_mode_switches_end_in_the_same_screen(session):
+    # 바꾸는 모드는 form 의 체험(demo) 모드다(머리글 데이트/여행 스위치는 2026-12-25 에 없앴다).
     def switch(page):
-        page.locator('#mode-switch [data-mode="travel"]').click()
         page.evaluate(DEMO)
 
     def shot(page):
         return page.evaluate(
             """()=>({results:document.querySelector('#results').innerHTML,count:document.querySelector('#result-count').textContent,
-              badge:document.querySelector('#mode-badge').textContent,mode:document.documentElement.dataset.mode,
+              badge:document.querySelector('#mode-badge').textContent,mode:form.elements.mode.value,
               detail:document.querySelector('#plan-detail')?.innerHTML??null})"""
         )
 

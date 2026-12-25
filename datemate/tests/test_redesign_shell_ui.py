@@ -103,7 +103,7 @@ def test_hero_quick_start_area_only_uses_the_area_card(audit_page):
 def test_theme_cards_are_rounded_cards(audit_page):
     page, _, _ = audit_page
     page.set_viewport_size({'width': 1280, 'height': 900})
-    card = page.locator('#curation-situation .curation-card').first
+    card = page.locator('#curation-do .curation-card').first
     # 2026-11-25 시안: 진한 그라데이션 카드(흰 글자). ::before 는 글자 대비용 어두운 막(예전 노선 동그라미 크기·테두리는 지움).
     style = card.evaluate("e=>{const s=getComputedStyle(e),b=getComputedStyle(e,'::before');return [s.borderTopLeftRadius,s.color,s.backgroundImage.includes('gradient'),b.borderTopWidth,b.width===s.width]}")
     assert style == ['20px', 'rgb(255, 255, 255)', True, '0px', True], style
@@ -111,7 +111,7 @@ def test_theme_cards_are_rounded_cards(audit_page):
 
 @pytest.mark.parametrize('width', [375, 1280])
 def test_activity_chips_toggle_the_category_filter(audit_page, width):
-    # 리디자인 2단계: 숨긴 분류 체크박스(themes)를 '원하는 활동' 칩으로. 상황 테마가 바꾼 분류도 칩 눌림에 맞춰진다.
+    # 리디자인 2단계: 숨긴 분류 체크박스(themes)를 '원하는 활동' 칩으로. 테마 카드가 바꾼 분류도 칩 눌림에 맞춰진다.
     page, _, _ = audit_page
     page.set_viewport_size({'width': width, 'height': 900})
     ready(page)
@@ -127,9 +127,10 @@ def test_activity_chips_toggle_the_category_filter(audit_page, width):
     assert page.evaluate("FormState.edited.has('themes')")
     group.get_by_role('button', name='카페·맛집').click()
     assert page.evaluate("[...document.querySelectorAll('[name=themes]:checked')].map(i=>i.value)") == ['문화·예술']
-    # 상황 테마(최소 도보 힐링)가 분류를 채우면 칩도 눌린 상태로.
+    # 테마('실내에서만', 둘째 탭)가 분류를 채우면 칩도 눌린 상태로.
     page.evaluate("document.body.classList.remove('show-date-plan')")
-    page.locator('[data-situation="rest"]').click()
-    page.wait_for_function("document.querySelector('[data-theme=\"휴식·힐링\"]').getAttribute('aria-pressed')==='true'")
+    page.locator('#curation-tab-meet').click()
+    page.locator('#curation [data-theme-key="indoor"]').click()
+    page.wait_for_function("document.querySelector('[data-theme=\"체험·제작\"]').getAttribute('aria-pressed')==='true'")
     assert group.get_by_role('button', name='전시·문화').get_attribute('aria-pressed') == 'true'
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

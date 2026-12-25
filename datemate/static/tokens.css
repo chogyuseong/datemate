@@ -1,11 +1,10 @@
 /* 디자인 토큰: 색 '해 질 녘'(2026-12-25, docs/superpowers/specs/2026-12-25-living-ui-design.md 의 '색' 절). 모든 화면이 style.css 다음에 읽는다.
    값은 여기에만 둔다. 다른 CSS 의 예전 이름(--hong·--ink·--coral 등)은 이 이름을 가리키는 별칭이다(style.css :root, redesign.css 15)).
-   데이트/여행 전환: header-mode.js 가 <html data-mode="date|travel"> 을 바꾸면 아래 travel 값으로 바뀐다(body.mode-travel 도 함께 붙는다).
 
    역할(한 색에 한 가지 일):
    - --brand-primary: 주 행동 단추(추천 단추·.primary)와 지도 그림의 길·핀. 밝은 바탕이라 위 글자는 흰색이 아니라 --on-brand. 마우스 올림 --brand-primary-hover.
      흰 바탕 글자·얇은 선에는 쓰지 않는다(대비 3:1 아래).
-   - --night: 고른 것. 선택 칩·탭·메뉴 표시·스위치·체크 표시·포커스 테두리. 위 글자는 흰색, 옅은 바탕은 --night-soft. 여행 모드에서도 같은 색.
+   - --night: 고른 것. 선택 칩·탭·메뉴 표시·스위치·체크 표시·포커스 테두리. 위 글자는 흰색, 옅은 바탕은 --night-soft.
    - --brand-ink: 흰 바탕 위 강조 글자·링크(4.5:1 이상). 흰 글자를 올려도 4.5:1.
    - --status-*: 뜻이 있는 색(안전·안내·주의·위험). 위험은 강조와 구분되게 늘 글·그림과 함께 쓴다. 옅은 바탕은 *-bg, 상자 테두리는 *-line.
    - --cat-*: 분류 6색(띠·점·지도 핀). 글자는 --cat-*-ink, 옅은 바탕은 --cat-*-bg. 색만으로 뜻을 전하지 않고 분류 이름·번호를 함께 보인다.
@@ -29,7 +28,7 @@
   --border-subtle: rgba(23, 25, 40, 0.08);
   --border-strong: rgba(23, 25, 40, 0.16);
 
-  /* 산호(데이트 기본). 여행 모드는 아래에서 새벽 바다색으로 바뀐다. */
+  /* 산호 */
   --brand-primary: #FC656D;
   --brand-primary-hover: #EE4A58;
   --brand-ink: #C61B49;
@@ -43,13 +42,6 @@
   --night-hover: #1E1F4F;
   --night-soft: #EEEFFA;
   --night-ring: color-mix(in srgb, var(--night) 22%, transparent);
-
-  /* 여행 모드 값(html[data-mode=travel] 이 --brand-* 에 넣는다) */
-  --travel-primary: #39BED5;
-  --travel-primary-hover: #1EAEC5;
-  --travel-ink: #016F82;
-  --travel-hover: #005A6A;
-  --travel-soft: #E7F7FB;
 
   /* 상태 */
   --status-safe: #04764C;   --status-safe-bg: #E9F9EF;
@@ -91,14 +83,6 @@
   --radius-pill: 9999px;
   --shadow-card: 0 1px 2px rgba(23, 25, 40, 0.04), 0 4px 12px rgba(23, 25, 40, 0.03);
   --shadow-float: 0 12px 32px rgba(23, 25, 40, 0.12);
-}
-
-html[data-mode="travel"] {
-  --brand-primary: var(--travel-primary);
-  --brand-primary-hover: var(--travel-primary-hover);
-  --brand-ink: var(--travel-ink);
-  --brand-hover: var(--travel-hover);
-  --brand-soft: var(--travel-soft);
 }
 
 /* 숫자(시각·금액·분)는 자릿수가 맞게. 개별 규칙이 이미 있는 곳도 있지만 공통으로 한 번 더. */

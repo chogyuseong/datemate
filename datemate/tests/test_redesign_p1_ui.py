@@ -1,6 +1,6 @@
 """2026-11-26 요구 문서 Phase 1(datemate/docs/redesign-2026-11-26-plan.ko.md).
 
-- 디자인 토큰(static/tokens.css)과 <html data-mode>: 데이트 ↔ 여행이면 포인트색이 산호 #FC656D ↔ 바다색 #39BED5 로 바뀐다(글자용 --brand-ink 는 진한 색, 2026-12-25 색).
+- 디자인 토큰(static/tokens.css): 포인트색은 산호 #FC656D, 글자용 --brand-ink 는 진한 색(2026-12-25 색). 데이트/여행 스위치와 여행 색은 2026-12-25 에 없앴다.
 - 머리글 '추천 결과' 탭: 코스를 만들면 데스크톱 메뉴에도 보이고 코스 개수 배지, 결과 화면에서는 이 탭만 현재 위치.
 - 되돌리기 알림: 장소를 바꾸면 알림에 [되돌리기] 단추, 누르면 바꾸기 전 코스로 돌아간다(서버 /undo).
 - 방문일 날씨(weather.js): 날씨 자료가 없으면 사용자가 고르고, 비·눈이면 실내 위주 제안 → 누르면 실내만.
@@ -12,17 +12,11 @@ def css_var(page, name):
     return page.evaluate(f"getComputedStyle(document.documentElement).getPropertyValue('{name}').trim()")
 
 
-def test_tokens_follow_date_and_travel_mode(audit_page):
+def test_tokens_are_the_one_date_palette(audit_page):
     page, _, _ = audit_page
-    page.evaluate("try{localStorage.removeItem('datemate-mode')}catch{}")
-    assert page.evaluate('document.documentElement.dataset.mode') == 'date'
     assert css_var(page, '--brand-primary').upper() == '#FC656D' and css_var(page, '--cat-walk').upper() == '#049675'
-    page.locator('#mode-switch [data-mode=travel]').click()
-    page.wait_for_function("document.documentElement.dataset.mode==='travel'")
-    assert css_var(page, '--brand-primary').upper() == '#39BED5' and css_var(page, '--brand-ink').upper() == '#016F82'
-    page.locator('#mode-switch [data-mode=date]').click()
-    page.wait_for_function("document.documentElement.dataset.mode==='date'")
-    page.evaluate("try{localStorage.removeItem('datemate-mode')}catch{}")
+    assert css_var(page, '--brand-ink').upper() == '#C61B49'
+    assert css_var(page, '--travel-primary') == ''
 
 
 def test_results_tab_shows_the_course_count_and_is_current_on_results(audit_page):

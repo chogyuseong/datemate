@@ -148,7 +148,7 @@ def test_main_flows_cause_no_csp_violation():
             assert "default-src 'self'" in response.headers['content-security-policy']
             poll(page, "typeof statusData !== 'undefined' && statusData && document.querySelector('.simple-plan-form')")
             # Theme card, then the location picker (no Naver key in tests: Leaflet).
-            page.evaluate("() => document.querySelector('[data-preset]').click()")
+            page.evaluate("() => document.querySelector('#curation [data-theme-key]').click()")
             page.evaluate("() => openLocationPicker('origin')")
             poll(page, "document.querySelector('#location-map .leaflet-tile')", 15)
             page.get_by_role('button', name='지도 중심을 선택').click()
