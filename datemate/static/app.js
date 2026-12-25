@@ -640,16 +640,18 @@ function beginPlanSearch() {
 }
 // 기다리는 장면(2026-12-25 화면 개편): 핀 세 개와 그 사이 길 두 개. data-step 1 = 첫 핀에서 길이 그려지는 중, 2 = 둘째 핀에 닿아 다음 길,
 // 3 = 셋째 핀까지 닿음. 움직임은 results-flow.css(transform·opacity·stroke-dashoffset 만, '움직임 줄이기'면 멈춘 완성 그림).
+// 핀 모양·분류색(카페 → 전시 → 산책)은 첫 화면 예시 그림(index.html svg.route-scene)과 같다. 크기는 CSS 가 정하고 그림은 비율을 지킨다.
 function searchRouteScene() {
   const scene = node('span', undefined, 'search-route');
   scene.dataset.step = '1';
   scene.setAttribute('aria-hidden', 'true');
-  const pin = (x, n) => `<g class="search-route-pin" data-pin="${n}" transform="translate(${x} 22)"><path d="M0 0c-5.5-6-8-9.6-8-13a8 8 0 0 1 16 0c0 3.4-2.5 7-8 13Z"/><circle cy="-13" r="3"/></g>`;
-  scene.innerHTML = '<svg viewBox="0 0 132 30" width="132" height="30" focusable="false">' +
-    '<path class="search-route-track" d="M18 21C34 9 50 27 66 21S98 9 114 21"/>' +
-    '<path class="search-route-leg" data-leg="1" pathLength="1" d="M18 21C34 9 50 27 66 21"/>' +
-    '<path class="search-route-leg" data-leg="2" pathLength="1" d="M66 21C82 15 98 9 114 21"/>' +
-    pin(18, 1) + pin(66, 2) + pin(114, 3) + '</svg>';
+  const pin = (x, n, kind) => `<g class="search-route-pin" data-pin="${n}" data-kind="${kind}" transform="translate(${x} 58) scale(1.35)"><path d="M0 0C-2-5-9-9-9-16a9 9 0 0 1 18 0c0 7-7 11-9 16z"/><circle cy="-16" r="3.2"/></g>`;
+  scene.innerHTML = '<svg viewBox="0 0 280 72" focusable="false">' +
+    '<path class="search-route-road" d="M36 56C70 32 106 68 140 56S210 32 244 56"/>' +
+    '<path class="search-route-track" d="M36 56C70 32 106 68 140 56S210 32 244 56"/>' +
+    '<path class="search-route-leg" data-leg="1" pathLength="1" d="M36 56C70 32 106 68 140 56"/>' +
+    '<path class="search-route-leg" data-leg="2" pathLength="1" d="M140 56C174 44 210 32 244 56"/>' +
+    pin(36, 1, 'cafe') + pin(140, 2, 'art') + pin(244, 3, 'walk') + '</svg>';
   return scene;
 }
 

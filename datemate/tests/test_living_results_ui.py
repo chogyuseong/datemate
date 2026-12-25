@@ -264,3 +264,60 @@ def test_search_scene_leaves_when_cancelled(audit_page):
     assert page.locator('.search-route').count() == 0
     assert state.get('deleted')
     assert errors == [] or all('abort' in json.dumps(e).lower() for e in errors), errors
+
+
+def test_phone_default_conditions_reach_the_first_stop_within_two_screens(audit_page):
+    """첫 화면 기본 조건(예산 12만원 · 구간 30분 · 22:00 종료 → 조건 확인 칩 셋이 두 줄)으로도 첫 장소 카드가 2.0화면 안에서 시작한다.
+    위 테스트(예산 100만원, 칩이 덜 길다)보다 조건 확인 칸이 길어 더 아래로 밀리는 경우다. 조건 안내·경고·핵심 수치·칩은 다 보인 채로 잰다."""
+    page, base, errors = audit_page
+    page.set_viewport_size({'width': 390, 'height': 844})
+    default_folds(page, base, plan_more_open=False)
+    page.evaluate("form.elements.mode.value='demo';form.elements.mode.dispatchEvent(new Event('change',{bubbles:true}));form.elements.visit_date.value='2026-10-24';"
+                  "form.elements.start.value='17:00';form.elements.end.value='22:00';form.elements.max_leg.value=30;form.elements.budget.value=120000;")
+    page.locator('#submit-plan').click()
+    page.wait_for_function('selected?.id&&!document.querySelector("#submit-plan").disabled', timeout=45000)
+    wait_for_selected_detail(page)
+    shown = page.evaluate("""()=>['.condition-differences','.results-kpis','.results-checks'].map(s=>document.querySelector('#results>'+s)?.checkVisibility()??null)
+      .concat([document.querySelectorAll('#results>.results-checks .results-check-chips>*').length])""")
+    assert shown == [True, True, True, 3], shown
+    at = page.evaluate("(document.querySelector('#plan-detail .detail .stop').getBoundingClientRect().top+scrollY)/innerHeight")
+    assert at <= 2.0, at
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    assert errors == []
+
+
+def test_search_scene_is_large_enough_to_watch(audit_page):
+    """기다리는 장면은 몇 초 동안 가장 오래 보는 움직임이다: 휴대폰은 안내 상자 안쪽 폭을 채우고 높이 64~80px, 데스크톱은 220×60 이상.
+    핀(그린 크기 24px 이상)과 길(선 굵기 3px 이상으로 보임)이 또렷하고, 단계가 바뀌어도 장면 크기는 그대로다(글자 줄이 갑자기 밀리지 않게)."""
+    page, base, errors = audit_page
+    state = {'now': {'status': 'running', 'stage': '장소 검색', 'message': '선택 지역의 실제 장소를 찾고 있어요'}}
+    fake_jobs(page, state)
+    measure = """()=>{const s=document.querySelector('#progress .search-route'),p=document.querySelector('#progress'),r=s.getBoundingClientRect(),c=getComputedStyle(p),
+      svg=s.querySelector('svg'),k=svg.getBoundingClientRect().width/svg.viewBox.baseVal.width,
+      pins=[...s.querySelectorAll('.search-route-pin')].map(g=>g.getBoundingClientRect().height),
+      leg=parseFloat(getComputedStyle(s.querySelector('.search-route-leg')).strokeWidth)*k;
+      return {w:r.width,h:r.height,inner:p.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight),pin:Math.min(...pins),leg,
+        overflow:document.documentElement.scrollWidth>innerWidth}}"""
+    sizes = ((320, 700), (390, 844), (768, 1024), (1440, 900))
+    page.set_viewport_size({'width': 390, 'height': 844})
+    start_search(page)
+    step(page, '1')
+    first = {}
+    for width, height in sizes:
+        page.set_viewport_size({'width': width, 'height': height})
+        page.wait_for_timeout(100)
+        got = first[width] = page.evaluate(measure)
+        if width <= 600:
+            assert got['w'] >= got['inner'] - 1 and 64 <= got['h'] <= 80, (width, got)
+        else:
+            assert got['w'] >= 220 and got['h'] >= 60, (width, got)
+        assert got['pin'] >= 24 and got['leg'] >= 3, (width, got)
+        assert not got['overflow'], width
+    state['now'] = {'status': 'running', 'stage': '가격 확인', 'message': '코스 후보를 찾았어요. 가격과 필수 조건을 마지막으로 확인해요'}
+    step(page, '3')
+    for width, height in sizes:
+        page.set_viewport_size({'width': width, 'height': height})
+        page.wait_for_timeout(100)
+        last = page.evaluate(measure)
+        assert (last['w'], last['h']) == (first[width]['w'], first[width]['h']), (width, first[width], last)
+    assert errors == [] or all('abort' in json.dumps(e).lower() for e in errors), errors
