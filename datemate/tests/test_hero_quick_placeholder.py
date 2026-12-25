@@ -16,7 +16,7 @@ STATIC = Path(__file__).resolve().parents[1] / 'static'
 
 def js_quick_starts():
     js = (STATIC / 'theme-cards.js').read_text('utf-8')
-    block = js[js.index('const HERO_QUICK_STARTS=['):js.index('const HERO_QUICK_STARTS_TRAVEL')]
+    block = js[js.index('const HERO_QUICK_STARTS=['):js.index('const HERO_CHIP_ICONS={')]
     icons_block = js[js.index('const HERO_CHIP_ICONS={'):js.index('function heroChipIcon')]
     icons = {m.group(1): re.findall(r"'([^']+)'", m.group(2)) for m in re.finditer(r'(\w+):\[(.*?)\]', icons_block)}
     return [(label, icons[icon]) for label, icon in re.findall(r"\{label:'([^']+)',icon:'(\w+)'", block)]

@@ -106,7 +106,7 @@ function renderResults(result={}){
   // 머리말(2026-11-25 상세 결과 시안): '{지역} 맞춤 데이트 코스 N가지를 찾았어요' + 조건 칩 줄. 세 코스가 같은 조건으로 나온다.
   const c=(selected||plans[0])?.conditions;
   const title=$('#results-title');
-  if(title)title.textContent=c&&plans.length?`${resultsArea(c)} 맞춤 ${document.body.classList.contains('mode-travel')?'여행':'데이트'} 코스 ${plans.length}가지를 찾았어요`:'맞춤 코스 비교';
+  if(title)title.textContent=c&&plans.length?`${resultsArea(c)} 맞춤 데이트 코스 ${plans.length}가지를 찾았어요`:'맞춤 코스 비교';
   const meta=$('#results-meta');if(meta)meta.replaceChildren(...(c?resultsConditionChips(c):[]));
   // 탭을 누르면 탭 표시만 바로 바꿔 화면에 내보내고(INP), 결과 전체·상세·지도는 다음 화면 갱신 뒤에 그린다.
   // 전에는 누른 순간 결과 전체와 지도를 다시 만들고 장소마다 패널을 붙여, 중급 휴대폰에서 누른 뒤 화면이 멈춰 보였다.
@@ -331,15 +331,14 @@ function planRailSummary(p){
   return box;
 }
 
-/* 공유 티켓(2026-11-25 HTML 시안 'DATEMATE PASS'): 선택한 코스를 탑승권처럼 한 장에 — 날짜·지역·모드, 예산·도보·장소 수, 장소별 도착 시각.
+/* 공유 티켓(2026-11-25 HTML 시안 'DATEMATE PASS'): 선택한 코스를 탑승권처럼 한 장에 — 날짜·지역, 예산·도보·장소 수, 장소별 도착 시각.
    공유 대화상자(#dialog, place-dialog.js openDialog)를 쓴다. 단추는 공유 링크 복사(copyPlanShare)·텍스트 복사(copyKakaoItinerary) — 새로 만들지 않는다.
-   값은 서버 코스 그대로(가격 모르면 '모름'). 모드(데이트/여행)는 머리글 스위치(header-mode.js body.mode-travel). */
+   값은 서버 코스 그대로(가격 모르면 '모름'). */
 function showPlanTicket(p){
   const root=openDialog('공유 티켓'),number=plans.findIndex(item=>item.id===p.id)+1;
   const ticket=node('article',undefined,'plan-ticket'),top=node('div',undefined,'ticket-top');
-  const travel=document.body.classList.contains('mode-travel');
   top.append(node('span','DATEMATE PASS','ticket-badge'),
-    node('p',[p.conditions?.visit_date,(p.conditions?.origin?.name||'').split(' · ')[0].replace(/ 지역 중심$/,''),travel?'여행 플랜':'데이트 플랜'].filter(Boolean).join(' · '),'ticket-sub'),
+    node('p',[p.conditions?.visit_date,(p.conditions?.origin?.name||'').split(' · ')[0].replace(/ 지역 중심$/,''),'데이트 플랜'].filter(Boolean).join(' · '),'ticket-sub'),
     node('h3',`코스 ${number}${p.option_purpose?' · '+p.option_purpose:''}`,'ticket-title'));
   const facts=node('dl',undefined,'ticket-facts'),walk=knownWalking(p);
   for(const [label,value] of [['예산',Array.isArray(p.total)?range(p.total):'모름'],['도보',walk===null?'모름':`${walk}분`],['장소',`${p.places.length}곳`]]){const row=node('div');row.append(node('dt',label),node('dd',value));facts.append(row);}

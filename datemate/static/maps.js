@@ -305,7 +305,7 @@ function drawPlanMap(plan,afterCanvas=null){
   wrap.dataset.mapState='loading';
   wrap.focusStop=index=>{focused=index;if(applyFocus){applyFocus(true);return 'applied';}return wrap.dataset.mapState==='none'?'none':'pending';};
   const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // 지도 선·원 색은 tokens.css 값을 그릴 때 읽는다(데이트/여행 모드를 따른다). 읽지 못하면 같은 값의 기본색.
+  // 지도 선·원 색은 tokens.css 값을 그릴 때 읽는다. 읽지 못하면 같은 값의 기본색.
   const mapColor=(name,fallback)=>getComputedStyle(document.documentElement).getPropertyValue(name).trim()||fallback;
   const canvas=node('div','네이버 지도를 불러오는 중…','naver-plan-map');
   canvas.setAttribute('role','region');canvas.setAttribute('aria-label','출발지와 방문 순서가 표시된 네이버 지도');

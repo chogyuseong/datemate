@@ -31,7 +31,7 @@
   main .home-stage .romance-hero h1 { margin-bottom:6px; }
   main .home-stage .romance-hero .hero-description { margin-bottom:10px; font-size:15px; line-height:1.6; }
 }
-/* 머리글(721~800px): 메뉴가 한 줄을 다 차지해 검색·데이트/여행 전환이 셋째 줄로 밀렸다(196px). 메뉴를 둘째 줄로 보내 두 줄로 둔다.
+/* 머리글(721~800px): 메뉴가 한 줄을 다 차지해 검색 단추(그때는 모드 전환도)가 셋째 줄로 밀렸다(196px). 메뉴를 둘째 줄로 보내 두 줄로 둔다.
    읽는 순서(DOM)는 그대로이고, 고른 메뉴 표시(.nav-indicator)는 header-mode.js 가 메뉴 위치로 다시 잰다.
    order 는 그리는 순서도 바꿔 메뉴 바탕이 표시를 덮으므로 표시를 한 층(z-index 1), 메뉴 글자를 그 위(2)로 올린다. */
 @media(min-width:721px) and (max-width:800px) {

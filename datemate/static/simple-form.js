@@ -353,14 +353,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   activity.append(activityRow,node('p','고른 종류의 장소로만 코스를 짜요(식사 시간대 식당은 따로 넣어요). 고르지 않으면 골고루 섞어요.','hint'));
 
   // 5. 한 줄 요청(자연어, 선택): 카드 맨 위에 접어 둔다(2026-12-25 화면 개편 — 첫 화면에서 지역 칩이 보이도록. 예전에는 펼쳐 두었다).
-  // 칸에 글이 이미 있으면(되돌아온 화면) 펼친다. 예시 문구는 header-mode.js COPY.placeholder(데이트/여행)가 넣는다.
+  // 칸에 글이 이미 있으면(되돌아온 화면) 펼친다. 예시 문구는 index.html 의 textarea placeholder 그대로다.
   // 겹치던 예시 칩 줄(.simple-dream-examples)은 첫 화면의 바로 시작 칩과 같은 일을 해서 뺐다 — 자주 쓰는 조건 칩(request-understanding.js)은 그대로.
   const preference=node('details',undefined,'simple-dream');
   preference.append(node('summary','한 줄로 적어서 조건 채우기 (선택)','simple-dream-summary'));
   form.insertBefore(preference,region);
   const request=take('request');request.firstChild.textContent='어떤 데이트를 꿈꾸나요?';
-  // 예시 문구는 데이트/여행에 따라 header-mode.js COPY.placeholder 가 정한다. 이 카드는 서버 상태를 받은 뒤 그려져 header-mode.js 보다 늦으므로 여기서 한 번 더 맞춘다.
-  form.elements.request.placeholder='예: 비 오는 날 성수에서 덜 걷고 분위기 좋은 저녁 코스';window.syncRequestPlaceholder?.();
   preference.open=Boolean(form.elements.request.value.trim());
   // 자주 쓰는 조건 칩은 입력칸 바로 위, ‘이렇게 이해했어요’는 해석 버튼 아래에 둔다(request-understanding.js).
   preference.append(request);

@@ -23,8 +23,7 @@
   opener.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
   opener.setAttribute('aria-label', '빠른 검색 (' + (mac ? '⌘K' : 'Ctrl+K') + ')');
   opener.innerHTML = SEARCH_ICON + '<span class="quick-search-label">빠른 검색</span><kbd aria-hidden="true">' + (mac ? '⌘K' : 'Ctrl K') + '</kbd>';
-  const modeSwitch = document.getElementById('mode-switch');
-  if (modeSwitch) modeSwitch.before(opener); else header.append(opener);
+  header.append(opener); // 머리글 맨 끝(오른쪽 끝). 휴대폰 하단 메뉴 바(nav)는 position:fixed 라 자리를 차지하지 않는다.
 
   const dialog = document.createElement('dialog');
   dialog.id = 'quick-search';

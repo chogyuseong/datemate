@@ -549,14 +549,14 @@ def test_slow_later_bundle_resumes_the_remaining_search(session):
 
 
 def test_slow_later_bundle_mode_switches_end_in_the_same_screen(session):
+    # 바꾸는 모드는 form 의 체험(demo) 모드다(머리글 데이트/여행 스위치는 2026-12-25 에 없앴다).
     def switch(page):
-        page.locator('#mode-switch [data-mode="travel"]').click()
         page.evaluate(DEMO)
 
     def shot(page):
         return page.evaluate(
             """()=>({results:document.querySelector('#results').innerHTML,count:document.querySelector('#result-count').textContent,
-              badge:document.querySelector('#mode-badge').textContent,mode:document.documentElement.dataset.mode,
+              badge:document.querySelector('#mode-badge').textContent,mode:form.elements.mode.value,
               detail:document.querySelector('#plan-detail')?.innerHTML??null})"""
         )
 

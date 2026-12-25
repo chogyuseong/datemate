@@ -319,9 +319,9 @@ def test_phone_submit_summary_is_short_and_not_cut(server):
 def test_tablet_header_fits_two_rows_with_menu_marker_on_top(server, width):
     with browser_page(server, {"width": width, "height": 1024}) as (page, _):
         open_home(page, server)
-        # 첫 줄: 이름·검색·데이트/여행 전환, 둘째 줄: 메뉴(예전에는 검색·전환이 셋째 줄로 밀려 196px).
+        # 첫 줄: 이름·검색, 둘째 줄: 메뉴(예전에는 검색·모드 전환이 셋째 줄로 밀려 196px).
         rows = page.evaluate("""(()=>{const nav=document.querySelector('body > header nav').getBoundingClientRect();
-          return [...document.querySelectorAll('body > header > :is(a.brand,.quick-search-open,.mode-switch)')].map(e=>e.getBoundingClientRect().bottom<=nav.top);})()""")
+          return [...document.querySelectorAll('body > header > :is(a.brand,.quick-search-open)')].map(e=>e.getBoundingClientRect().bottom<=nav.top);})()""")
         height = page.evaluate("document.querySelector('body > header').getBoundingClientRect().height")
         assert all(rows) and height <= 160, (rows, height)
         # 고른 메뉴의 흰 알약(.nav-indicator, 눌림 판정 없음)이 메뉴 바탕에 가려지지 않는다: 알약 안쪽 한 점이 흰색이다.

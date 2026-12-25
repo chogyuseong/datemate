@@ -1,6 +1,6 @@
-"""2026-11-25 사용자 시안(Downloads/screencapture-gemini-*.png) 반영: 머리글 메뉴 표시·데이트/여행 스위치·테마 카드 글자 대비.
+"""2026-11-25 사용자 시안(Downloads/screencapture-gemini-*.png) 반영: 머리글 메뉴 표시·테마 카드 글자 대비(데이트/여행 스위치는 2026-12-25 에 없앴다).
 
-화면 규칙은 static/header-mode.js, static/theme-cards.js, static/redesign.css 2)·5)·8)."""
+화면 규칙은 static/header-mode.js, static/theme-cards.js, static/redesign.css 2)·5)."""
 import pytest
 
 from test_functional_audit import audit_page  # noqa: F401  (pytest fixture)
@@ -55,39 +55,18 @@ def test_season_card_text_and_tags_match_the_filled_conditions(audit_page):
 
 
 @pytest.mark.parametrize('width', [390, 1440])
-def test_mode_switch_changes_color_copy_chips_and_tab_and_is_remembered(audit_page, width):
+def test_one_screen_keeps_the_date_color_copy_chips_and_tab(audit_page, width):
+    # 2026-12-25 데이트/여행 스위치를 없앴다(tests/test_one_mode_ui.py). 남은 한 화면은 예전 데이트 화면 그대로다.
     page, base, _ = audit_page
     page.set_viewport_size({'width': width, 'height': 900})
-    page.evaluate("try{localStorage.removeItem('datemate-mode')}catch{}")
     page.goto(base + '/', wait_until='networkidle')
-    switch = page.get_by_role('group', name='추천 모드')
-    date, travel = switch.get_by_role('button', name='데이트'), switch.get_by_role('button', name='여행')
-    assert date.get_attribute('aria-pressed') == 'true' and travel.get_attribute('aria-pressed') == 'false'
-    assert all(b.bounding_box()['height'] >= 44 for b in (date, travel))
-    accent = "getComputedStyle(document.body).getPropertyValue('--hong').trim()"
-    # 2026-12-25 색: --hong 은 강조 글자 토큰(--brand-ink)의 별칭. 데이트 #C61B49, 여행 #016F82(tokens.css).
-    assert page.evaluate(accent).upper() == '#C61B49'
-    travel.click()
-    assert travel.get_attribute('aria-pressed') == 'true' and page.evaluate("document.body.classList.contains('mode-travel')")
-    assert page.evaluate(accent).upper() == '#016F82'
-    assert page.locator('.hero-copy h1').inner_text().replace('\n', ' ') == '어디로 떠날까요?'
-    chips = page.locator('#hero-quick button')
-    assert chips.all_inner_texts() == ['강릉 커피거리 드라이브', '부산 광안리 밤바다', '경주 황리단길 한옥 산책', '제주 애월 오션뷰']
-    assert page.get_by_role('tab', name='주말 떠나기 좋은 동네').get_attribute('aria-selected') == 'true'
-    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-    # 다시 열어도 여행(이 브라우저에 기억).
-    page.reload(wait_until='networkidle')
-    assert page.evaluate("document.body.classList.contains('mode-travel')")
-    assert page.get_by_role('group', name='추천 모드').get_by_role('button', name='여행').get_attribute('aria-pressed') == 'true'
-    # 여행 칩은 동네 카드를 그대로 고른다(조건 화면으로 넘어가 지역이 채워진다).
-    page.wait_for_function("!!statusData&&!!document.querySelector('[name=themes]')")
-    page.locator('#hero-quick button', has_text='제주 애월 오션뷰').click()
-    page.wait_for_function('form.elements.origin_name.value==="제주 애월 한담해변 지역 중심"')
-    page.evaluate("document.body.classList.remove('show-date-plan')")
-    page.get_by_role('group', name='추천 모드').get_by_role('button', name='데이트').click()
+    assert page.get_by_role('group', name='추천 모드').count() == 0
+    # 2026-12-25 색: --hong 은 강조 글자 토큰(--brand-ink)의 별칭(tokens.css #C61B49).
+    assert page.evaluate("getComputedStyle(document.body).getPropertyValue('--hong').trim()").upper() == '#C61B49'
     assert page.locator('.hero-copy h1').inner_text().replace('\n', ' ') == '어디서 만날까요?'
+    assert page.locator('#hero-quick button').all_inner_texts() == ['비 오는 날 성수 실내', '퇴근 후 한남 3시간', '강릉 커피거리 드라이브', '어색함 없는 서촌 소개팅']
     assert page.get_by_role('tab', name='오늘의 상황으로 고르기').get_attribute('aria-selected') == 'true'
-    assert page.evaluate("localStorage.getItem('datemate-mode')") == 'date'
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
 
 
 def test_menu_follows_the_section_on_screen(audit_page):
