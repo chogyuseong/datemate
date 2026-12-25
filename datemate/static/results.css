@@ -45,7 +45,7 @@
 #results .plan-option-tabs button:hover { border-color:var(--ink)!important; }
 /* 선택된 탭: 왼쪽 굵은 홍색 선. 마우스를 올려도 이 규칙이 뒤에 있어 테두리 색은 그대로다.
    outline-offset 2px 는 키보드 포커스 테두리(line.css :focus-visible)의 간격도 정한다. */
-#results .plan-option-tabs button[aria-pressed=true] { border-color:var(--line)!important; border-left:4px solid var(--hong)!important;
+#results .plan-option-tabs button[aria-pressed=true] { border-color:var(--line)!important; border-left:4px solid var(--night)!important;
   padding-left:13px; outline-offset:2px; }
 @media(max-width:800px) { #results .plan-option-tabs button { width:100%; } }
 
@@ -74,14 +74,14 @@
 #results .plan-option-tabs button[aria-pressed=true] .selection-indicator { color:#fff; }
 
 /* '선택됨' 알약. 선택된 탭의 .option-label 안에만 생긴다. */
-.selection-indicator { font-size:12px; font-weight:750; padding:2px 8px; border:0; border-radius:999px; background:var(--hong); color:#fff; }
+.selection-indicator { font-size:12px; font-weight:750; padding:2px 8px; border:0; border-radius:999px; background:var(--night); color:#fff; }
 
 /* 정류장 점 노선: 점 개수는 JS 가 넣는 --stops(코스 장소 수). 가운데 홍색 선 위에 흰 점, 선택된 탭은 점을 채운다. */
 #results .plan-option-tabs .option-line { position:relative; display:flex; justify-content:space-between; align-items:center;
   width:calc(var(--stops,3) * 26px); height:16px; margin:2px 0; }
 #results .plan-option-tabs .option-line::before { content:''; position:absolute; left:6px; right:6px; top:calc(50% - 2px); height:4px; background:var(--hong); }
 #results .plan-option-tabs .option-line i { position:relative; width:14px; height:14px; box-sizing:border-box; border:3px solid var(--hong); border-radius:50%; background:#fff; }
-#results .plan-option-tabs button[aria-pressed=true] .option-line i { background:var(--hong); }
+#results .plan-option-tabs button[aria-pressed=true] .option-line i { background:var(--night); }
 /* 강제 색상(고대비) 모드에서도 선 색을 지키게 한다. */
 @media(forced-colors:active) { #results .plan-option-tabs .option-line::before { forced-color-adjust:none; } }
 
@@ -98,7 +98,7 @@
 /* 카드 상자. 801px 이상 안쪽 여백 24px, 800px 이하 18px 16px. */
 .plan-card { position:relative; margin-bottom:14px; padding:24px; background:#fff; border:1px solid var(--line); border-radius:10px; box-shadow:none; }
 /* 선택한 코스: 왼쪽 굵은 홍색 선. 선 두께가 늘어난 만큼 왼쪽 안쪽 여백을 줄여 글자 자리를 맞춘다(24-3=21, 16-3=13). */
-.plan-card.selected { border-left:4px solid var(--hong); padding-left:21px; }
+.plan-card.selected { border-left:4px solid var(--night); padding-left:21px; }
 @media(max-width:800px) {
   .plan-card { padding:18px 16px; }
   .plan-card.selected { padding-left:13px; }
@@ -254,7 +254,7 @@
 .results-area .transport-options>button { width:100%; }
 /* 고른 수단: 홍색 칠 + 밑줄(색만으로 구분하지 않게). !important 는 공통 .secondary(!important)를 이기기 위한 것. */
 .results-area .transport-options>button[aria-pressed=true] { box-shadow:none; text-decoration:underline; text-underline-offset:4px;
-  background:var(--hong)!important; border-color:var(--hong)!important; color:#fff!important; }
+  background:var(--night)!important; border-color:var(--night)!important; color:#fff!important; }
 .detail .transport-status { margin:8px 0 0; }
 .detail .transport-status:empty { display:none; }
 .detail .transport-notice { margin:12px 0; padding:10px 16px; border-left:4px solid var(--ink); border-radius:0; background:var(--platform); color:var(--ink); }
@@ -379,8 +379,8 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 /* 관광공사 메뉴 이름 칩(meal-suggestions.js tourMenuNames, 2026-11-26). 가격이 없을 때만 나온다. '대표' 표시는 브랜드 색 작은 글자.
    칩 바탕·테두리는 .tag 와 같은 계열(--platform·--line). 칩 수는 TOUR_MENU_CHIPS. */
 .tour-menu-chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 0; padding:0; list-style:none; }
-.tour-menu-chip { display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:4px 12px; border:1px solid var(--line); border-radius:999px; background:var(--platform,#F4F6F9); font-size:14px; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
-.tour-menu-main { font-size:12px; font-weight:800; color:var(--hong,#E0004D); }
+.tour-menu-chip { display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:4px 12px; border:1px solid var(--line); border-radius:999px; background:var(--platform); font-size:14px; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
+.tour-menu-main { font-size:12px; font-weight:800; color:var(--hong); }
 .tour-menu-more { color:var(--muted); font-weight:500; }
 .tour-menu-note { margin:10px 0 0; }
 /* 서울시 착한가격업소 출처 줄(meal-suggestions.js goodPriceMenu, 2026-11-26). 메뉴 줄 아래 한 칸 띄운다. */
@@ -486,7 +486,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .place-evidence { margin:12px 0; padding:12px; border:1px solid var(--line)!important; border-radius:10px!important; background:#fff!important; }
 .place-evidence>summary { cursor:pointer; font-weight:750; color:var(--ink)!important; }
 .place-evidence a { display:block; overflow-wrap:anywhere; color:var(--cheong); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
-.place-evidence a:focus-visible { outline:2px solid var(--cheong); outline-offset:3px; }
+.place-evidence a:focus-visible { outline:2px solid var(--night); outline-offset:3px; }
 .evidence-list { list-style:none; margin:10px 0; padding:0; display:grid; gap:8px; }
 /* 항목: [확인 상태 꼬리표 | 항목 이름 | 내용] 3칸, 480px 이하는 내용이 아래 줄. */
 .evidence-item { display:grid; grid-template-columns:auto auto minmax(0,1fr); align-items:baseline; gap:4px 10px; padding:10px 12px;
@@ -502,7 +502,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .evidence-text .tour-hours { display:block; margin-top:4px; }
 .evidence-badge { display:inline-block; padding:1px 9px; border-radius:999px; font-size:13px; font-weight:800; white-space:nowrap; }
 .evidence-ok .evidence-badge { border:1px solid var(--line); background:var(--platform); color:var(--ink); }
-.evidence-info .evidence-badge { border:1px solid var(--line); background:#fff; color:var(--cheong); }
+.evidence-info .evidence-badge { border:1px solid var(--line); background:#fff; color:var(--status-info); }
 .evidence-check .evidence-badge { border:1px solid var(--ink); background:var(--warn-bg); color:var(--ink); }
 .evidence-summary-count { display:inline-block; margin-left:8px; padding:0 9px; border-radius:999px; border-color:var(--ink); background:var(--warn-bg); color:var(--ink); font-size:13px; font-weight:800; }
 
@@ -559,7 +559,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 /* 장소·구간별 비용 표(일정 안). 표는 700px 이상 폭을 유지하고 좁은 화면에서는 상자 안에서 가로로 넘긴다. */
 .cost-table-details { margin:8px 0 12px; }
 .detail .table-scroll { margin:16px 0; background-color:#fff; border:0; border-radius:0; }
-.detail .table-scroll:focus-visible { outline:3px solid var(--hong); outline-offset:3px; }
+.detail .table-scroll:focus-visible { outline:3px solid var(--night); outline-offset:3px; }
 .detail table { white-space:normal; min-width:700px; }
 .cost-table thead th { padding:10px 8px; line-height:1.5; vertical-align:top; text-align:left; word-break:keep-all; overflow-wrap:normal; font-weight:700;
   border-bottom:2px solid var(--ink); background:#fff!important; color:var(--muted)!important; }
@@ -622,7 +622,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .planning-decision select,.planning-decision input { min-height:46px; font-size:16px; background-color:#fff; border-color:var(--line); border-radius:12px; }
 .planning-decision .decision-survey { margin:12px 0; }
 .planning-study .check { align-items:flex-start; }
-.planning-study input[type=checkbox] { flex:0 0 18px; margin-top:5px; accent-color:var(--hong); }
+.planning-study input[type=checkbox] { flex:0 0 18px; margin-top:5px; accent-color:var(--night); }
 .planning-decision p[role=status] { overflow-wrap:anywhere; }
 
 @media print {
@@ -641,9 +641,9 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
    남겨 둔 공통 규칙: style.css 인쇄의 '#results 의 다른 자식 숨김' 목록(#festival-section·#festival-origin-note 포함). */
 
 /* 축제 구역은 위쪽 굵은 청색 띠로 일정과 구분한다. */
-#festival-section { padding:20px 0 8px; background:#fff; border:0; border-top:8px solid var(--cheong); border-radius:0; box-shadow:none; }
-.festival-panel { min-width:0; margin-top:24px; padding:20px 0 8px; scroll-margin-top:100px; background:#fff; border:0; border-top:8px solid var(--cheong); border-radius:0; box-shadow:none; }
-.festival-panel .section-heading h3 { margin:0; font-size:18px; letter-spacing:-.5px; color:var(--cheong); }
+#festival-section { padding:20px 0 8px; background:#fff; border:0; border-top:8px solid var(--cat-festival); border-radius:0; box-shadow:none; }
+.festival-panel { min-width:0; margin-top:24px; padding:20px 0 8px; scroll-margin-top:100px; background:#fff; border:0; border-top:8px solid var(--cat-festival); border-radius:0; box-shadow:none; }
+.festival-panel .section-heading h3 { margin:0; font-size:18px; letter-spacing:-.5px; color:var(--cat-festival-ink); }
 .festival-jump { padding:6px 14px; font-size:13px; }
 .festival-demo-note { padding:8px 12px; background:var(--platform); border-radius:0; color:var(--ink); }
 /* 카드 격자: 칸 폭 250px 이상(화면이 더 좁으면 한 칸). */
@@ -651,7 +651,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 #festival-more { margin-top:1rem; }
 .festival-card { display:grid; gap:.35rem; min-width:0; padding:1rem; overflow-wrap:anywhere; border:1px solid var(--line); border-radius:10px; background:#fff; box-shadow:none; }
 /* 고른 축제: 왼쪽 굵은 홍색 선(같은 명시도의 .festival-card 보다 뒤에 있어야 한다). */
-.festival-chosen { border-color:var(--line); border-left:4px solid var(--hong); box-shadow:none; }
+.festival-chosen { border-color:var(--line); border-left:4px solid var(--night); box-shadow:none; }
 .festival-card>.tag { justify-self:start; }
 .festival-card>strong { font-family:var(--font-head); font-weight:800; font-size:19px; line-height:1.45; }
 .festival-card a { color:var(--cheong); }
@@ -667,7 +667,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .festival-photo-credit { font-size:14px; color:var(--muted); text-align:left; }
 
 /* 출발지로 고른 축제 안내 */
-.festival-origin-note { display:grid; gap:6px; margin:12px 0; padding:14px 16px; border:0; border-left:8px solid var(--cheong); border-radius:0; background:var(--platform); color:var(--ink); }
+.festival-origin-note { display:grid; gap:6px; margin:12px 0; padding:14px 16px; border:0; border-left:8px solid var(--cat-festival); border-radius:0; background:var(--platform); color:var(--ink); }
 .festival-origin-note[hidden] { display:none; }
 #festival-origin-note { margin:0 0 12px; }
 /* 제목·축제 설명 글자색 !important 는 예전 값 그대로(line.css 공통 규칙 정리 5-5 에서 다시 본다). */
@@ -675,12 +675,12 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .festival-context { color:var(--ink)!important; }
 .festival-origin-note button { justify-self:start; min-height:44px; white-space:normal; }
 /* 코스 카드의 「축제 장소에서 출발」 꼬리표: 청색 테두리 알약 */
-.festival-course-tag { display:inline-block; margin:4px 0 10px; padding:4px 12px; border:1px solid var(--cheong); border-radius:999px!important; background:#fff;
-  color:var(--cheong); font-size:14px; font-weight:700; overflow-wrap:anywhere; }
+.festival-course-tag { display:inline-block; margin:4px 0 10px; padding:4px 12px; border:1px solid var(--cat-festival); border-radius:999px!important; background:#fff;
+  color:var(--cat-festival-ink); font-size:14px; font-weight:700; overflow-wrap:anywhere; }
 /* 고정한 축제 방문(축제 참석 시간 고정, 2026-11-21): 구간 줄(.route-line-block)과 같은 들여쓰기·레일 자리, 레일만 축제 청색 */
 .detail .festival-visit { position:relative; display:grid; gap:4px; margin:0; padding:4px 0 16px var(--band); }
 @media(max-width:800px) { .detail .festival-visit { padding-left:var(--rail); } }
-.detail .festival-visit::before { content:''; display:block; position:absolute; top:0; bottom:0; left:calc(var(--time) + var(--rail) / 2 - 4px); border-left:8px solid var(--cheong); }
+.detail .festival-visit::before { content:''; display:block; position:absolute; top:0; bottom:0; left:calc(var(--time) + var(--rail) / 2 - 4px); border-left:8px solid var(--cat-festival); }
 @media(max-width:800px) { .detail .festival-visit::before { left:calc(var(--rail) / 2 - 4px); } }
 .detail .festival-visit-title { font-family:var(--font-head); font-size:19px; font-weight:800; line-height:1.4; color:var(--ink); overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
 .detail .festival-visit .hint { margin:0; }
@@ -707,7 +707,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .leisure-choices .simple-activity-ideas button { min-height:44px; }
 /* 고른 활동: 홍색 칠 + 밑줄. !important 는 공통 칩 규칙(!important)을 이기기 위한 것(같은 명시도라 위 규칙보다 뒤). */
 .leisure-choices button[aria-pressed=true] { box-shadow:none; text-decoration:underline; text-underline-offset:4px;
-  background:var(--hong)!important; border-color:var(--hong)!important; color:#fff!important; }
+  background:var(--night)!important; border-color:var(--night)!important; color:#fff!important; }
 .leisure-results { margin:16px 0 24px; padding:18px; border:1px solid var(--line); border-radius:10px; background:#fff; }
 .leisure-results>summary { min-height:36px; cursor:pointer; font-size:17px; font-weight:750; color:var(--ink); }
 .leisure-course-panel .leisure-results { min-width:0; margin:10px 0; padding:14px 16px; }
@@ -721,7 +721,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .leisure-filter button { min-height:44px; padding:8px 14px; white-space:normal; overflow-wrap:anywhere; border-radius:999px!important; }
 @media(max-width:600px) { .leisure-filter button { width:100%; } }
 .leisure-filter button[aria-pressed=true] { box-shadow:none; text-decoration:underline; text-underline-offset:4px;
-  background:var(--hong)!important; border-color:var(--hong)!important; color:#fff!important; }
+  background:var(--night)!important; border-color:var(--night)!important; color:#fff!important; }
 .leisure-filter-empty[hidden] { display:none; }
 .leisure-setting { min-width:0; margin:18px 0 0; }
 .leisure-setting>h4 { margin:0 0 6px; font-size:17px; line-height:1.5; color:var(--ink); }
@@ -761,7 +761,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
    크기: 2:1·최대 360px(데스크톱에서 사진 칸 크기 480×320 으로 두면 그림 하나가 화면을 너무 차지했다). 휴대폰은 줄 폭 전체. */
 .leisure-sport-art { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; box-sizing:border-box;
   width:100%; max-width:360px; aspect-ratio:2/1; margin:0 0 8px; padding:16px; background:var(--platform); color:var(--hong); }
-.leisure-sport-art[data-setting="outdoor"] { color:var(--cheong); }
+.leisure-sport-art[data-setting="outdoor"] { color:var(--status-info); }
 .leisure-sport-art svg { width:64px; height:64px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .leisure-sport-art figcaption { display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; }
 .leisure-sport-art figcaption strong { font-size:18px; color:var(--ink); }
@@ -948,7 +948,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .delay-check-form input { width:7em; }
 .delay-check-rows { margin:8px 0; padding-left:20px; }
 .delay-check-rows li { margin:4px 0; overflow-wrap:anywhere; }
-.delay-check-bad { color:var(--hong); font-weight:700; }
+.delay-check-bad { color:var(--status-danger); font-weight:700; }
 /* 지각 복구(delay-check.js delayRecoveryBlock): 문제 장소 줄 아래 대신 갈 곳·빼고 진행. 빨간 굵은 글씨(.delay-check-bad)를 물려받지 않는다. */
 .delay-recovery { margin:8px 0 4px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); font-weight:400; min-width:0; }
 .delay-recovery p { margin:4px 0; }
@@ -956,16 +956,16 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .delay-recovery-options { list-style:none; margin:6px 0; padding:0; display:grid; gap:10px; }
 .delay-recovery-options li { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin:0; min-width:0; }
 .delay-recovery-info { flex:1 1 14em; min-width:0; display:grid; gap:2px; }
-.delay-recovery-meta { font-size:14px; color:var(--muted, #555); }
+.delay-recovery-meta { font-size:14px; color:var(--muted); }
 /* 묶음 후보: 함께 바꾸거나 빼는 뒤 장소 안내(delay-check.js delayRecoveryBlock 의 also.text). 본문보다 눈에 띄게 — 한 번에 두 곳이 달라진다. */
-.delay-recovery-also { font-size:14px; padding:4px 8px; border-left:3px solid #c9862b; background:#fff8ea; color:#4a3600; overflow-wrap:anywhere; }
-.delay-recovery-unchecked { justify-self:start; font-size:13px; padding:1px 6px; border-radius:6px; background:#fff4d6; color:#6b4b00; }
+.delay-recovery-also { font-size:14px; padding:4px 8px; border-left:3px solid var(--status-warn-line); background:var(--status-warn-bg); color:var(--status-warn); overflow-wrap:anywhere; }
+.delay-recovery-unchecked { justify-self:start; font-size:13px; padding:1px 6px; border-radius:6px; background:var(--status-warn-bg); color:var(--status-warn); }
 .delay-recovery button { min-height:44px; max-width:100%; white-space:normal; }
 .delay-recovery-skip { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; border-top:1px dashed var(--line); padding-top:8px; margin-top:6px; }
 .delay-recovery-skip p { flex:1 1 14em; min-width:0; }
 .delay-recovery-blocked { color:var(--ink); }
-.delay-recovery-notice { margin:8px 0; padding:8px 12px; border-left:4px solid var(--hong); background:#fff7f8; border-radius:6px; }
-.delay-recovery-notice:focus { outline:2px solid var(--hong); outline-offset:2px; }
+.delay-recovery-notice { margin:8px 0; padding:8px 12px; border-left:4px solid var(--hong); background:var(--brand-soft); border-radius:6px; }
+.delay-recovery-notice:focus { outline:2px solid var(--night); outline-offset:2px; }
 @media print { .delay-check { display:none; } }
 
 /* 코스 비교 표 위 '확실한 차이만' 문장(plan-evidence.js courseComparisonNotes). */

@@ -1,4 +1,4 @@
-"""파비콘: 노선 디자인의 홍색 띠와 역 표시. /favicon.ico 요청도 404 가 나지 않는다."""
+"""파비콘: 노선 디자인의 강조색(--brand-ink) 띠와 --night 역 표시(2026-12-25 색). /favicon.ico 요청도 404 가 나지 않는다."""
 import re
 import struct
 
@@ -16,9 +16,9 @@ def test_svg_icon_is_linked_from_home_and_shared_page():
             assert ICON_LINK in client.get(path).text, path
         svg = client.get('/static/favicon.svg')
         assert svg.status_code == 200 and svg.headers['content-type'].startswith('image/svg+xml')
-        # 글자 없이 노선 띠(홍색)와 역 표시만 그린다. 외부 자원·스크립트를 부르지 않는다.
+        # 글자 없이 노선 띠(--brand-ink)와 역 표시(--night)만 그린다. 외부 자원·스크립트를 부르지 않는다. 값이 토큰과 같은지는 tests/test_palette.py.
         body = svg.text
-        assert '#B5245E' in body and '<text' not in body and '<script' not in body
+        assert 'fill="#C61B49"' in body and 'stroke="#2B2E65"' in body and '<text' not in body and '<script' not in body
         assert not re.search(r'(?:href|src)=', body)
 
 

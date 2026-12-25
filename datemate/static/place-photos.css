@@ -50,7 +50,7 @@
 }
 /* 사진 크게 보기: 카드 사진은 누르는 단추(.photo-open), 큰 보기는 별도 대화상자(#photo-viewer)에서 자르지 않고 보여 준다. */
 .place-photo .photo-open { display:block; width:100%; min-height:0; margin:0; padding:0; border:0!important; border-radius:0; background:none!important; box-shadow:none!important; cursor:zoom-in; color:inherit; font:inherit; }
-.place-photo .photo-open:focus-visible { outline:3px solid var(--cheong); outline-offset:2px; }
+.place-photo .photo-open:focus-visible { outline:3px solid var(--night); outline-offset:2px; }
 .photo-viewer { width:min(1100px,calc(100vw - 32px)); max-width:none; max-height:calc(100dvh - 32px); margin:auto; padding:0; overflow:auto; box-sizing:border-box; }
 .photo-viewer-top { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 12px; }
 .photo-viewer-top h2 { margin:0; font-size:16px; line-height:1.5; min-width:0; overflow-wrap:anywhere; }
@@ -136,7 +136,7 @@
 .photo-prev { left:10px; }
 .photo-next { right:10px; }
 .photo-counter { position:absolute; bottom:10px; right:12px; z-index:2; padding:4px 11px; color:#fff; border-radius:999px; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; pointer-events:none; }
-.photo-viewport:focus-visible { outline:3px solid var(--hong); outline-offset:3px; }
+.photo-viewport:focus-visible { outline:3px solid var(--night); outline-offset:3px; }
 .plan-photo-preview .photo-arrow { width:44px; height:44px; min-height:44px; font-size:26px; }
 .plan-photo-preview .photo-prev { left:6px; }
 .plan-photo-preview .photo-next { right:6px; }
@@ -160,7 +160,7 @@ main .photo-arrow { width:44px; height:44px; min-height:44px; font-size:28px; li
 .place-photo-panel .photo-counter { font-size:14px; }
 .plan-photo-details { margin-top:14px; }
 .photo-choices button { border-radius:999px!important; }
-.photo-choices button[aria-pressed=true] { background:var(--hong)!important; border-color:var(--hong)!important; color:#fff!important; text-decoration:underline; text-underline-offset:4px; box-shadow:none; }
+.photo-choices button[aria-pressed=true] { background:var(--night)!important; border-color:var(--night)!important; color:#fff!important; text-decoration:underline; text-underline-offset:4px; box-shadow:none; }
 .place-photo-panel { background:#fff!important; border:1px solid var(--line)!important; border-radius:10px!important; }
 .photo-viewport { background:var(--platform); border-radius:0; }
 .place-photo img { background:var(--platform); border-radius:0; }
