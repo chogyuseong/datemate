@@ -115,7 +115,8 @@ def test_stop_cards_keep_three_main_actions_and_fold_the_rest(audit_page):
     # 더보기 안의 조작은 전처럼 동작한다: 고정, 체류 시간.
     more = page.locator('#plan-detail .stop').first.locator('details.stop-more')
     more.locator(':scope > summary').click()
-    assert page.evaluate("localStorage.getItem('datemate:stop-more')") == 'open'
+    # 저장은 접힘의 toggle 이벤트에서 하고, 이 이벤트는 누른 뒤 조금 늦게 온다(느린 CI 에서 바로 읽으면 아직 비어 있다).
+    page.wait_for_function("localStorage.getItem('datemate:stop-more')==='open'")
     value = more.locator('.stay-value').inner_text()
     more.locator('.stay-plus').click()
     page.wait_for_function("v=>document.querySelector('#plan-detail .stop .stay-value').textContent!==v", arg=value)
