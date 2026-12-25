@@ -11,7 +11,8 @@ def ready(page):
 def test_tokens_and_font():
     from app.config import ROOT
     css = (ROOT / 'static' / 'style.css').read_text(encoding='utf-8')
-    for token in ('--hong:#E0004D', '--accent-date:#FF385C', '--radius-card:20px', '"Pretendard"'):
+    # 2026-12-25: 예전 이름은 tokens.css 의 토큰을 가리키는 별칭(값은 tokens.css, 검사는 tests/test_palette.py).
+    for token in ('--hong:var(--brand-ink)', '--accent-date:var(--brand-primary)', '--radius-card:20px', '"Pretendard"'):
         assert token in css, token
 
 

@@ -65,10 +65,11 @@ def test_mode_switch_changes_color_copy_chips_and_tab_and_is_remembered(audit_pa
     assert date.get_attribute('aria-pressed') == 'true' and travel.get_attribute('aria-pressed') == 'false'
     assert all(b.bounding_box()['height'] >= 44 for b in (date, travel))
     accent = "getComputedStyle(document.body).getPropertyValue('--hong').trim()"
-    assert page.evaluate(accent).upper() == '#E0004D'
+    # 2026-12-25 색: --hong 은 강조 글자 토큰(--brand-ink)의 별칭. 데이트 #C61B49, 여행 #016F82(tokens.css).
+    assert page.evaluate(accent).upper() == '#C61B49'
     travel.click()
     assert travel.get_attribute('aria-pressed') == 'true' and page.evaluate("document.body.classList.contains('mode-travel')")
-    assert page.evaluate(accent).upper() == '#1D4ED8'
+    assert page.evaluate(accent).upper() == '#016F82'
     assert page.locator('.hero-copy h1').inner_text().replace('\n', ' ') == '어디로 떠날까요?'
     chips = page.locator('#hero-quick button')
     assert chips.all_inner_texts() == ['강릉 커피거리 드라이브', '부산 광안리 밤바다', '경주 황리단길 한옥 산책', '제주 애월 오션뷰']

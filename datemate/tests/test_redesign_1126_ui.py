@@ -143,12 +143,14 @@ def test_parse_stays_and_delay_check_with_stays():
 
 
 def test_activity_chips_have_category_dots(audit_page):
-    """코스 만들기 '선호 활동' 칩: 분류 색 점(::before), 고르면 옅은 분류색 바탕 + 분류색 테두리(redesign.css 18))."""
+    """코스 만들기 '선호 활동' 칩: 분류 색 점(::before). 고르면 다른 고른 칩과 같은 한 색(--night-soft 바탕 + --night 테두리·글자, 2026-12-25 색),
+    분류 색 점은 그대로 남는다(redesign.css 18))."""
     page, _, _ = audit_page
     chip = page.locator('#conditions .activity-group .quick-chips button[data-theme="카페·미식"]')
     dot = chip.evaluate("e=>getComputedStyle(e,'::before').backgroundColor")
-    assert dot == 'rgb(217, 119, 6)', dot  # --cat-cafe #D97706(tokens.css, 요구 문서 토큰)
+    assert dot == 'rgb(185, 106, 0)', dot  # --cat-cafe #B96A00(tokens.css)
     chip.click()
     assert chip.get_attribute('aria-pressed') == 'true'
     style = chip.evaluate("e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.borderTopColor,s.color]}")
-    assert style == ['rgb(254, 243, 199)', 'rgb(217, 119, 6)', 'rgb(180, 83, 9)'], style
+    assert style == ['rgb(238, 239, 250)', 'rgb(43, 46, 101)', 'rgb(43, 46, 101)'], style  # --night-soft, --night, --night
+    assert chip.evaluate("e=>getComputedStyle(e,'::before').backgroundColor") == dot
