@@ -30,7 +30,7 @@ def hold(page, state):
 def submit(page):
     page.evaluate("form.elements.mode.value='demo';form.elements.mode.dispatchEvent(new Event('change',{bubbles:true}));form.elements.visit_date.value='2026-10-24';form.elements.max_leg.value=180;form.elements.budget.value=1000000;")
     page.locator('#submit-plan').click()
-    page.wait_for_function('document.querySelectorAll("#results .plan-preview-card").length>0', timeout=45000)
+    page.wait_for_function('document.querySelectorAll(".results-area > .plan-preview .plan-preview-card").length>0', timeout=45000)
 
 
 def no_overflow(page, width):
@@ -43,7 +43,7 @@ def test_preview_cards_are_read_only_and_marked_as_unconfirmed(audit_page):
     state = {}
     hold(page, state)
     submit(page)
-    preview = page.locator('#results .plan-preview')
+    preview = page.locator('.results-area > .plan-preview')
     cards = preview.locator('.plan-preview-card')
     options = page.evaluate('PlanPreview.options')
     assert cards.count() == len(options)
@@ -66,10 +66,10 @@ def test_preview_cards_are_read_only_and_marked_as_unconfirmed(audit_page):
     page.set_viewport_size({'width': 1440, 'height': 1000})
     # 새로고침해도 진행 중인 검색에 다시 붙고 확정 전 후보를 다시 보여 준다.
     page.reload()
-    page.wait_for_function('document.querySelectorAll("#results .plan-preview-card").length>0', timeout=45000)
+    page.wait_for_function('document.querySelectorAll(".results-area > .plan-preview .plan-preview-card").length>0', timeout=45000)
     state['release'] = True
     page.wait_for_function('selected?.id&&!document.querySelector("#submit-plan").disabled', timeout=45000)
-    assert page.locator('#results .plan-preview').count() == 0
+    assert page.locator('.results-area > .plan-preview').count() == 0
     # 확정 전 후보와 같으면 달라진 점 안내가 없다.
     assert page.locator('#results .plan-preview-changes').count() == 0
     assert '달라진 점' not in page.locator('#progress').inner_text()
@@ -116,7 +116,7 @@ def test_failure_and_cancel_remove_the_unconfirmed_preview(audit_page):
     submit(page)
     state['fail'] = True
     page.wait_for_function('document.querySelector("#progress").innerText.includes("검색을 완료하지 못했어요")', timeout=20000)
-    assert page.locator('#results .plan-preview').count() == 0
+    assert page.locator('.results-area > .plan-preview').count() == 0
     assert '가격 확인 전에 보여 드린 후보는 확정되지 않아 지웠어요.' in page.locator('#progress').inner_text()
     assert page.evaluate('selected===null')
     # 취소: 다시 검색해 확정 전 후보가 보일 때 취소하면 후보를 지운다.
@@ -124,5 +124,5 @@ def test_failure_and_cancel_remove_the_unconfirmed_preview(audit_page):
     page.locator('#progress').get_by_role('button', name='조건 확인하고 다시 검색').click()
     submit(page)
     page.locator('#progress').get_by_role('button', name='검색 취소').click()
-    page.wait_for_function('!document.querySelector("#results .plan-preview")', timeout=20000)
+    page.wait_for_function('!document.querySelector(".results-area > .plan-preview")', timeout=20000)
     assert page.evaluate('selected===null&&plans.length===0')

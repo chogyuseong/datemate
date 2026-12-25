@@ -131,9 +131,13 @@ def test_refresh_while_searching_keeps_showing_festivals(audit_page):
     route_festivals(page)
     queries = festival_queries(page)
 
+    state = {}
+
     def still_running(route):
         if route.request.method != 'GET':
             return route.continue_()
+        if state.get('fail'):
+            return route.fulfill(json=dict(id='x', status='failed', stage='코스 탐색', message='점검용 실패'))
         route.fulfill(json=dict(id='x', status='running', stage='코스 탐색', message='찾는 중'))
     page.route('**/api/plan-jobs/*', still_running)
     page.evaluate("form.elements.mode.value='demo';form.elements.mode.dispatchEvent(new Event('change',{bubbles:true}));form.elements.visit_date.value='2026-10-24';form.elements.max_leg.value=180;form.elements.budget.value=1000000;")
@@ -147,10 +151,16 @@ def test_refresh_while_searching_keeps_showing_festivals(audit_page):
     page.wait_for_function("typeof statusData!=='undefined'&&!!statusData")
     page.wait_for_function('document.querySelectorAll("#festival-results .festival-card").length===3')
     assert len(queries) > before and queries[-1]['region'] == ['서울'] and queries[-1]['start'] == ['2026-10-24']
-    assert page.locator('#festival-demo-note').is_visible()
+    # 축제 구역은 검색이 끝난 뒤(결과·실패 안내와 같은 순간)에 보인다(2026-12-25 fix/search-shift-1225: 검색 중에 보이던 구역이
+    # 결과에 밀려 내려가거나 실패 때 아래에서 올라와 화면이 밀렸다). 검색 중에는 바로가기 단추가 자리만 두고 숨는다.
+    assert page.locator('#festival-section').is_hidden()
     jump = page.locator('#festival-jump')
+    assert jump.evaluate('e=>getComputedStyle(e).visibility') == 'hidden' and jump.text_content() == '서울 축제 3건 보기 ↓'
+    state['fail'] = True
+    page.wait_for_function("document.querySelector('#progress').innerText.includes('검색을 완료하지 못했어요')", timeout=20000)
+    assert page.locator('#festival-section').is_visible() and page.locator('#festival-demo-note').is_visible()
     assert jump.is_visible() and jump.inner_text() == '서울 축제 3건 보기 ↓'
-    page.evaluate('PlanSearch.generation++;PlanSearch.controller?.abort()')
+    assert page.locator('#festival-results .festival-card').count() == 3
 
 
 def test_finished_search_forgets_festival_context(audit_page):

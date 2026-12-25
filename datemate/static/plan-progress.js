@@ -1,10 +1,12 @@
 ﻿// 확정 전 후보(가격 확인 단계). 서버가 준 preview_options(안별 이름과 장소)로만 그리는 읽기 전용 카드다.
 // 버튼·비용·조건 확인은 넣지 않는다: 저장·공유·장소 바꾸기는 확정된 코스(id)가 있어야 하고, 가격은 아직 확인 중이다.
 // 확정되면 결과가 이 카드를 대신하고, 확정 전 후보와 달라진 점(빠짐·자리·순서·이름)이 있으면 결과 위에 적는다.
+// 자리: #results 바로 앞(.results-area 의 자식). #results 안에 두면 확정 순간 안내 상자가 줄며 #results 가 통째로 위로 올라가
+// 브라우저가 화면 밀림으로 쳤다(2026-12-25 fix/search-shift-1225). 밖에 두면 #results 는 검색 중 비어 있어 밀림으로 치지 않는다.
 const PlanPreview={
   options:null,key:'',changes:[],planKey:null,result:null,
   reset(){this.options=null;this.key='';this.changes=[];this.planKey=null;this.result=null;this.remove();},
-  remove(){document.querySelector('#results .plan-preview')?.remove();},
+  remove(){document.querySelector('.results-area > .plan-preview')?.remove();},
   route(places){return places.map(p=>p.name).join(' → ');},
   show(options){
     const key=JSON.stringify(options);if(key===this.key)return false;
@@ -20,7 +22,7 @@ const PlanPreview={
       item.append(label,node('strong',this.route(option.places),'option-route'),node('span','비용 · 가격 확인 중','plan-preview-pending'));
       list.append(item);
     });
-    box.append(list);this.remove();root.prepend(box);
+    box.append(list);this.remove();root.before(box);
     return true;
   },
   // 확정된 코스와 확정 전 후보를 장소 id 로 맞춰 본다. 달라진 것만 적고, 서버가 알려 주지 않은 이유는 지어내지 않는다.
@@ -53,7 +55,7 @@ const PlanPreview={
   // 완료 안내(role=status)에 덧붙일 말.
   summary(){return this.changes.length?' · 가격 확인 전 후보와 달라진 점이 있어요':'';},
   // 실패·취소 때: 확정 전 후보를 지우고, 확정되지 않았다는 것을 실패 안내에 함께 적는다.
-  abandon(){const shown=!!document.querySelector('#results .plan-preview');this.reset();return shown;}
+  abandon(){const shown=!!document.querySelector('.results-area > .plan-preview');this.reset();return shown;}
 };
 // 서버 단계(app/plan_jobs.py '접수 완료', app/recommendation_service.py '장소 검색' → '코스 구성' → '가격 확인')를 장면의 1·2·3 으로.
 // 모르는 단계 이름이면 지금 칸을 그대로 둔다. 뒤로 가지 않는다(같은 검색에서 단계는 앞으로만 간다).
@@ -101,7 +103,7 @@ const PlanSearch={
       }
       // 취소·다른 조회로 대체된 뒤 늦게 온 응답은 버린다(이전 결과를 되살리지 않는다).
       if(generation!==this.generation)throw searchError('검색을 취소했어요.','superseded');
-      if(state.status==='complete'){this.forget();PlanPreview.compare(state.result);return state.result;}
+      if(state.status==='complete'){this.forget();PlanPreview.compare(state.result);PlanPreview.remove();return state.result;}
       if(state.status==='cancelled'){this.forget();throw searchError(state.message,'cancelled');}
       if(state.status==='failed'){this.forget();throw searchError(state.message,'failed');}
       const options=state.preview_options?.length?state.preview_options:null;
