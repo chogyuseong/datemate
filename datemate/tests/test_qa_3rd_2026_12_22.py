@@ -279,24 +279,26 @@ GAPS = """()=>{
   const pick=document.querySelector('#conditions #origin-location > button');
   const search=document.querySelector('#conditions #origin-location .origin-search');
   const form=document.querySelector('#planner-section form');
-  const privacy=document.querySelector('.privacy-controls');
+  const next=document.querySelector('#curation');
   return {pick:Math.round(pick.getBoundingClientRect().top-search.getBoundingClientRect().bottom),
-          privacy:Math.round(privacy.getBoundingClientRect().top-form.getBoundingClientRect().bottom)};}"""
+          next:Math.round(next.getBoundingClientRect().top-form.getBoundingClientRect().bottom)};}"""
 
 
 @pytest.mark.parametrize(
-    ("viewport", "pick", "privacy"),
-    [(DESKTOP, (10, 14), (24, 40)), (PHONE, (10, 10), (28, 28))],
+    ("viewport", "pick", "after"),
+    # 2026-12-25 화면 개편: '내 데이터 관리' 카드는 바닥글 대화상자로 옮겨, 코스 만들기 카드 바로 아래는 테마 구역(#curation)이다.
+    # 그 사이도 붙지 않는다(데스크톱은 첫 화면 무대 아래 여백 56px, 휴대폰은 예전과 같은 28px).
+    [(DESKTOP, (10, 14), (48, 64)), (PHONE, (10, 10), (28, 28))],
     ids=["1366", "390"],
 )
-def test_course_builder_spacing(server, viewport, pick, privacy):
+def test_course_builder_spacing(server, viewport, pick, after):
     # 첫 화면 밀림(CLS)은 여기서 보지 않는다. 안내 띠(.data-banner)와 제목 글꼴 교체로 생기는 0.03~0.05 가 고치기 전 코드에도 있다
     # (2026-12-22 리눅스 chromium 으로 전후 비교, 390px 은 둘 다 0.0313).
     with browser_page(server, viewport) as (page, _):
         open_home(page, server)
         gaps = page.evaluate(GAPS)
         assert pick[0] <= gaps["pick"] <= pick[1], gaps
-        assert privacy[0] <= gaps["privacy"] <= privacy[1], gaps
+        assert after[0] <= gaps["next"] <= after[1], gaps
 
 
 # ── QA-21 ─────────────────────────────────────────────────────────────────────────────

@@ -146,6 +146,8 @@ def test_lock_replace_undo_chat_review_feedback_and_delete(audit_page):
         feedback.get_by_role('button',name='방문 피드백 저장',exact=True).click()
     assert response.value.ok
     assert page.request.get(base+'/api/plans/'+original+'/feedback').json()['visit']['visited']=='yes'
+    # 2026-12-25: '내 데이터 관리'는 바닥글 단추로 여는 대화상자 안에 있다(privacy-controls.js).
+    page.locator('footer .footer-privacy').click()
     page.once('dialog',lambda dialog:dialog.accept())
     with page.expect_response(lambda response:response.request.method=='DELETE' and response.url.endswith('/me/data')) as response:
         page.get_by_role('button',name='이 브라우저의 저장 데이터 삭제',exact=True).click()

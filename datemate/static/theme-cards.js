@@ -235,7 +235,8 @@ const ThemePresets=(()=>{
     let box=document.getElementById('preset-tags');
     if(!box){box=node('div',undefined,'preset-tags');box.id='preset-tags';box.setAttribute('role','group');box.setAttribute('aria-label','고른 테마로 채운 조건');form.prepend(box);}
     // '1. 어디에서 만날까요?' 바로 위에 둔다. 폼 맨 위에 두면 자유 입력 칸이 사이에 끼어 안내와 지역 칸이 한 화면에 들어오지 않았다(375px).
-    const group=areaGroup();if(group&&box.nextElementSibling!==group)group.before(box);
+    // 2026-12-25: 지역 묶음이 '어디서' 단계(simple-form.js .plan-step) 안으로 들어가 단계 바로 위에 둔다(단계가 접혀도 안내는 보인다).
+    const group=areaGroup(),anchor=group?.closest('.plan-step')||group;if(anchor&&box.nextElementSibling!==anchor)anchor.before(box);
     return box;
   }
   function showBanner(state){
@@ -266,6 +267,8 @@ const ThemePresets=(()=>{
     const go=showBanner(state);
     document.querySelector('#parse-notice').textContent=theme.title+' 조건을 채웠어요.';
     toast(theme.title+' 테마를 골랐어요.');
+    // 지역까지 채웠으면 다음 단계(언제)를, 아니면 '어디서'를 펼친다(simple-form.js PlanSteps).
+    if(locationState.origin)window.PlanSteps?.advance('where');else window.PlanSteps?.open('where');
     requestAnimationFrame(()=>{
       if(locationState.origin){go.focus({preventScroll:true});go.scrollIntoView({block:'center',behavior:'instant'});return;}
       // 지역을 아직 안 골랐으면 '어디에서 만날까요?'를 강조하고 그리로 옮긴다. 지역을 고르면 강조를 끈다(syncBanner).
@@ -284,6 +287,7 @@ const ThemePresets=(()=>{
     const go=showBanner(state);
     document.querySelector('#parse-notice').textContent=card.dataset.preset+' 지역과 데이트 분위기를 입력했어요. 날짜·시간·예산을 확인하고 추천받아 주세요.';
     toast(card.dataset.preset+'에서 시작하는 테마를 골랐어요.');
+    window.PlanSteps?.advance('where');
     requestAnimationFrame(()=>{go.focus({preventScroll:true});go.scrollIntoView({block:'center',behavior:'instant'});});
   }
   function clearTheme(){

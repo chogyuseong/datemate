@@ -73,9 +73,12 @@ _build_js_bundles()
 # 2026-12-25 화면 개편: 장소 카드의 고정·체류 시간·순서·카카오맵·코스 지도 단추도 '더보기'(plan-detail.js stopMore, 키 datemate:stop-more)로
 # 접혔다. 같은 방식으로 펼침을 미리 넣는다(기본 접힘은 tests/test_living_results_ui.py).
 # 피드백 화면(/feedback…)은 저장소를 쓰지 않는지 시험하므로 넣지 않는다(test_user_feedback_ui).
+# 2026-12-25 첫 화면 3단계 폼(static/simple-form.js, 키 datemate:form-steps): 예전 테스트는 폼 칸을 바로 누르므로 '모두 펼치기'로 둔다.
+# 기본 단계 화면은 tests/test_living_home_ui.py 가 본다.
 PLAN_FOLDS_OPEN = """try{if(sessionStorage.getItem('datemate-test-folds')!=='default'&&!location.pathname.startsWith('/feedback')){
 localStorage.setItem('datemate:plan-more','open');localStorage.setItem('datemate:plan-extras-more','open');
-localStorage.setItem('datemate:stop-more','open');}}catch(e){}"""
+localStorage.setItem('datemate:stop-more','open');
+localStorage.setItem('datemate:form-steps','all');}}catch(e){}"""
 try:
     from playwright.sync_api import Browser as _Browser
 

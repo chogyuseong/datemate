@@ -22,14 +22,14 @@ def test_dream_box_comes_first_with_scenario_chips(audit_page):  # noqa: F811
     }""")
     assert order == [True, True, True], order
     dream = page.locator('#conditions .simple-dream')
-    # 2026-11-26 시안: 한 줄 요청은 카드 맨 위에 처음부터 펼쳐져 있다(접기 틀과 요약 글은 남김).
+    # 한 줄 요청은 카드 맨 위(접기 틀과 요약 글). 2026-12-25 화면 개편: 기본은 접혀 있고 '모두 펼치기'(conftest)면 펼쳐진다
+    # (기본 접힘은 tests/test_living_home_ui.py). 첫 화면 바로 시작 칩과 겹치던 예시 칩 줄(.simple-dream-examples)은 뺐다.
     assert dream.evaluate('d=>d.open') and '한 줄로 적어서 조건 채우기' in dream.locator(':scope>summary').inner_text()
     assert '어떤 데이트를 꿈꾸나요?' in dream.inner_text()
     assert page.locator('#parse').inner_text() == '이 마음으로 조건 채우기'
-    dream.get_by_role('button', name='비 오는 날 성수 실내 데이트', exact=True).click()
+    assert page.locator('#conditions .simple-dream-examples').count() == 0
+    dream.locator('[name=request]').fill('비 오는 날 성수 실내 데이트')
     assert page.evaluate('form.elements.request.value') == '비 오는 날 성수 실내 데이트'
-    dream.get_by_role('button', name='덜 걷고 분위기 좋은 저녁 코스', exact=True).click()
-    assert page.evaluate('form.elements.request.value') == '덜 걷고 분위기 좋은 저녁 코스', '예시 칩은 덧붙이지 않고 그 문장으로 바꾼다'
 
 
 def test_details_hold_every_advanced_filter_and_summarise_changes(audit_page):  # noqa: F811

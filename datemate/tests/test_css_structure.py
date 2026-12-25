@@ -22,7 +22,8 @@ PAGE_STYLESHEETS = {
     'index.html': ['style.css', 'tokens.css', 'location-picker.css', 'shell.css', 'readability.css', 'line.css',
                    'home.css', 'results.css', 'place-photos.css', 'plan-map.css', 'server-wake.css', 'redesign.css',
                    # 2026-12-25 화면 개편 Task 3: 결과 흐름 층(코스 탭 줄·장소 카드 '더보기'·등장 효과·기다리는 장면). redesign.css 뒤에 읽어 덮는다.
-                   'results-flow.css'],
+                   'results-flow.css',
+                   'home-stage.css', 'motion.css'],
     'feedback.html': ['style.css', 'tokens.css', 'shell.css', 'readability.css', 'feedback.css', 'line.css', 'redesign.css'],
     'feedback-admin.html': ['style.css', 'tokens.css', 'readability.css', 'feedback.css', 'line.css'],
     'shared.html': ['style.css', 'tokens.css', 'readability.css', 'line.css', 'shared.css', 'server-wake.css'],
@@ -42,9 +43,11 @@ IMPORTANT_LIMITS = {
     # 2026-11-25 시안 코스 만들기 폼: home.css 의 빠른 칩(.quick-chip) 규칙 12개를 !important 없이 고쳐(칩 색은 redesign.css 9) 88 → 76.
     'redesign.css': 0,
     'results-flow.css': 0,
+    # 2026-12-25 화면 개편(첫 화면 무대·3단계 폼 home-stage.css, 움직임 motion.css): redesign.css 뒤에 읽어 !important 없이 덮는다.
+    'home-stage.css': 0, 'motion.css': 0,
 }
 NEW_FILES = ('results.css', 'home.css', 'place-photos.css', 'plan-map.css', 'shell.css', 'shared.css', 'redesign.css',
-             'results-flow.css')
+             'results-flow.css', 'home-stage.css', 'motion.css')
 
 
 def _without_comments(text):

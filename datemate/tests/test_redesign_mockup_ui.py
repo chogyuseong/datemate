@@ -95,14 +95,14 @@ def test_menu_follows_the_section_on_screen(audit_page):
     page.set_viewport_size({'width': 1440, 'height': 900})
     # 현재 위치는 aria-current(2026-11-25 운영 QA-11). 현재가 아니면 속성이 없다.
     state = "[document.querySelector('#nav-home').classList.contains('active'),document.querySelector('#nav-plan').getAttribute('aria-current')]"
-    assert page.evaluate(state) == [True, None]
-    # 사용자가 조건 화면까지 스크롤하면 '코스 만들기'로, 다시 위로 가면 '홈 · 테마'로.
-    page.evaluate("document.getElementById('planner-section').scrollIntoView()")
+    # 2026-12-25 화면 개편: 첫 화면이 곧 코스 만들기 폼이라 처음은 '코스 만들기'. 테마 구역까지 스크롤하면 '테마 추천'으로, 다시 위로 가면 '코스 만들기'로.
+    assert page.evaluate(state) == [False, 'true']
+    page.evaluate("document.getElementById('curation').scrollIntoView()")
     page.mouse.wheel(0, 10)
-    page.wait_for_function(f"{state}[1]==='true'")
+    page.wait_for_function(f"{state}[0]===true&&{state}[1]===null")
     page.evaluate("scrollTo(0,0)")
     page.mouse.wheel(0, -10)
-    page.wait_for_function(f"{state}[0]===true")
+    page.wait_for_function(f"{state}[1]==='true'&&{state}[0]===false")
     # 장소 둘러보기는 그 화면에 있는 동안.
     page.click('#nav-explore')
     assert page.evaluate("[document.querySelector('#nav-explore').getAttribute('aria-current'),document.querySelector('#nav-home').classList.contains('active')]") == ['true', False]

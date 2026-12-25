@@ -30,7 +30,8 @@ WIDTHS = (320, 360, 375, 390, 393, 402, 430, 1440)
 # 393px 예시 카드 머리: Pretendard 로도 '추천 동선 미리보기 예시'(158.83) + 틈 8 + 알약 '서울 성수 · 총 도보 20분'(160.61) = 327.44px 가
 # 칸 327px 을 0.44px 넘어 알약이 다음 줄로 간다. 맑은 고딕은 숫자·가운뎃점이 좁아(맞춘 뒤 324.7px) 한 줄 — 1px 안쪽의 갈림이라 비율로는 못 맞춘다.
 # Windows 에서 393px 창은 드물고, 안드로이드(Noto, 393px 흔함)는 맞는다. 고치려면 카드 머리 배치를 바꿔야 해서(디자인) 남겨 둔다.
-KNOWN = {'malgun': {393: {'카드 머리': [34, 69], '목록 위': [478, 513]}}}
+# 2026-12-25 화면 개편: 휴대폰 카드 머리를 한 줄로 두고(알약 끝을 줄임, home-stage.css) 위 차이가 없어졌다 — 남은 차이 없음.
+KNOWN = {}
 LAYOUT = """()=>{const b=s=>document.querySelector(s).getBoundingClientRect();
 return {'칩 칸':Math.round(b('#hero-quick').height),'제목':Math.round(b('.romance-hero h1').height),'설명':Math.round(b('.romance-hero .hero-description').height),
   '카드 머리':Math.round(b('.hero-preview-head').height),'예시 카드 위':Math.round(b('.hero-preview').top),'목록 위':Math.round(b('.hero-preview-list').top)};}"""

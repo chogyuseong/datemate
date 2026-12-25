@@ -25,16 +25,17 @@ def test_desktop_header_is_a_centered_pill_menu(audit_page):
     center = box['x'] + box['width'] / 2
     assert abs(center - 640) < 120, box
     # 2026-11-25 시안: 데스크톱 메뉴는 코스 만들기·테마 추천·장소 둘러보기·피드백(코스 결과 칸은 휴대폰 하단 바에서만 보인다).
-    # 첫 화면은 '테마 추천'(#nav-home)이 고른 메뉴이고, 고른 메뉴 뒤에 흰 알약 표시(.nav-indicator)가 미끄러져 온다(2026-11-26, redesign.css 17).
+    # 첫 화면은 고른 메뉴 뒤에 흰 알약 표시(.nav-indicator)가 미끄러져 온다(2026-11-26, redesign.css 17).
+    # 2026-12-25 화면 개편: 첫 화면이 곧 코스 만들기 폼이라 고른 메뉴는 '코스 만들기'(#nav-plan, 예전에는 '테마 추천').
     assert page.locator('body > header nav > :is(a,button)').evaluate_all("l=>l.filter(e=>e.getClientRects().length).map(e=>e.textContent.trim())") == ['코스 만들기', '테마 추천', '장소 둘러보기', '피드백']
-    active = page.locator('#nav-home')
+    active = page.locator('#nav-plan')
     assert active.get_attribute('aria-current') == 'true'
     mark = page.locator('body > header > .nav-indicator')
     assert mark.evaluate("e=>getComputedStyle(e).backgroundColor") == 'rgb(255, 255, 255)'
     assert float(mark.evaluate("e=>parseFloat(getComputedStyle(e).borderTopLeftRadius)")) >= 20
     page.wait_for_timeout(400)
     assert page.evaluate("""()=>{const m=document.querySelector('body > header > .nav-indicator').getBoundingClientRect(),
-      a=document.getElementById('nav-home').getBoundingClientRect();return Math.abs(m.left-a.left)<2&&Math.abs(m.width-a.width)<2;}""")
+      a=document.getElementById('nav-plan').getBoundingClientRect();return Math.abs(m.left-a.left)<2&&Math.abs(m.width-a.width)<2;}""")
     assert page.locator('body > header').evaluate("e=>getComputedStyle(e).position") == 'sticky'
 
 

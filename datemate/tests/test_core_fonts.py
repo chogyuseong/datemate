@@ -404,6 +404,9 @@ def test_first_screen_needs_only_core_and_does_not_change_when_full_fonts_take_o
 ):
     browser, base = site
     page, errors = open_page(browser, base, width, height)
+    # 2026-12-25 첫 화면 예시 그림(route-scene.js)은 걷는 점이 계속 움직이고 지나는 줄을 밝힌다 — 두 스크린샷 사이에 그림이 달라지지 않게
+    # 움직임 줄이기로 연다(완성된 모습 그대로 멈춰 있다). 글꼴 바뀜 비교는 그대로다.
+    page.emulate_media(reduced_motion="reduce")
     held = hold_full_fonts(page)
     try:
         # 전체 파일을 CSS 가 불렀다면 load 가 오지 않으므로(붙잡혀 있다) DOMContentLoaded 까지만 기다리고 아래에서 센다.

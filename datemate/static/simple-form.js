@@ -3,7 +3,11 @@
    원하는 활동 칩 → 상세 조건(접힘) → [3개 코스 비교하기]. 꼭 정할 것은 지역뿐이고 나머지는 기본값으로 채워 둔다.
    예전의 '기본 조건 · 바꾸기' 요약 패널(날짜·시간대·전체 예산 칩)은 시안에 맞춰 없앴다 — 날짜·시간은 칸을 바로 보이고, 전체 예산(원)·인원·장소 수는
    상세 조건 안에 있다. 한 줄 요청(자연어)은 카드 맨 위 접힘(.simple-dream)으로, 히어로 한 줄 입력(theme-cards.js)이 쓰면 펼친다.
-   기존 API 와 다른 화면(테마 카드·축제·지난번처럼)이 쓰는 입력 이름(form.elements.*)은 그대로다. */
+   기존 API 와 다른 화면(테마 카드·축제·지난번처럼)이 쓰는 입력 이름(form.elements.*)은 그대로다.
+   2026-12-25 화면 개편(docs/superpowers/plans/2026-12-25-living-ui.md Task 1): 폼이 첫 화면으로 올라오며 세 단계로 묶였다 —
+   어디서(지역) → 언제(날짜·시간·날씨) → 어떻게(예산·이동 수단·활동). 단계마다 머리(button.plan-step-head)에 고른 값을 적고, 기본은 지금 단계 하나만 펼친다.
+   '모두 펼치기'는 이 브라우저에 기억한다(localStorage datemate:form-steps='all'). 추천 단추는 아래 고정 줄(.plan-submit-bar)에서 늘 보인다.
+   고른 값이 바뀌면 document 에 'datemate:plan-draft'(region·date·start·end·budget)를 보낸다 — 첫 화면 예시 그림(route-scene.js)이 듣는다. */
 document.addEventListener('DOMContentLoaded',()=>{
   const form=document.getElementById('conditions');
   const retained=document.createElement('div');retained.hidden=true;retained.id='automatic-plan-settings';
@@ -71,7 +75,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const areaChips=spots.map(spot=>{
     const item=chip(spot.label,()=>whenReady(()=>{
       if(spot.card)applyPresetArea(spot.card);else applyArea(spot.state,{name:spot.origin,lat:spot.lat,lon:spot.lon});
-      areaStatus.textContent=withObjectParticle(spot.label)+' 데이트할 지역으로 골랐어요.';refresh();
+      areaStatus.textContent=withObjectParticle(spot.label)+' 데이트할 지역으로 골랐어요.';refresh();advance('where');
     }));
     item.dataset.area=spot.label;item.spot=spot;return item;
   });
@@ -174,7 +178,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     applyArea(area,point.place_name?NaverDeviceRetention.mark(origin,'local',point.received_at):origin);
     appliedOrigin=locationState.origin;closeResults();searchStatus.textContent='';closeLocationChoice();
     areaStatus.textContent=withObjectParticle(point.place_name?point.place_name+'('+originInput.value+')':originInput.value)+' 데이트할 지역으로 골랐어요.';
-    refresh();
+    refresh();advance('where');
   }
   originInput.addEventListener('keydown',event=>{
     const count=searchResults.length;
@@ -225,7 +229,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     closeLocationChoice();applyArea(area,origin);appliedOrigin=locationState.origin;
     const place=origin.name.replace(/ · 현재 위치$/,'');
     areaStatus.textContent=`현재 위치(${place})를 데이트할 지역으로 골랐어요.`+(meters==null?'':` 대략적인 위치(오차 ${distanceText(meters)})라 실제와 다를 수 있어요. 다르면 아래 칸에서 동네를 검색해 주세요.`);
-    refresh();
+    refresh();advance('where');
   }
   function offerRough(area,origin,meters,place){
     closeLocationChoice();
@@ -347,26 +351,94 @@ document.addEventListener('DOMContentLoaded',()=>{
   activityRow.append(...activityChips);
   activity.append(activityRow,node('p','고른 종류의 장소로만 코스를 짜요(식사 시간대 식당은 따로 넣어요). 고르지 않으면 골고루 섞어요.','hint'));
 
-  // 5. 한 줄 요청(자연어, 선택): 카드 맨 위(펼쳐 둠).
-  // 2026-11-26 시안: 한 줄 입력이 카드 맨 위에 늘 보인다(처음 화면의 한 줄 입력 막대를 이리로 옮김). 접기 틀은 남겨 두되 처음부터 펼친다 —
-  // 접으면 다시 접힌 채로 둔다(사용자가 고른 상태). 예시 문구는 header-mode.js COPY.placeholder(데이트/여행)가 넣는다.
-  const preference=node('details',undefined,'simple-dream');preference.open=true;
+  // 5. 한 줄 요청(자연어, 선택): 카드 맨 위에 접어 둔다(2026-12-25 화면 개편 — 첫 화면에서 지역 칩이 보이도록. 예전에는 펼쳐 두었다).
+  // 칸에 글이 이미 있으면(되돌아온 화면) 펼친다. 예시 문구는 header-mode.js COPY.placeholder(데이트/여행)가 넣는다.
+  // 겹치던 예시 칩 줄(.simple-dream-examples)은 첫 화면의 바로 시작 칩과 같은 일을 해서 뺐다 — 자주 쓰는 조건 칩(request-understanding.js)은 그대로.
+  const preference=node('details',undefined,'simple-dream');
   preference.append(node('summary','한 줄로 적어서 조건 채우기 (선택)','simple-dream-summary'));
   form.insertBefore(preference,region);
   const request=take('request');request.firstChild.textContent='어떤 데이트를 꿈꾸나요?';
   // 예시 문구는 데이트/여행에 따라 header-mode.js COPY.placeholder 가 정한다. 이 카드는 서버 상태를 받은 뒤 그려져 header-mode.js 보다 늦으므로 여기서 한 번 더 맞춘다.
   form.elements.request.placeholder='예: 비 오는 날 성수에서 덜 걷고 분위기 좋은 저녁 코스';window.syncRequestPlaceholder?.();
-  const scenarios=node('div',undefined,'simple-dream-examples quick-chips');scenarios.setAttribute('role','group');scenarios.setAttribute('aria-label','이런 데이트는 어때요');
-  for(const text of ['비 오는 날 성수 실내 데이트','덜 걷고 분위기 좋은 저녁 코스','바다 보며 걷는 주말 오후']){
-    scenarios.append(button(text,()=>{const input=form.elements.request;input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();},'quick-chip'));
-  }
+  preference.open=Boolean(form.elements.request.value.trim());
   // 자주 쓰는 조건 칩은 입력칸 바로 위, ‘이렇게 이해했어요’는 해석 버튼 아래에 둔다(request-understanding.js).
-  preference.append(scenarios,request);
+  preference.append(request);
   const understanding=typeof RequestUnderstanding==='undefined'?[]:RequestUnderstanding.mount(preference,request);
   const parse=document.getElementById('parse');parse.textContent='이 마음으로 조건 채우기';
   preference.append(parse,...understanding);
   // 해석 결과 안내(#parse-notice)는 접힘 밖에 둔다 — 테마 카드·지난번처럼도 이 줄에 쓰므로 접혀 있어도 보여야 한다.
   form.insertBefore(document.getElementById('parse-notice'),region);
+
+  // 5-1. 세 단계(2026-12-25 화면 개편 Task 1). 위에서 만든 묶음을 그대로 옮겨 담는다 — 입력 이름·이벤트는 그대로다.
+  // 단계 머리를 누르면 그 단계만 펼치거나 접는다. 지역을 고르면(칩·검색 결과·현재 위치·테마) '어디서'를 접고 '언제'를 펼친다.
+  // '모두 펼치기'를 켜 두면 아무것도 저절로 접지 않는다. 접힌 단계 안의 칸이 잘못되면(빈 날짜·지난 날짜·종료가 시작보다 이름) 그 단계를 펼친다.
+  const STEP_KEY='datemate:form-steps';
+  const storedAll=()=>{try{return localStorage.getItem(STEP_KEY)==='all';}catch{return false;}};
+  let showAll=storedAll();
+  const whenParts=[];for(let item=when;item&&item!==budgetTransport;item=item.nextElementSibling)whenParts.push(item);
+  const steps={};
+  function makeStep(key,number,title,parts){
+    const section=node('section',undefined,'plan-step');section.dataset.step=key;
+    const head=button('',()=>setStep(key,!isOpen(key),true),'plan-step-head');
+    const body=node('div',undefined,'plan-step-body');body.id='plan-step-'+key;
+    head.setAttribute('aria-controls',body.id);
+    const num=node('span',String(number),'plan-step-num');num.setAttribute('aria-hidden','true');
+    const text=node('span',undefined,'plan-step-text'),value=node('span','','plan-step-value');
+    text.append(node('span',title,'plan-step-title'),value);
+    const mark=node('span',undefined,'plan-step-mark');mark.setAttribute('aria-hidden','true');
+    head.append(num,text,mark);
+    body.append(...parts);section.append(head,body);
+    steps[key]={section,head,body,value};
+    return section;
+  }
+  const stepWhere=makeStep('where',1,'어디서',[]),stepWhen=makeStep('when',2,'언제',[]),stepHow=makeStep('how',3,'어떻게',[]);
+  region.before(stepWhere,stepWhen,stepHow);
+  steps.where.body.append(region);steps.when.body.append(...whenParts);steps.how.body.append(budgetTransport,activity);
+  const nextHow=button('다음: 예산 · 이동 수단',()=>{setStep('when',false);setStep('how',true,true);steps.how.head.focus({preventScroll:true});},'secondary plan-step-next');
+  steps.when.body.append(nextHow);
+  const stepsToggle=button('모두 펼치기',()=>setAll(!showAll),'plan-steps-toggle');
+  const stepsBar=node('div',undefined,'plan-steps-bar');stepsBar.append(stepsToggle);
+  stepHow.after(stepsBar);
+  function isOpen(key){return !steps[key].body.hidden;}
+  function setStep(key,open,animate=false){
+    const step=steps[key];if(!step)return;
+    step.body.hidden=!open;step.head.setAttribute('aria-expanded',String(open));step.section.classList.toggle('is-open',open);
+    step.body.classList.remove('is-opening');
+    if(open&&animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){void step.body.offsetWidth;step.body.classList.add('is-opening');}
+  }
+  function syncToggle(){stepsToggle.setAttribute('aria-pressed',String(showAll));nextHow.hidden=showAll;}
+  function setAll(on){
+    showAll=on;
+    try{if(on)localStorage.setItem(STEP_KEY,'all');else localStorage.removeItem(STEP_KEY);}catch{}
+    // 모두 펼치기는 맨 위 한 줄 입력(.simple-dream)도 펼친다(접는 것은 사용자가 직접).
+    if(on){for(const key in steps)setStep(key,true);preference.open=true;}
+    else{const first=locationState.origin?'when':'where';for(const key in steps)setStep(key,key===first);}
+    syncToggle();
+  }
+  // 다음 단계로: 지금 단계를 접고 다음 단계를 펼친다(모두 펼침이면 그대로).
+  function advance(from){
+    if(showAll)return;
+    const order=['where','when','how'],next=order[order.indexOf(from)+1];
+    setStep(from,false);if(next)setStep(next,true,true);
+  }
+  // 테마 카드·바로 시작 칩(theme-cards.js)도 같은 동작을 쓴다.
+  window.PlanSteps={advance,open:key=>setStep(key,true,true)};
+  if(showAll)setAll(true);else{for(const key in steps)setStep(key,key===(locationState.origin?'when':'where'));syncToggle();}
+  // 접힌 단계 안의 칸이 잘못되면(브라우저 검사: 빈 날짜·지난 날짜 등) 그 단계를 펼친다. 브라우저가 그 칸으로 포커스를 옮긴다 —
+  // 못 옮겼으면(펼치기 전에 시도한 경우) 다음 그림에서 옮긴다.
+  let invalidFirst=null;
+  form.addEventListener('invalid',event=>{
+    const section=event.target.closest?.('.plan-step');if(!section)return;
+    if(!isOpen(section.dataset.step))setStep(section.dataset.step,true);
+    if(invalidFirst)return;
+    invalidFirst=event.target;
+    requestAnimationFrame(()=>{const target=invalidFirst;invalidFirst=null;if(target&&document.activeElement!==target&&!target.checkValidity())target.focus();});
+  },true);
+  // 종료 시각이 시작보다 이르면 app.js 제출 처리가 종료 칸으로 포커스를 옮긴다 — 그 전에 '언제'를 펼쳐 둔다(제출 처리는 비동기로 뒤에 검사한다).
+  form.addEventListener('submit',()=>{
+    const {start,end}=form.elements;
+    if(start.value&&end.value&&end.value<=start.value&&!isOpen('when'))setStep('when',true);
+  },true);
 
   // 6. 상세 조건(기본 접힘). 인원·장소 수·전체 예산(원)과 예전부터 있던 조건(실내외·테마 구성·체류·피할 활동·예약·귀가·MBTI·여유·이동 제한)을 모은다.
   // 하나라도 기본값과 다르면 머리글에 '상세 조건 설정됨 · …' 요약을 붙인다(detailSummary). 요약 문구를 바꾸면 tests/test_ux_p0_form_ui.py 도 고친다.
@@ -425,7 +497,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   optional.append(more);
   PlanningStudy.mount(more);
   const submit=document.getElementById('submit-plan');submit.textContent='3가지 맞춤 코스 비교하기 →';
-  form.append(optional,submit,node('p','조건에 맞는 후보가 부족하면 범위를 넓혀 찾고, 바뀐 조건을 알려드려요. 비용·이동 시간은 추정이 포함될 수 있어요.','hint'),
+  // 아래 고정 줄(2026-12-25): 고른 조건 요약 + 추천 단추. 폼이 화면에 있는 동안 화면 아래(하단 메뉴 위)에 붙어 늘 보인다(home-stage.css).
+  const submitBar=node('div',undefined,'plan-submit-bar'),submitSummary=node('p','','plan-submit-summary');
+  submitBar.append(submitSummary,submit);
+  form.append(optional,submitBar,node('p','조건에 맞는 후보가 부족하면 범위를 넓혀 찾고, 바뀐 조건을 알려드려요. 비용·이동 시간은 추정이 포함될 수 있어요.','hint'),
     button('내가 결정한 코스 다시 보기',()=>PlanningStudy.showDecisions(),'secondary saved-decisions'));
   // 자동으로 정하는 값. MBTI 는 상세 조건에서 사용자가 고르므로 비우지 않는다(2026-11-24 UX P0).
   form.elements.trust_mode.value='balanced';
@@ -482,6 +557,28 @@ document.addEventListener('DOMContentLoaded',()=>{
     const note=free?'예산 상한 없이 코스를 찾아요.':match?`1인 ${won(match.per)}까지 · ${count}명 합계 ${won(total)}으로 찾아요.`
       :Number.isFinite(total)&&f.budget.value!==''?`전체 예산 ${won(total)}(직접 입력) · 1인 약 ${won(Math.round(total/count/1000)*1000)}`:'예산을 골라 주세요.';
     if(budgetNote.textContent!==note)budgetNote.textContent=note;
+    syncSteps();
+  }
+  // 단계 머리·고정 줄 요약과 예시 그림에 보내는 초안(datemate:plan-draft). 값이 바뀔 때만 보낸다.
+  function areaLabel(){
+    const pressed=areaChips.find(item=>item.getAttribute('aria-pressed')==='true');if(pressed)return pressed.dataset.area;
+    const name=locationState.origin?.name;if(!name)return '';
+    return name.split(' · ')[0].replace(/ 지역 중심$/,'').split(/\s+/).slice(0,3).join(' ');
+  }
+  function shortDate(value){const text=dateText(value);return text.replace(/ \(.\)$/,'');}
+  let lastDraft='';
+  function syncSteps(){
+    const f=form.elements,area=areaLabel(),free=Boolean(unlimited?.checked);
+    const themes=[...form.querySelectorAll('[name=themes]:checked')].length;
+    const labels={where:area||'지역을 골라 주세요',when:`${shortDate(f.visit_date.value)} · ${f.start.value}–${f.end.value}`,
+      how:[budgetText(f.budget.value,free)+(free?'':' (일행 합계)'),transportText(f.transport.value),themes?`활동 ${themes}개`:''].filter(Boolean).join(' · ')};
+    for(const key in labels)if(steps[key].value.textContent!==labels[key])steps[key].value.textContent=labels[key];
+    steps.where.section.classList.toggle('is-done',Boolean(area));
+    const summary=area?`${area} · ${labels.when}`:'지역을 고르면 바로 추천받을 수 있어요';
+    if(submitSummary.textContent!==summary)submitSummary.textContent=summary;
+    const draft={region:area||null,date:f.visit_date.value,start:f.start.value,end:f.end.value,budget:free?null:Number(f.budget.value)||null};
+    const key=JSON.stringify(draft);
+    if(key!==lastDraft){lastDraft=key;document.dispatchEvent(new CustomEvent('datemate:plan-draft',{detail:draft}));}
   }
 
   // 다시 온 사용자는 맨 위 ‘지난번처럼 추천’ 한 번으로 같은 조건(날짜는 오늘)으로 추천받는다.

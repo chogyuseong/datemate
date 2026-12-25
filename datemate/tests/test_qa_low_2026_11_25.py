@@ -256,6 +256,10 @@ def test_header_menu_marks_the_current_place_with_aria_current_only(audit_page):
     page, _, _ = audit_page
     page.set_viewport_size({'width': 1440, 'height': 900})
     none = [None, False]
+    # 2026-12-25 화면 개편: 첫 화면이 곧 코스 만들기 폼이라 처음 현재 위치는 '코스 만들기'. 테마 구역으로 가면 '테마 추천'.
+    assert page.evaluate(NAV) == {'home': none, 'plan': ['true', False], 'explore': none, 'results': none}
+    page.click('#nav-home')
+    page.wait_for_timeout(200)
     assert page.evaluate(NAV) == {'home': ['true', False], 'plan': none, 'explore': none, 'results': none}
     page.click('#nav-explore')
     assert page.evaluate(NAV) == {'home': none, 'plan': none, 'explore': ['true', False], 'results': none}
