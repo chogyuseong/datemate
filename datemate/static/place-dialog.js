@@ -10,6 +10,9 @@ function drawMap(p) {
   const points = [p.conditions.origin, ...p.places, ...(p.conditions.return_home ? [p.conditions.home] : [])];
   // 보관 기간(21일)이 지나 좌표를 지운 장소(lat·lon 이 null)는 개략도에서 빼고, 그 장소에 닿는 구간 선도 그리지 않는다.
   const located = x => Number.isFinite(x?.lat) && Number.isFinite(x?.lon);
+  // 선·원 색은 tokens.css 값(--brand-ink 길, --ink-primary 출발, --cat-festival 행사장)을 그릴 때 읽는다.
+  const root = getComputedStyle(document.documentElement),
+    color = (name, fallback) => root.getPropertyValue(name).trim() || fallback;
   // 출발지가 아닌 행사장을 들르는 코스(「+ 내 코스에 추가」, maps.js festivalVenueApart)는 행사장도 범위에 넣고 '축제' 점을 찍는다.
   const venue = p.festival_visit && festivalVenueApart(p) ? festivalVenuePoint(p) : null;
   const known = [...points, ...(venue ? [venue] : [])].filter(located);
@@ -34,7 +37,7 @@ function drawMap(p) {
     const path = document.createElementNS(ns, 'polyline');
     path.setAttribute('points', [start, end].map(x => x.join(',')).join(' '));
     path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', '#b5245e');
+    path.setAttribute('stroke', color('--brand-ink', '#C61B49'));
     path.setAttribute('stroke-width', '3');
     path.setAttribute('stroke-dasharray', LINE_DASH.svg[legLineStyle(p, leg) === 'short' ? 'short' : 'long']);
     svg.append(path);
@@ -46,7 +49,7 @@ function drawMap(p) {
     circle.setAttribute('cx', x);
     circle.setAttribute('cy', y);
     circle.setAttribute('r', 17);
-    circle.setAttribute('fill', i === 0 ? '#1f2328' : '#b5245e');
+    circle.setAttribute('fill', i === 0 ? color('--ink-primary', '#171928') : color('--brand-ink', '#C61B49'));
     const t = document.createElementNS(ns, 'text');
     t.setAttribute('x', x);
     t.setAttribute('y', y + 5);
@@ -62,7 +65,7 @@ function drawMap(p) {
     circle.setAttribute('cx', x);
     circle.setAttribute('cy', y);
     circle.setAttribute('r', 17);
-    circle.setAttribute('fill', '#8a5a00');
+    circle.setAttribute('fill', color('--cat-festival', '#6D3562'));
     const t = document.createElementNS(ns, 'text');
     t.setAttribute('x', x);
     t.setAttribute('y', y + 5);

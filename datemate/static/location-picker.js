@@ -77,7 +77,7 @@ async function openLocationPicker(kind){
     candidate={name:point.name,lat:Number(point.lat),lon:Number(point.lon),region:regionFromAddress(point.name)};
     if(point.place_name)candidate=NaverDeviceRetention.mark(candidate,'local',point.received_at);
     picked.textContent='선택한 위치: '+candidate.name;confirm.disabled=false;
-    if(map){if(marker)marker.setLatLng([candidate.lat,candidate.lon]);else marker=L.circleMarker([candidate.lat,candidate.lon],{radius:10,color:'#b5245e',fillColor:'#fff',fillOpacity:1,weight:3}).addTo(map);if(recenter)map.setView([candidate.lat,candidate.lon],17,{animate:false});}
+    if(map){if(marker)marker.setLatLng([candidate.lat,candidate.lon]);else marker=L.circleMarker([candidate.lat,candidate.lon],{radius:10,color:getComputedStyle(document.documentElement).getPropertyValue('--brand-ink').trim()||'#C61B49',fillColor:'#fff',fillOpacity:1,weight:3}).addTo(map);if(recenter)map.setView([candidate.lat,candidate.lon],17,{animate:false});}
     if(naverMap){const coord=new naver.maps.LatLng(candidate.lat,candidate.lon);if(naverMarker)naverMarker.setPosition(coord);else naverMarker=new naver.maps.Marker({map:naverMap,position:coord});if(recenter)naverMap.setCenter(coord);}
   }
   function pickOnMap(lat,lon){
