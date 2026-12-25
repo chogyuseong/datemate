@@ -232,7 +232,7 @@ def test_today_note_explains_moved_time_or_day(server):
         assert note.inner_text() == '오늘은 고를 수 있는 시간대가 모두 지나 내일 11월 14일 (토)로 맞췄어요.'
         assert 'is-adjusted' in note.get_attribute('class')
         assert page.locator('[name=visit_date]').input_value() == '2026-11-14'
-        assert note.evaluate('el=>getComputedStyle(el).backgroundColor') == 'rgb(255, 243, 196)'
+        assert note.evaluate('el=>getComputedStyle(el).backgroundColor') == 'rgb(255, 243, 213)'  # --warn-bg = --status-warn-bg #FFF3D5
 
 
 def test_budget_unlimited_checkbox_request_and_last_conditions(server):

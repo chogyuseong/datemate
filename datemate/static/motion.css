@@ -1,0 +1,69 @@
+/* 화면의 움직임 — 2026-12-25 화면 개편 Task 2(docs/superpowers/plans/2026-12-25-living-ui.md, 설계 docs/superpowers/specs/2026-12-25-living-ui-design.md).
+   맡는 범위: 첫 화면 예시 그림(index.html svg.route-scene)의 모양과 색, 걷는 점이 지나는 목록 줄의 밝힘(.hero-preview-stop.is-active),
+   스크롤 등장(route-scene.js 가 html 에 붙이는 .motion-reveal 이 있을 때만 숨김), 누를 때 살짝 눌림, 단계를 펼칠 때 내용이 내려앉는 효과(.plan-step-body.is-opening).
+   정리 원칙: 움직이는 속성은 transform·opacity·stroke-dashoffset 뿐(배치가 움직이지 않는다). 그림 그리기·걷기의 시간표는
+   route-scene.js(Web Animations)가 갖고, 여기는 끝난 모습과 짧은 전환만 둔다. 끝없이 도는 것은 걷는 점 하나뿐(.route-scene 안).
+   튀는 효과·깜박임·글로우·보라 그라디언트는 쓰지 않는다. 감속 곡선 cubic-bezier(.22,.8,.24,1), 요소 사이 60~120ms.
+   색은 tokens.css 변수만 쓴다. !important 는 쓰지 않는다. 움직임 줄이기에서는 모든 전환·등장을 끄고 완성된 모습을 바로 보인다. */
+
+/* ---------- 1) 예시 그림 ---------- */
+.route-scene .scene-ground { fill:var(--bg-surface); stroke:var(--border-subtle); }
+.route-scene .scene-park { fill:var(--cat-walk-bg); }
+.route-scene .scene-river { fill:none; stroke:var(--cat-activity-bg); stroke-width:14; stroke-linecap:round; }
+.route-scene .scene-roads { fill:none; stroke:var(--bg-subtle); stroke-width:7; stroke-linecap:round; }
+.route-scene .scene-route { fill:none; stroke:var(--brand-primary); stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:0; }
+.route-scene .scene-pin { transform-box:fill-box; transform-origin:50% 100%; }
+.route-scene .scene-pin-shape { fill:var(--pin-color,var(--brand-primary)); stroke:var(--bg-surface); stroke-width:1.5; }
+.route-scene .scene-pin-dot { fill:var(--bg-surface); }
+.route-scene .scene-pin[data-kind=cafe] { --pin-color:var(--cat-cafe); }
+.route-scene .scene-pin[data-kind=art] { --pin-color:var(--cat-exhibition); }
+.route-scene .scene-pin[data-kind=meal] { --pin-color:var(--cat-food); }
+.route-scene .scene-pin:is([data-kind=walk],[data-kind=rest]) { --pin-color:var(--cat-walk); }
+.route-scene .scene-pin:is([data-kind=play],[data-kind=make]) { --pin-color:var(--cat-activity); }
+.route-scene .scene-walker { fill:var(--brand-ink); stroke:var(--bg-surface); stroke-width:2.5; }
+/* 스크립트가 길을 따라 옮기기 전(또는 움직임 줄이기)에는 걷는 점을 첫 핀 자리에 둔다(index.html cx·cy). 스크립트는 그 자리에서 translate 로 길 위를 옮긴다(route-scene.js). */
+
+/* 걷는 점이 지나는 줄: 줄 뒤에 옅은 바탕 층을 겹쳐 투명도만 바꾼다(배치·색 전환 없음). */
+.hero-preview .hero-preview-stop { position:relative; isolation:isolate; }
+.hero-preview .hero-preview-stop::before { content:''; position:absolute; inset:-1px; z-index:-1; border:1px solid var(--brand-border); border-radius:inherit; background:var(--brand-soft); opacity:0; transition:opacity .36s cubic-bezier(.22,.8,.24,1); }
+.hero-preview .hero-preview-stop.is-active::before { opacity:1; }
+.hero-preview .hero-preview-mark { transition:transform .36s cubic-bezier(.22,.8,.24,1); }
+.hero-preview .hero-preview-stop.is-active .hero-preview-mark { transform:scale(1.5); }
+
+/* ---------- 2) 스크롤 등장(한 번) ---------- */
+@keyframes motion-rise { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+@media screen and (prefers-reduced-motion:no-preference) {
+  html.motion-reveal #curation :is(.curation-heading,.data-banner):not(.is-in),
+  html.motion-reveal #curation .curation-grid:not(.is-in) > .curation-card { opacity:0; transform:translateY(14px); }
+  html.motion-reveal #curation :is(.curation-heading,.data-banner).is-in { animation:motion-rise .56s cubic-bezier(.22,.8,.24,1) backwards; }
+  html.motion-reveal #curation .curation-grid.is-in > .curation-card { animation:motion-rise .56s cubic-bezier(.22,.8,.24,1) backwards; }
+  html.motion-reveal #curation .curation-grid.is-in > .curation-card:nth-child(2) { animation-delay:70ms; }
+  html.motion-reveal #curation .curation-grid.is-in > .curation-card:nth-child(3) { animation-delay:140ms; }
+  html.motion-reveal #curation .curation-grid.is-in > .curation-card:nth-child(4) { animation-delay:210ms; }
+  html.motion-reveal #curation .curation-grid.is-in > .curation-card:nth-child(5) { animation-delay:280ms; }
+  html.motion-reveal #curation .curation-grid.is-in > .curation-card:nth-child(n+6) { animation-delay:340ms; }
+}
+
+/* ---------- 3) 누를 때 살짝 눌림 ---------- */
+@media (prefers-reduced-motion:no-preference) {
+  /* 눌림만 더한다 — 예전 전환(테마 카드 테두리, 바로 시작 칩 테두리·바탕)은 그대로 두고, 색 바꿈(데이트/여행)은 전환하지 않는다. */
+  #curation .curation-card { transition:border-color .15s, transform .16s cubic-bezier(.22,.8,.24,1); }
+  main .romance-hero #hero-quick button { transition:border-color .15s, background-color .15s, transform .16s cubic-bezier(.22,.8,.24,1); }
+  :is(.quick-chip, #conditions .plan-step-head, #conditions .plan-submit-bar #submit-plan, .footer-privacy) { transition:transform .16s cubic-bezier(.22,.8,.24,1); }
+  :is(#curation .curation-card, .quick-chip, #hero-quick button, #conditions .plan-submit-bar #submit-plan):active { transform:scale(.97); }
+  #conditions .plan-step-head:active { transform:scale(.99); }
+}
+
+/* ---------- 4) 단계를 펼칠 때 내용이 내려앉는다(누른 뒤에만 — simple-form.js 가 is-opening 을 붙인다) ---------- */
+@keyframes motion-settle { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion:no-preference) {
+  #conditions .plan-step-body.is-opening { animation:motion-settle .32s cubic-bezier(.22,.8,.24,1) backwards; }
+}
+
+/* ---------- 5) 움직임 줄이기·인쇄: 모두 완성된 모습 ---------- */
+@media (prefers-reduced-motion:reduce) {
+  .hero-preview .hero-preview-stop::before, .hero-preview .hero-preview-mark, #conditions .plan-step-mark { transition:none; }
+}
+@media print {
+  .route-scene .scene-walker { display:none; }
+}

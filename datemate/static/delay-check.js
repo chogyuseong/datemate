@@ -325,7 +325,7 @@ function delaySimBar(plan) {
   const reset = button('체류 시간 되돌리기', () => resetStays(plan), 'secondary delay-sim-reset');
   reset.hidden = !delaySim.hasStays(plan);
   head.append(title, pills, reset);
-  const help = node('p', '고른 만큼 첫 장소에 늦게 도착한다고 보고, 장소마다 밀린 시각과 주의할 점을 일정에 표시해요. 장소 카드의 −15분·+15분으로 머무는 시간도 바꿔 볼 수 있어요. 코스는 바꾸지 않아요.', 'hint delay-sim-help');
+  const help = node('p', '고른 만큼 첫 장소에 늦게 도착한다고 보고, 장소마다 밀린 시각과 주의할 점을 일정에 표시해요. 장소 카드 ‘더보기’의 −15분·+15분으로 머무는 시간도 바꿔 볼 수 있어요. 코스는 바꾸지 않아요.', 'hint delay-sim-help');
   help.hidden = delaySim.minutes > 0 || delaySim.hasStays(plan);
   const status = node('p', '', 'delay-sim-status');
   status.setAttribute('role', 'status');

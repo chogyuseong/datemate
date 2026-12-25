@@ -27,26 +27,26 @@
 .festival-card>button { justify-self:start; max-width:100%; white-space:normal; }
 #festival-origin-note { margin:0 0 12px; }
 .section-heading .step { display:none; }
-#festival-section { background:#fff; border:0; border-top:8px solid var(--cheong); border-radius:0; box-shadow:none; padding:20px 0 8px; }
-.festival-panel { background:#fff; border:0; border-top:8px solid var(--cheong); border-radius:0; box-shadow:none; padding:20px 0 8px; }
-.festival-panel .section-heading h3 { color:var(--cheong); }
+#festival-section { background:#fff; border:0; border-top:8px solid var(--cat-festival); border-radius:0; box-shadow:none; padding:20px 0 8px; }
+.festival-panel { background:#fff; border:0; border-top:8px solid var(--cat-festival); border-radius:0; box-shadow:none; padding:20px 0 8px; }
+.festival-panel .section-heading h3 { color:var(--cat-festival-ink); }
 .festival-demo-note { background:var(--platform); color:var(--ink); border-radius:0; }
 .festival-card { border:1px solid var(--line); border-radius:10px; background:#fff; box-shadow:none; }
 .festival-card>strong { font-family:var(--font-head); font-weight:800; font-size:19px; line-height:1.45; }
 .festival-card a { color:var(--cheong); }
-.festival-chosen { border-color:var(--line); border-left:4px solid var(--hong); box-shadow:none; }
+.festival-chosen { border-color:var(--line); border-left:4px solid var(--night); box-shadow:none; }
 .festival-photo-frame { background:var(--platform); }
 .festival-photo-frame img { object-fit:contain; }
 .festival-photo-credit { font-size:14px; color:var(--muted); text-align:left; }
-.festival-origin-note { background:var(--platform); border:0; border-left:8px solid var(--cheong); border-radius:0; color:var(--ink); }
+.festival-origin-note { background:var(--platform); border:0; border-left:8px solid var(--cat-festival); border-radius:0; color:var(--ink); }
 .festival-origin-note .festival-origin-title { color:var(--ink)!important; }
 /* 코스 맨 앞에 고정한 축제(shared.js: section.shared-festival-visit, 이름·시각만). 장소 칸(article)과 같은 자리에 레일만 청색으로 잇는다
    (결과 화면 results.css 의 .festival-visit 과 같은 생각). 축제가 첫 자식이라 첫 장소의 레일은 위에서부터 이어진다.
    코스 끝에 둔 저녁 축제(.last)는 마지막 자식이다. */
 .shared-festival-visit { position:relative; padding:0 0 24px 52px; }
-.shared-festival-visit::before { content:''; position:absolute; left:14px; top:12px; bottom:0; border-left:8px solid var(--cheong); }
-.shared-festival-visit::after { content:''; position:absolute; left:6px; top:2px; width:24px; height:24px; box-sizing:border-box; border:3px solid var(--cheong); border-radius:50%; background:#fff; }
-.shared-festival-visit h2 { margin:0 0 4px; font-family:var(--font-head); font-weight:800; font-size:19px; line-height:1.45; color:var(--cheong); }
+.shared-festival-visit::before { content:''; position:absolute; left:14px; top:12px; bottom:0; border-left:8px solid var(--cat-festival); }
+.shared-festival-visit::after { content:''; position:absolute; left:6px; top:2px; width:24px; height:24px; box-sizing:border-box; border:3px solid var(--cat-festival); border-radius:50%; background:#fff; }
+.shared-festival-visit h2 { margin:0 0 4px; font-family:var(--font-head); font-weight:800; font-size:19px; line-height:1.45; color:var(--cat-festival-ink); }
 .shared-festival-visit p { margin:0 0 10px; }
 /* 휴대폰·터치 화면: 맨 아래 '나의 코스 만들기'(105×19px)의 누르는 높이를 44px 로(2026-12-22 3차 QA-24, redesign.css 2-0) QA-17 과 같은 기준).
    이 링크는 shared.js 가 숨기지 않지만, display 가 [hidden] 을 풀지 않게 :not([hidden]) 로만 준다. */

@@ -1,5 +1,5 @@
 // 결과 화면은 사용자 흐름 순서대로 DOM을 붙인다(보이는 순서 = 탭 순서 = 낭독 순서).
-// 조건 안내 → 코스 카드 → 비교 표 → 선택한 코스 → 지도(모바일) → 상세(#plan-detail). 축제와 부가 정보는 그 뒤 고정 자리.
+// 코스 카드(탭) → 달라진 조건 한 줄 → 핵심 수치 → 선택한 코스 → 상세(#plan-detail, 일정·지도(모바일)·비교 표). 축제와 부가 정보는 그 뒤 고정 자리(2026-12-25 화면 개편).
 const RESULTS_MOBILE=matchMedia('(max-width:800px)');
 function sameActivities(a,b){const kinds=p=>p.places.map(x=>x.category).sort().join('|');return kinds(a)===kinds(b);}
 /* ── 1안 대비 델타 배지(리디자인 3단계, datemate_2026.md §2.5) ──────────────────────────────
@@ -80,7 +80,9 @@ function renderResults(result={}){
   const root=$('#results'),detail=$('#plan-detail')||node('div');detail.id='plan-detail';
   // 다시 그려도 사용자가 펼치거나 접은 상태는 유지한다. 처음에는 모바일에서 접고 데스크톱에서 편다.
   const wasOpen=selector=>{const box=root.querySelector(selector);return box?box.open:!RESULTS_MOBILE.matches;};
-  const photosOpen=wasOpen('.plan-photo-details');
+  const photosOpen=wasOpen('.plan-photo-details'),conditionOpen=Boolean(root.querySelector('.condition-more')?.open);
+  // 휴대폰의 코스 탭은 가로로 넘기는 줄이다(results-flow.css). 다시 그려도 넘긴 자리를 이어 간다(아래 keepTabInView 가 고른 코스를 보이게 맞춤).
+  const stripLeft=root.querySelector('.plan-option-tabs')?.scrollLeft||0;
   root.replaceChildren();$('#result-count').textContent=`추천 일정 ${plans.length}개`;
   // 머리말(2026-11-25 상세 결과 시안): '{지역} 맞춤 데이트 코스 N가지를 찾았어요' + 조건 칩 줄. 세 코스가 같은 조건으로 나온다.
   const c=(selected||plans[0])?.conditions;
@@ -96,6 +98,8 @@ function renderResults(result={}){
     root.setAttribute('aria-busy','true');
     const turn=++chooseTurn;
     requestAnimationFrame(()=>setTimeout(()=>{if(turn!==chooseTurn)return;
+      // 코스를 바꾸면 장소 카드·지도 표시가 차례로 들어온다(plan-detail.js markStopEntrance). 연달아 누르면 마지막 한 번만 그리므로 효과도 한 번.
+      if(typeof markStopEntrance==='function')markStopEntrance();
       renderResults();renderDetail();root.setAttribute('aria-busy','false');
       // 다시 그리며 탭 단추가 새로 만들어져도 포커스는 고른 코스의 탭에 둔다. 탭에 포커스가 있었을 때뿐 아니라, 누른 단추가
       // 포커스를 받지 않아(Safari·자동화 도구의 클릭) 다시 그린 뒤 포커스가 BODY 로 빠졌을 때도 돌려준다(2026-11-25 운영 QA-04).
@@ -108,14 +112,21 @@ function renderResults(result={}){
   // 1. 가격 확인 전에 보여 준 후보와 확정된 코스가 다르면 무엇이 달라졌는지 먼저 적는다(plan-progress.js PlanPreview).
   const previewChanges=typeof PlanPreview!=='undefined'?PlanPreview.notice(result):null;
   if(previewChanges)root.append(previewChanges);
-  // 1-1. 선택한 코스의 핵심 수치(2026-11-25 HTML 시안 머리말 오른쪽): 예산 사용률 막대 · 총 도보 · 총 소요. 값은 서버 코스 그대로, 모르면 '모름'.
+  // 2026-12-25 화면 개편: 코스와 일정이 먼저 보이게 순서를 바꿨다 — 코스 탭 → 달라진 조건 한 줄(+접힌 세부) → 핵심 수치 → 조건 확인 칩 → 짧은 코스 카드 → 일정.
+  // (전에는 핵심 수치 → 조건 안내 → 이유·제안 문장 → 코스 탭이라 390×844 휴대폰에서 탭이 1.4화면, 첫 장소가 3.8화면 아래였다.)
+  // 2. 코스 카드(탭). 휴대폰에서는 가로로 넘기는 한 줄(results-flow.css)이라 세 코스가 한 화면 높이 안에 든다.
+  if(plans.length){const tabs=node('div',undefined,'plan-option-tabs');tabs.setAttribute('aria-label','데이트 코스 옵션');plans.forEach((p,i)=>{const active=selected?.id===p.id,tab=button('',()=>choose(p),active?'primary':'secondary');tab.append(...optionTabContent(p,i,active));tab.dataset.option=String(i+1);tab.setAttribute('aria-pressed',String(active));tabs.append(tab);});root.append(tabs);keepTabInView(tabs,stripLeft);}
+  // 3. 조건을 넓히거나 달라진 조건 안내: 그 사실 한 줄은 늘 탭 바로 아래에 보이고, 세부만 접는다(conditionNotice). 경고(.warning)는 접지 않는다.
+  // 이유·제안 문장도 조건 안내의 세부라 안내가 있으면 그 접힘 안에, 없으면 그대로 보이게 둔다.
+  const notes=[];
+  if(plans.length&&result.reasons?.length)notes.push(node('p',result.reasons.join(' · '),'hint'));
+  if(plans.length&&result.suggestions?.length)notes.push(node('p',result.suggestions.join(' '),'hint'));
+  const notice=current?conditionNotice(current,notes,conditionOpen):null;
+  if(notice)root.append(notice);
+  if(!notice?.querySelector?.('.condition-more'))root.append(...notes);
+  // 4. 선택한 코스의 핵심 수치(2026-11-25 HTML 시안 머리말 오른쪽): 예산 사용률 막대 · 총 도보 · 총 소요. 값은 서버 코스 그대로, 모르면 '모름'.
   if(current)root.append(resultsKpis(current));
-  // 2. 조건을 넓히거나 달라진 조건 안내는 코스 카드보다 먼저, 항상 펼쳐 보여 준다.
-  if(current)root.append(conditionDifferences(current));
-  if(plans.length&&result.reasons?.length)root.append(node('p',result.reasons.join(' · '),'hint'));
-  if(plans.length&&result.suggestions?.length)root.append(node('p',result.suggestions.join(' '),'hint'));
-  // 3. 코스 카드
-  if(plans.length){const tabs=node('div',undefined,'plan-option-tabs');tabs.setAttribute('aria-label','데이트 코스 옵션');plans.forEach((p,i)=>{const active=selected?.id===p.id,tab=button('',()=>choose(p),active?'primary':'secondary');tab.append(...optionTabContent(p,i,active));tab.dataset.option=String(i+1);tab.setAttribute('aria-pressed',String(active));tabs.append(tab);});root.append(tabs);const checks=current?resultsCheckChips(current):null;if(checks)root.append(checks);}
+  if(plans.length&&current){const checks=resultsCheckChips(current);if(checks)root.append(checks);}
   // 4. 비교 표
   // 비교 표는 2026-11-25 상세 결과 시안대로 일정 뒤로 옮겼다(plan-detail.js planComparison).
   // 5. 선택한 코스 카드: 수치와 태그
@@ -144,6 +155,46 @@ function renderResults(result={}){
   if(!plans.length){root.append(emptyRecommendation(result));}
   // 7~9. 일정 · 확인 · 결정과 공유
   root.append(detail);
+}
+
+/* 달라진 조건 안내(2026-12-25 화면 개편). 상자와 문구는 recommendation-feedback.js conditionDifferences 가 만든 그대로 쓰고, 세부만 접는다.
+   늘 보이는 것: 제목(‘이렇게 조건을 조정해 찾았어요’·‘조건 차이와 방문 준비’) · 요약 한 줄(.condition-summary) · 경고(.warning, 예: 출발 전 하나만 확인한다면)
+   · 주변 식당 대안(.meal-rescue, 누르는 단추가 있음). 나머지(넓힌 단계 안내·항목 목록·확인 사항 접힘)와 renderResults 의 이유·제안 문장은
+   접힌 'details.condition-more' 안으로 옮긴다. 상자에 원래 접힘이 하나뿐이면(조건을 넓힌 경우 '요청과 달라진 조건 확인') 그 접힘을 그대로 쓰고
+   나머지를 그 안 앞쪽에 넣는다 — 접힘 안에 같은 이름의 접힘이 또 있지 않게. 펼침은 다시 그려도 이어 간다(open).
+   인쇄 때는 잠깐 펼친다(아래 beforeprint) — 종이에는 전처럼 모든 세부가 나온다. */
+function conditionNotice(plan,notes=[],open=false){
+  const box=conditionDifferences(plan);
+  if(!(box instanceof Element))return null;
+  const title=box.firstElementChild;
+  const keep=el=>el===title||el.matches('.condition-summary,.warning,.meal-rescue')||Boolean(el.querySelector('.warning,.meal-rescue'));
+  const rest=[...box.children].filter(el=>!keep(el));
+  if(!rest.length&&!notes.length)return box;
+  const plain=rest.filter(el=>el.matches('details:not([class])'));
+  let fold;
+  if(plain.length===1&&rest.filter(el=>el.tagName==='DETAILS').length===1){
+    fold=plain[0];fold.querySelector(':scope>summary').after(...rest.filter(el=>el!==fold),...notes);
+  }else{
+    fold=node('details');fold.append(node('summary',box.matches('.search-adjustments')?'요청과 달라진 조건 확인':'조건 차이 자세히 보기'),...rest,...notes);
+  }
+  fold.classList.add('condition-more');fold.open=open;
+  box.append(fold);
+  return box;
+}
+addEventListener('beforeprint',()=>{document.querySelectorAll('#results .condition-more:not([open])').forEach(fold=>{fold.dataset.printOpen='1';fold.open=true;});});
+addEventListener('afterprint',()=>{document.querySelectorAll('#results .condition-more[data-print-open]').forEach(fold=>{fold.open=false;delete fold.dataset.printOpen;});});
+
+// 휴대폰 코스 탭 줄: 다시 그리기 전 넘긴 자리를 되돌리고, 고른 코스가 줄 밖에 있으면 보이게 넘긴다(데스크톱처럼 넘칠 일이 없으면 아무 일도 없다).
+// 탭 반응(INP)을 늦추지 않게 위치 계산은 다음 화면 갱신에서 한다.
+function keepTabInView(tabs,left){
+  if(left)tabs.scrollLeft=left;
+  requestAnimationFrame(()=>{
+    const on=tabs.querySelector(':scope>button[aria-pressed="true"]');
+    if(!on||tabs.scrollWidth<=tabs.clientWidth+1)return;
+    const strip=tabs.getBoundingClientRect(),tab=on.getBoundingClientRect();
+    if(tab.left>=strip.left-1&&tab.right<=strip.right+1)return;
+    tabs.scrollTo({left:tabs.scrollLeft+tab.left-strip.left-(strip.width-tab.width)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  });
 }
 
 /* ── 오른쪽 고정 패널의 코스 요약·공유(리디자인 3단계, datemate_2026.md §2.5 '우측 스티키 패널') ──────────────

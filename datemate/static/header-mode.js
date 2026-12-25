@@ -1,8 +1,8 @@
 /* 머리글(2026-11-25 사용자 시안 Downloads/screencapture-gemini-*.png, 가이드 datemate_2026.md §2.1).
    1) 메뉴 표시: '홈 · 테마'·'코스 만들기'·'장소 둘러보기' 가운데 지금 보는 곳 하나만 진한 알약으로.
       - 장소 둘러보기: body.show-explore(app.js setTab).
-      - 코스 만들기: 결과 화면(body.show-date-plan)이거나, 조건 화면(#planner-section) 위쪽이 화면 가운데보다 위로 올라왔을 때.
-      - 나머지(히어로·테마 구역)는 홈 · 테마.
+      - 2026-12-25 화면 개편: 첫 화면이 곧 코스 만들기 폼(.home-stage)이고 테마 구역(#curation)이 그 아래로 내려갔다.
+        테마 추천: 테마 구역 위쪽이 화면 가운데보다 위로 올라왔을 때(그 아래 안내·바닥글도). 나머지(첫 화면·폼·결과 화면)는 코스 만들기.
       화면 읽기 프로그램에는 링크·단추 모두 aria-current="true" 로 알린다(QA-11). app.js setTab 이 끝에 syncHeaderNav() 를 부른다.
    2) 데이트 / 여행 스위치: body.mode-travel 로 포인트 색(redesign.css 8)), 히어로 제목·설명·입력 예시, 바로 시작 칩(theme-cards.js
       renderHeroQuick), 테마 구역의 첫 탭을 바꾼다.
@@ -15,7 +15,7 @@
 (() => {
   const body = document.body;
   const home = document.getElementById('nav-home'), plan = document.getElementById('nav-plan'), explore = document.getElementById('nav-explore');
-  const planner = document.getElementById('planner-section');
+  const curation = document.getElementById('curation');
 
   // 메뉴를 눌러 옮겨 가는 중에는 누른 메뉴를 바로 표시한다(스크롤은 다음 그림 때 일어나 위치로 판단하면 한 박자 늦다).
   // 사용자가 직접 스크롤하면(휠·터치·키) 다시 위치로 판단한다.
@@ -23,15 +23,14 @@
   home?.addEventListener('click', () => { intent = 'home'; window.syncHeaderNav(); });
   plan?.addEventListener('click', () => { intent = 'plan'; window.syncHeaderNav(); });
   for (const type of ['wheel', 'touchmove', 'keydown']) addEventListener(type, () => { intent = null; }, { passive: true });
+  // 뒤로·앞으로 가기(주소 # 이동)는 누른 메뉴가 아니라 옮겨 간 자리로 판단한다(2026-12-25 — 메뉴로 옮긴 뒤 뒤로 가면 예전 메뉴 표시가 남았다).
+  for (const type of ['popstate', 'hashchange']) addEventListener(type, () => { intent = null; });
   function current() {
     if (body.classList.contains('show-explore')) return 'explore';
     if (body.classList.contains('show-date-plan')) return 'plan';
     if (intent) return intent;
-    if (planner && !planner.hidden) {
-      const top = planner.getBoundingClientRect().top;
-      if (top < innerHeight * 0.5) return 'plan';
-    }
-    return 'home';
+    if (curation && curation.getClientRects().length && curation.getBoundingClientRect().top < innerHeight * 0.5) return 'home';
+    return 'plan';
   }
   let last = '';
   // '추천 결과' 탭(2026-11-26 요구 문서 Phase 1): 만든 코스가 있으면 데스크톱 메뉴에도 보이고 코스 개수 배지를 단다(redesign.css 19)).

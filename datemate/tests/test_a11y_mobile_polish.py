@@ -26,9 +26,9 @@ def test_nav_announces_the_current_screen(audit_page):
     assert page.get_attribute('header nav', 'aria-label') == '주요 메뉴'
     # 현재 위치는 링크·단추 모두 aria-current 하나로 알린다(2026-11-25 운영 QA-11 — 전에는 단추만 aria-pressed).
     current = "[...document.querySelectorAll('#nav-plan,#nav-explore')].map(b=>b.getAttribute('aria-current'))"
-    # 2026-11-25 시안: 첫 화면은 '홈 · 테마', 코스 만들기·장소 둘러보기는 현재 위치가 아니다.
-    assert page.evaluate(current) == [None, None]
-    assert page.get_attribute('#nav-home', 'aria-current') == 'true'
+    # 2026-12-25 화면 개편: 첫 화면이 곧 코스 만들기 폼이라 첫 화면의 현재 위치는 '코스 만들기'(테마 추천은 그 아래 구역).
+    assert page.evaluate(current) == ['true', None]
+    assert page.get_attribute('#nav-home', 'aria-current') is None
     page.click('#nav-explore')
     assert page.evaluate(current) == [None, 'true']
     page.click('#nav-plan')

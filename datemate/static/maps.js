@@ -63,7 +63,8 @@ function renderPlanMapCard(){
       const scrollY=window.scrollY;
       selected=plan;locks=new Set(Object.keys(plan.conditions.locked||{}).map(Number));
       api('/plans/'+plan.id+'/feedback',{kind:'selection'}).catch(()=>{});
-      renderResults();renderDetail();
+      // 코스를 바꾸면 장소 카드·지도 표시가 차례로 들어온다(plan-detail.js markStopEntrance, 2026-12-25 화면 개편 — 코스 탭과 같게).
+      markStopEntrance();renderResults();renderDetail();
       // 지도 카드가 새로 그려져 누른 탭이 사라지므로 새 카드의 고른 코스 탭으로 포커스를 돌린다. 다시 그린 직후에 바로 한 번
       // (그사이 포커스가 BODY 에 머물지 않게), 스크롤을 되돌린 다음 화면 갱신에서 한 번 더(2026-11-25 운영 QA-04).
       const focusTab=()=>{const tab=document.querySelector('.plan-map-card .map-option-tabs > button[aria-pressed="true"]');if(tab&&document.activeElement!==tab)tab.focus({preventScroll:true});};
@@ -304,6 +305,8 @@ function drawPlanMap(plan,afterCanvas=null){
   wrap.dataset.mapState='loading';
   wrap.focusStop=index=>{focused=index;if(applyFocus){applyFocus(true);return 'applied';}return wrap.dataset.mapState==='none'?'none':'pending';};
   const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 지도 선·원 색은 tokens.css 값을 그릴 때 읽는다(데이트/여행 모드를 따른다). 읽지 못하면 같은 값의 기본색.
+  const mapColor=(name,fallback)=>getComputedStyle(document.documentElement).getPropertyValue(name).trim()||fallback;
   const canvas=node('div','네이버 지도를 불러오는 중…','naver-plan-map');
   canvas.setAttribute('role','region');canvas.setAttribute('aria-label','출발지와 방문 순서가 표시된 네이버 지도');
   const caption=node('p','출발 → 방문 순서 → 귀가','map-caption');
@@ -389,7 +392,7 @@ function drawPlanMap(plan,afterCanvas=null){
         const isRoad=style==='road';
         const path=isRoad?leg.path.map(([lon,lat])=>new naver.maps.LatLng(lat,lon)):[coord(from),coord(to)];
         if(isRoad){actual++;path.forEach(p=>bounds.extend(p));}
-        new naver.maps.Polyline({map,path,strokeColor:isRoad?'#b5245e':'#55606b',strokeWeight:isRoad?5:3,
+        new naver.maps.Polyline({map,path,strokeColor:isRoad?mapColor('--brand-ink','#C61B49'):mapColor('--ink-secondary','#515465'),strokeWeight:isRoad?5:3,
           strokeOpacity:.9,strokeStyle:LINE_DASH.naver[style]});
       }
       map.fitBounds(bounds,{top:45,right:45,bottom:45,left:45});
@@ -434,7 +437,7 @@ function drawPlanMap(plan,afterCanvas=null){
         const originalCaption=caption.textContent;
         // 반경은 각 방문 장소 중심의 직선거리이며 추천 식당은 경로선에 포함하지 않는다.
         plan.places.filter(located).forEach(place=>new naver.maps.Circle({map,center:coord(place),radius:500,
-          strokeColor:'#8758c7',strokeOpacity:.4,strokeWeight:1,fillColor:'#8758c7',fillOpacity:.06}));
+          strokeColor:mapColor('--night','#2B2E65'),strokeOpacity:.4,strokeWeight:1,fillColor:mapColor('--night','#2B2E65'),fillOpacity:.06}));
         fetchRestaurantMatches(plan).then(data=>{
           if(!wrap.isConnected||!canvas.isConnected)return;
           const locations=new Map();let count=0;
@@ -510,7 +513,7 @@ function drawPlanMap(plan,afterCanvas=null){
         points.filter(point=>stopIndex(point)<0).forEach(point=>{
           const origin=point===plan.conditions.origin;
           if(touch)L.circleMarker([point.lat,point.lon],{pane:'routeHits',radius:22,stroke:false,fillColor:'#fff',fillOpacity:0,className:'route-hit-area'}).addTo(map);
-          L.circleMarker([point.lat,point.lon],{radius:9,color:origin?'#1f2328':'#b5245e',fillColor:'#fff',fillOpacity:1,weight:3}).addTo(map)
+          L.circleMarker([point.lat,point.lon],{radius:9,color:origin?mapColor('--ink-primary','#171928'):mapColor('--brand-ink','#C61B49'),fillColor:'#fff',fillOpacity:1,weight:3}).addTo(map)
             .bindTooltip(node('span',(origin?'출발':'귀가')+' · '+point.name),{permanent:true,direction:'top'});
         });
         // 장소 번호 원: 네이버 지도(drawStops)와 같은 planStopGroups 로 화면에서 겹치는 번호를 '2·3' 원 하나로 묶는다(2026-11-18 가독성 8단계).
@@ -528,11 +531,11 @@ function drawPlanMap(plan,afterCanvas=null){
           leafletGroups=groups.map(members=>members.map(m=>stops[m].index));
           groups.forEach(members=>{
             const indexes=members.map(m=>stops[m].index),numbers=indexes.map(i=>i+1),label=numbers.join('·'),merged=indexes.length>1;
-            // 일정 카드에서 고른 장소(focused)가 든 원은 크게, 진한 테두리·홍색 칠로 강조하고 맨 위로 올린다(aria-current).
+            // 일정 카드에서 고른 장소(focused)가 든 원은 크게, --night 로 칠해 강조하고 맨 위로 올린다(aria-current).
             const lit=focused!==null&&indexes.includes(focused);
             const at=[indexes.reduce((s,i)=>s+plan.places[i].lat,0)/indexes.length,indexes.reduce((s,i)=>s+plan.places[i].lon,0)/indexes.length];
             if(touch)goToStop(L.circleMarker(at,{pane:'routeHits',radius:22,stroke:false,fillColor:'#fff',fillOpacity:0,className:'route-hit-area'}).addTo(stopLayer),indexes[0],false);
-            const circle=L.circleMarker(at,{radius:lit?12:9,color:lit?'#111827':'#b5245e',fillColor:lit?'#E0004D':'#fff',fillOpacity:1,weight:lit?4:3,className:'route-stop-circle'+(merged?' route-stop-merged-circle':'')+(lit?' is-focused':'')}).addTo(stopLayer);
+            const circle=L.circleMarker(at,{radius:lit?12:9,color:lit?mapColor('--night','#2B2E65'):mapColor('--brand-ink','#C61B49'),fillColor:lit?mapColor('--night','#2B2E65'):'#fff',fillOpacity:1,weight:lit?4:3,className:'route-stop-circle'+(merged?' route-stop-merged-circle':'')+(lit?' is-focused':'')}).addTo(stopLayer);
             // 툴팁은 글자 노드로만(장소 이름은 외부 검색 결과). 합친 원은 '2·3 · 이름A / 이름B'.
             circle.bindTooltip(node('span',label+' · '+indexes.map(i=>plan.places[i].name).join(' / ')),{permanent:true,direction:'top',className:lit?'route-stop-tooltip-focused':''});
             goToStop(circle,indexes[0],true);
@@ -556,13 +559,13 @@ function drawPlanMap(plan,afterCanvas=null){
         // 이동선은 장소 원 뒤에 그려져 원 가운데를 지나므로, 누름을 받지 않게 해(interactive:false) 원 가운데를 눌러도 장소로 가게 한다.
         // 구간은 planSegments(저녁 축제면 행사장을 거침). 좌표 없는 점(보관 기간이 지난 장소)에 닿는 구간은 그리지 않는다.
         const hasPoint=point=>Number.isFinite(point?.lat)&&Number.isFinite(point?.lon);
-        for(const {from,to,leg} of planSegments(plan)){if(!hasPoint(from)||!hasPoint(to))continue;const style=legLineStyle(plan,leg);L.polyline([[from.lat,from.lon],[to.lat,to.lon]],{color:'#55606b',weight:3,dashArray:LINE_DASH.leaflet[style==='short'?'short':'long'],className:'route-leg route-leg-'+style,interactive:false}).addTo(map);}
+        for(const {from,to,leg} of planSegments(plan)){if(!hasPoint(from)||!hasPoint(to))continue;const style=legLineStyle(plan,leg);L.polyline([[from.lat,from.lon],[to.lat,to.lon]],{color:mapColor('--ink-secondary','#515465'),weight:3,dashArray:LINE_DASH.leaflet[style==='short'?'short':'long'],className:'route-leg route-leg-'+style,interactive:false}).addTo(map);}
         wrap.updateFestivals=()=>{
           if(disposed||!mapCanvas.isConnected)return;
           clearFestivals();const items=festivalMapItems(plan);
           for(const festival of items){
             const chosen=festivalMarkedChosen(plan,festival);
-            const marker=L.circleMarker([festival.lat,festival.lon],{radius:chosen?11:8,color:'#8a5a00',weight:chosen?4:2,dashArray:chosen?null:'3 3',fillColor:'#f2b632',fillOpacity:chosen?1:.85,className:'festival-circle'+(chosen?' festival-circle-chosen':'')}).addTo(map);
+            const marker=L.circleMarker([festival.lat,festival.lon],{radius:chosen?11:8,color:mapColor('--cat-festival','#6D3562'),weight:chosen?4:2,dashArray:chosen?null:'3 3',fillColor:chosen?mapColor('--cat-festival','#6D3562'):mapColor('--cat-festival-bg','#FEE9F8'),fillOpacity:chosen?1:.85,className:'festival-circle'+(chosen?' festival-circle-chosen':'')}).addTo(map);
             marker.bindTooltip(node('span','축제 · '+festival.title),{permanent:chosen,direction:'bottom'});
             marker.bindPopup(festivalMapInfo(festival,plan));
             festivalMarkers.push(marker);

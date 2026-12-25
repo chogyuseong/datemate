@@ -9,9 +9,10 @@ async function makeShareCanvas(plan){
   await document.fonts.ready;
   const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;
   const c=canvas.getContext('2d');if(!c)throw Error('이 브라우저에서는 이미지 저장을 지원하지 않아요. 인쇄/PDF를 이용해 주세요.');
-  // 화면과 같은 노선 디자인: 승강장색 테두리, 홍색 노선 띠와 흰 역 원, 먹색 글.
-  const INK='#1f2328',MUTED='#55606b',HONG='#b5245e',BODY='"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif',HEAD='"DateMate Line Heading",'+BODY;
-  c.fillStyle='#f1f3f2';c.fillRect(0,0,1080,1350);c.fillStyle='#fff';c.fillRect(48,48,984,1254);
+  // 화면과 같은 노선 디자인: 옅은 바탕 테두리, 강조색 노선 띠와 흰 역 원, 먹색 글. 색은 tokens.css 값을 그릴 때 읽는다(--ink-primary·--ink-secondary·--brand-ink·--bg-subtle).
+  const root=getComputedStyle(document.documentElement),token=(name,fallback)=>root.getPropertyValue(name).trim()||fallback;
+  const INK=token('--ink-primary','#171928'),MUTED=token('--ink-secondary','#515465'),HONG=token('--brand-ink','#C61B49'),BODY='"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif',HEAD='"DateMate Line Heading",'+BODY;
+  c.fillStyle=token('--bg-subtle','#F5F2EF');c.fillRect(0,0,1080,1350);c.fillStyle='#fff';c.fillRect(48,48,984,1254);
   c.fillStyle=HONG;c.font='800 28px '+HEAD;c.fillText('데이트메이트',96,112);
   c.fillStyle=INK;c.font='800 46px '+HEAD;wrapCanvasText(c,plan.decision_summary?.title||'함께 보내는 하루',96,184,880,58,2);
   c.font='26px '+BODY;c.fillStyle=MUTED;c.fillText(`${plan.conditions.visit_date} · ${plan.conditions.people}명 · ${plan.places.length}곳`,96,310);

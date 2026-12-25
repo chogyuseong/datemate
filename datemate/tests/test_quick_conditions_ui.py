@@ -313,6 +313,8 @@ def test_last_conditions_repeat_and_privacy_delete(server):
         assert body['request'] == '' and body['festival'] is None
         Conditions.model_validate(body)
         # 브라우저 데이터 삭제는 이 저장값도 지운다.
+        # 2026-12-25: '내 데이터 관리'는 바닥글 단추로 여는 대화상자 안에 있다(privacy-controls.js).
+        page.locator('footer .footer-privacy').click()
         page.once('dialog', lambda dialog: dialog.accept())
         page.get_by_role('button', name='이 브라우저의 저장 데이터 삭제', exact=True).click()
         page.wait_for_url(server + '/')

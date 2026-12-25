@@ -65,10 +65,11 @@ def test_mode_switch_changes_color_copy_chips_and_tab_and_is_remembered(audit_pa
     assert date.get_attribute('aria-pressed') == 'true' and travel.get_attribute('aria-pressed') == 'false'
     assert all(b.bounding_box()['height'] >= 44 for b in (date, travel))
     accent = "getComputedStyle(document.body).getPropertyValue('--hong').trim()"
-    assert page.evaluate(accent).upper() == '#E0004D'
+    # 2026-12-25 색: --hong 은 강조 글자 토큰(--brand-ink)의 별칭. 데이트 #C61B49, 여행 #016F82(tokens.css).
+    assert page.evaluate(accent).upper() == '#C61B49'
     travel.click()
     assert travel.get_attribute('aria-pressed') == 'true' and page.evaluate("document.body.classList.contains('mode-travel')")
-    assert page.evaluate(accent).upper() == '#1D4ED8'
+    assert page.evaluate(accent).upper() == '#016F82'
     assert page.locator('.hero-copy h1').inner_text().replace('\n', ' ') == '어디로 떠날까요?'
     chips = page.locator('#hero-quick button')
     assert chips.all_inner_texts() == ['강릉 커피거리 드라이브', '부산 광안리 밤바다', '경주 황리단길 한옥 산책', '제주 애월 오션뷰']
@@ -94,14 +95,14 @@ def test_menu_follows_the_section_on_screen(audit_page):
     page.set_viewport_size({'width': 1440, 'height': 900})
     # 현재 위치는 aria-current(2026-11-25 운영 QA-11). 현재가 아니면 속성이 없다.
     state = "[document.querySelector('#nav-home').classList.contains('active'),document.querySelector('#nav-plan').getAttribute('aria-current')]"
-    assert page.evaluate(state) == [True, None]
-    # 사용자가 조건 화면까지 스크롤하면 '코스 만들기'로, 다시 위로 가면 '홈 · 테마'로.
-    page.evaluate("document.getElementById('planner-section').scrollIntoView()")
+    # 2026-12-25 화면 개편: 첫 화면이 곧 코스 만들기 폼이라 처음은 '코스 만들기'. 테마 구역까지 스크롤하면 '테마 추천'으로, 다시 위로 가면 '코스 만들기'로.
+    assert page.evaluate(state) == [False, 'true']
+    page.evaluate("document.getElementById('curation').scrollIntoView()")
     page.mouse.wheel(0, 10)
-    page.wait_for_function(f"{state}[1]==='true'")
+    page.wait_for_function(f"{state}[0]===true&&{state}[1]===null")
     page.evaluate("scrollTo(0,0)")
     page.mouse.wheel(0, -10)
-    page.wait_for_function(f"{state}[0]===true")
+    page.wait_for_function(f"{state}[1]==='true'&&{state}[0]===false")
     # 장소 둘러보기는 그 화면에 있는 동안.
     page.click('#nav-explore')
     assert page.evaluate("[document.querySelector('#nav-explore').getAttribute('aria-current'),document.querySelector('#nav-home').classList.contains('active')]") == ['true', False]

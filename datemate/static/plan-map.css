@@ -27,7 +27,7 @@
 .map-option-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
 .plan-map-card .map-option-tabs button { min-height:44px; padding:8px 4px; font-size:15px; border-radius:999px!important; }
 .plan-map-card .map-option-tabs button[aria-pressed=true] { box-shadow:none; text-decoration:underline; text-underline-offset:4px;
-  background:var(--hong)!important; border-color:var(--hong)!important; color:#fff!important; }
+  background:var(--night)!important; border-color:var(--night)!important; color:#fff!important; }
 .map-travel-mode { margin:4px 0 8px; font-size:14px; }
 
 /* 지도 칸. 네이버 지도 높이: 기본 360px(720px 이하 290px), 지도 카드 안에서는 화면 높이의 40%(240~440px), 800px 이하 300px. */
@@ -77,23 +77,23 @@
   .route-marker::after { content:''; position:absolute; left:50%; top:50%; width:max(100%,44px); height:max(100%,44px); transform:translate(-50%,-50%); }
 }
 /* 지도 안내 문구가 "주황색 번호"라고 부르는 주변 식당 표시. */
-.route-marker.restaurant-marker { font-size:11px; background:#a3480f; }
+.route-marker.restaurant-marker { font-size:11px; background:var(--status-warn); }
 .restaurant-map-info { padding:14px; max-width:260px; font-size:14px; color:var(--ink); }
 .restaurant-map-info p { margin:6px 0; }
 /* 축제: 노란 점선 알약, 고른 축제는 진하게(같은 명시도라 .festival-marker-chosen 이 뒤에 있어야 한다).
    폭은 48px 로 고정한다. 글꼴(system-ui)이 기기마다 달라 폭이 41~48px 로 바뀌면 maps.js 의 anchor(24,13 = 48×26 의 가운데)가 좌표 점에서 어긋났다. */
-.route-marker.festival-marker { width:48px; min-width:0; height:26px; padding:0; line-height:24px; border-radius:999px; border:2px dashed #8a5a00;
-  background:#f2b632; color:#3d2800; font-size:12px; font-weight:800; white-space:nowrap; }
-.route-marker.festival-marker-chosen { border:3px solid #5c3d00; background:#c58a00; color:#fff; font-size:13px; }
+.route-marker.festival-marker { width:48px; min-width:0; height:26px; padding:0; line-height:24px; border-radius:999px; border:2px dashed var(--cat-festival);
+  background:var(--cat-festival-bg); color:var(--cat-festival-ink); font-size:12px; font-weight:800; white-space:nowrap; }
+.route-marker.festival-marker-chosen { border:3px solid var(--cat-festival-ink); background:var(--cat-festival); color:#fff; font-size:13px; }
 .festival-map-info { max-width:240px; padding:10px 12px; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
 .festival-map-info p { margin:4px 0; }
 /* 근처 주차장 P: 청색 바탕 흰 글자 네모(코스 번호 원과 모양으로도 구분). */
-.route-marker.parking-marker { width:32px; height:32px; border-radius:4px; background:var(--cheong); color:var(--white); font-size:15px; font-weight:800; }
+.route-marker.parking-marker { width:32px; height:32px; border-radius:4px; background:var(--status-info); color:var(--white); font-size:15px; font-weight:800; }
 .leaflet-marker-icon.parking-divicon { width:0; height:0; background:none; border:0; }
 .parking-divicon .parking-marker { position:absolute; left:0; top:0; transform:translate(-50%,-50%); }
-.parking-divicon:focus-visible .parking-marker { outline:3px solid var(--ink); outline-offset:2px; }
+.parking-divicon:focus-visible .parking-marker { outline:3px solid var(--night); outline-offset:2px; }
 /* 지도에서 옮겨 온 장소 제목의 포커스 표시. 마우스로 누른 뒤의 스크립트 포커스는 :focus-visible 이 아니라 :focus 로 보인다(포커스가 떠나면 class 를 뗀다). */
-#plan-detail .timeline-card>h4.map-stop-target:focus { outline:3px solid var(--cheong); outline-offset:4px; border-radius:4px; }
+#plan-detail .timeline-card>h4.map-stop-target:focus { outline:3px solid var(--night); outline-offset:4px; border-radius:4px; }
 
 /* ---------------------------------------------------------------- 일정 안의 지도 링크 줄(네이버 지도에서 보기 등)
    단추가 아니라 밑줄 링크로 보이게 한다. display·width 의 !important 는 결과 화면 공통 단추 줄 규칙을 이기던 값(5-5 에서 정리). */
