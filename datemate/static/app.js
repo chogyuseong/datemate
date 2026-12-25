@@ -13,6 +13,7 @@ function showPlannerPage(results, navigate = true) {
   if (navigate) {
     location.hash = results ? 'date-plan' : 'planner-section';
   }
+  PlanRestore.sync();
   // 다음 그리기에서 새 화면 제목으로 포커스를 옮긴다. 그사이 다른 동작이 포커스를 옮겼으면(예: 현재 위치 실패 안내가 지역 칸으로 옮김) 빼앗지 않는다
   // — 2026-11-26 tests/test_quick_conditions_ui.py test_current_location_allowed 가 가끔 제목에 포커스가 남아 실패한 경쟁을 막는다.
   const focusBefore = document.activeElement;
@@ -465,8 +466,10 @@ async function init() {
       await search();
     } else if (location.hash === '#curation') {
       navigateHomeSection(location.hash, false);
-    } else await resumePlanSearch();
+    } else if (PlanSearch.pending()) await resumePlanSearch();
+    else await PlanRestore.restore();
   } catch (e) {
+    PlanRestore.release();
     // 장애일 때만 보이는 배너. 서버가 준 사용자용 문장(예: '요청이 많아요…')을 그대로 쓴다.
     showServiceNotice(e.message || '지금 서비스에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', false);
   }
@@ -520,10 +523,26 @@ function requestEdited(key) {
   return FormState.edited.has(key);
 }
 
+// 글이 말한 시·도(patch.region). 2026-12-25 4차 QA-26: 출발지를 고른 뒤 글의 시·도가 다르면 region 만 바뀌어 서버가 422 로 막았다
+// (app/models.py Conditions.valid). 이제 출발지를 골랐으면 시·도는 출발지를 따르고(서버의 다시 해석 request_intent.normalize 도 같다),
+// 안내는 simple-form.js syncRegionNote 가 보인다. other = 고른 출발지와 다름, pick = 출발지 없이 글의 시·도를 넣음.
+let requestRegion = '';
+
+function requestRegionNote() {
+  const region = form.elements.region.value;
+  if (!requestRegion || (requestRegion === region) === Boolean(locationState.origin)) return null;
+  return {
+    kind: locationState.origin ? 'other' : 'pick',
+    region: requestRegion
+  };
+}
+
 function applyRequestPatch(patch) {
   const wanted = new Map();
+  requestRegion = typeof patch.region === 'string' ? patch.region : '';
   for (const [key, value] of Object.entries(patch)) {
     if (key === 'avoid' || key === 'date_category') continue;
+    if (key === 'region' && locationState.origin && String(value) !== form.elements.region.value) continue;
     if (key === 'date_subcategory') {
       if (!requestEdited('date')) wanted.set('date', patch.date_category + '|' + value);
       continue;
@@ -536,7 +555,9 @@ function applyRequestPatch(patch) {
   }
   for (const [key, record] of [...requestApplied]) {
     if (wanted.has(key)) continue;
-    if (!requestEdited(key) && requestFieldValue(key) === record.after) setRequestField(key, record.before);
+    // 출발지를 고른 뒤 시·도를 되돌리면 출발지와 어긋난다(QA-26).
+    const keep = key === 'region' && locationState.origin;
+    if (!keep && !requestEdited(key) && requestFieldValue(key) === record.after) setRequestField(key, record.before);
     requestApplied.delete(key);
   }
   for (const [key, value] of wanted) {
@@ -559,6 +580,8 @@ function applyRequestPatch(patch) {
       requestAvoid.add(word);
     }
   if (current.length !== typed.length || current.some((word, i) => word !== typed[i])) form.elements.avoid.value = current.slice(0, 30).join(', ');
+  // 이벤트 없이 값만 넣었으니 단계 요약·칩·예산 안내를 맞춘다(QA-27: 전에는 한 번 더 눌러야 바뀌었다).
+  window.PlanSteps?.refresh();
 }
 async function applyRequest() {
   const text = form.elements.request.value.trim();
@@ -611,6 +634,7 @@ form.elements.request.addEventListener('change', () => applyRequest().catch(e =>
 // 결과 화면 코드(나중 묶음)가 실행된 뒤에만 부른다 — 부르는 곳(제출, plan-progress.js resumeOnce)이 DatemateLater.need() 를 먼저 기다린다.
 function beginPlanSearch() {
   plans = [];
+  PlanRestore.forget();
   window.syncResultsTab?.();
   selected = null;
   locks.clear();
@@ -796,6 +820,7 @@ function setTab(explore) {
   $('#explore-section').hidden = !explore;
   $('#nav-plan').classList.toggle('active', !explore);
   $('#nav-explore').classList.toggle('active', explore);
+  PlanRestore.sync();
   // 머리글 메뉴의 최종 표시(색과 화면 읽기용 aria-current)는 header-mode.js 가 정한다(홈 · 테마 / 코스 만들기 / 장소 둘러보기 셋 중 하나 — 스크롤 위치까지 본다).
   if (typeof window.syncHeaderNav === 'function') window.syncHeaderNav();
   if (explore) {

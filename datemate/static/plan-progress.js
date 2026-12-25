@@ -133,6 +133,29 @@ const PlanSearch={
     this.forget();
   }
 };
+// 같은 탭 새로고침 뒤 방금 본 결과를 다시 보이기(2026-12-25 4차 QA-29). 결과 화면의 코스 id·고른 id 만 sessionStorage 에 두고,
+// 다시 열 때 저장된 코스 조회(GET /api/plans/{id}, 만든 브라우저만)로 최신 내용을 받는다(plan-results.js restoreShownPlans). 추천은 다시 만들지 않는다.
+// 결과 화면을 떠나면(showPlannerPage·setTab)·새 검색·내 데이터 삭제 때 지운다. 링크로 연 코스(?plan=)는 남기지 않는다.
+// 다시 보일 것이 있으면 그릴 때까지 본문을 숨긴다(html.plan-restoring) — 첫 화면이 보였다 바뀌는 화면 밀림 방지, 늦으면 2.5초 뒤 드러낸다.
+const PlanRestore={
+  key:'datemate-shown-plans',timer:0,
+  saved(){try{const value=JSON.parse(sessionStorage.getItem(this.key));return value&&Array.isArray(value.ids)&&value.ids.length?value:null;}catch{return null;}},
+  forget(){try{sessionStorage.removeItem(this.key);}catch{}},
+  wanted(){return Boolean(this.saved())&&location.hash==='#date-plan'&&!new URLSearchParams(location.search).has('plan')&&!PlanSearch.pending();},
+  hold(){if(!this.wanted())return;document.documentElement.classList.add('plan-restoring');this.timer=setTimeout(()=>this.release(),2500);},
+  release(){clearTimeout(this.timer);document.documentElement.classList.remove('plan-restoring');},
+  sync(){
+    const shown=document.body.classList.contains('show-date-plan')&&!document.querySelector('.results-area')?.hidden;
+    if(!shown||!plans.length||new URLSearchParams(location.search).has('plan'))return this.forget();
+    try{sessionStorage.setItem(this.key,JSON.stringify({ids:plans.map(plan=>plan.id),selected:selected?.id||null}));}catch{}
+  },
+  // 나중 묶음을 받지 못하면 남긴 것을 둔다(다음 새로고침에 다시). 서버에 없으면(404 등) restoreShownPlans 가 지운다.
+  async restore(){
+    try{if(!this.wanted())return false;await DatemateLater.need();return await restoreShownPlans(this.saved());}
+    catch{return false;}finally{this.release();}
+  }
+};
+PlanRestore.hold();
 async function createPlanWithProgress(data,festival){
   const generation=PlanSearch.generation;
   let job;

@@ -141,6 +141,25 @@ body:not(.show-date-plan) .home-stage .planner-heading { margin-bottom:14px; }
   #conditions .plan-submit-summary { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:14px; }
   #conditions .plan-submit-bar #submit-plan { min-width:0; min-height:48px; padding-block:8px; padding-inline:14px; font-size:16px; }
 }
+/* 고정 줄이 가리는 것(2026-12-25 4차 QA-28·31). simple-form.js syncPlanBar 가 줄이 보이는 동안만 html 에 --plan-bar(줄 높이 + 아래 띄움 10px)를 둔다.
+   --plan-clear = 화면 아래에서 줄 윗변까지 + 틈 16px. --plan-bar 가 없으면(결과·둘러보기 화면, 줄 숨김) --plan-clear 도 무효라 var() 의 대체값을 쓴다
+   — 그때는 예전 값 그대로다(넓은 화면 scroll-padding-bottom 0, 알림 25px. 휴대폰은 redesign.css 3)의 --bottom-clear·알림 위치).
+   · scroll-padding-bottom: Tab·포커스로 옮긴 칸이 줄(휴대폰은 아래 메뉴까지) 뒤에 숨지 않게 그만큼 위에 멈춘다. 예전에는 넓은 화면에 이 여백이 없었고,
+     휴대폰 여백(--bottom-clear)에는 줄 높이가 빠져 있어 '3 어떻게'·'모두 펼치기'·시·도 선택이 줄 뒤에 완전히 가려졌다.
+   · 알림(body 의 #toast): 줄 위로 올린다. 예전에는 단추 넓이의 69~84%를 6.5초 넘게 덮어 단추 가운데를 누르면 알림이 눌렸다.
+     대화상자 안으로 옮긴 알림(app.js toast)은 body 의 자식이 아니라 이 규칙을 받지 않는다(대화상자가 줄을 덮는다). */
+:root { --plan-clear:calc(var(--bottom-stack,0px) + var(--plan-bar) + 16px); scroll-padding-bottom:var(--plan-clear,0px); }
+body > #toast { bottom:max(25px,var(--plan-clear,0px)); }
+@media(max-width:720px) {
+  :root { --plan-clear:calc(var(--bottom-clear) + var(--plan-bar)); scroll-padding-bottom:var(--plan-clear,var(--bottom-clear)); }
+  body > #toast { bottom:max(calc(var(--bottom-bar) + 16px + env(safe-area-inset-bottom)),var(--plan-clear,0px)); }
+}
+/* 새로고침 뒤 결과를 다시 보이는 동안(QA-29, plan-progress.js PlanRestore.hold): 첫 화면을 그리지 않는다 — 첫 화면이 보였다가 결과로 바뀌는 밀림을 막는다. */
+html.plan-restoring main { visibility:hidden; }
+/* 글에 쓴 시·도 안내(QA-26, simple-form.js syncRegionNote): 해석 안내(#parse-notice)와 같은 띠. 단추는 글자 단추(누르는 높이 44px). */
+#conditions .request-region-note { margin:0; padding:8px 16px; border-left:4px solid var(--brand-ink); background:var(--bg-subtle); color:var(--ink-primary); font-size:15px; line-height:1.6; }
+#conditions .request-region-note .request-region-change { min-height:44px; padding:8px 4px; border:0; background:none; color:var(--brand-ink); font:inherit; font-weight:700; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+#conditions .request-region-note .request-region-change:focus-visible { outline:2px solid var(--brand-ink); outline-offset:2px; }
 /* 요약 글: 넓은 화면은 긴 글, 600px 이하는 짧은 글('지역을 골라 주세요' · '부산 해운대 · 12/25')만 보여 두 줄 안에서 잘리지 않는다(simple-form.js). */
 #conditions .plan-submit-short { display:none; }
 @media(max-width:600px) {

@@ -23,6 +23,7 @@
     try {
       await api('/me/data', null, 'DELETE');
       PlanSearch.forget();
+      PlanRestore.forget();
       location.replace('/');
     } catch (error) {
       result.textContent = error.message;
