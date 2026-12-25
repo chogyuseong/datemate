@@ -9,7 +9,10 @@ const ServerWake = (() => {
   const NOTICE_AFTER_MS = 1500;
   const ATTEMPT_TIMEOUT_MS = 20000;
   const GIVE_UP_MS = 5 * 60 * 1000;
+  // 시작 뒤 이만큼 지나도 답이 없으면 '30초~1분' 안내를 바꾼다(2026-12-22 3차 QA-23). 요청 한 번이 20초까지 걸리므로 다시 묻기와 따로 타이머로 맞춘다.
+  const SLOW_AFTER_MS = 90 * 1000;
   const WAITING_TEXT = '서버를 준비하고 있어요. 한동안 접속이 없으면 첫 화면 뒤 30초~1분쯤 걸릴 수 있어요. 준비되면 저절로 이어져요.';
+  const SLOW_TEXT = '평소보다 오래 걸리고 있어요. 계속 연결해 볼게요. 급하면 잠시 후 다시 와 주세요.';
   const FAILED_TEXT = '서버 준비가 늦어지고 있어요. 잠시 후 새로고침해 주세요.';
   let waiting = false, banner = null, resolveReady;
   const readyPromise = new Promise(resolve => { resolveReady = resolve; });
@@ -43,7 +46,13 @@ const ServerWake = (() => {
   async function load(request) {
     waiting = true;
     const started = Date.now();
-    const notice = setTimeout(() => show(WAITING_TEXT), NOTICE_AFTER_MS);
+    // 안내 문구는 부를 때마다 처음 안내부터 시작한다(load 를 다시 불러도 앞 호출의 상태를 물려받지 않는다).
+    let text = WAITING_TEXT;
+    const notice = setTimeout(() => show(text), NOTICE_AFTER_MS);
+    const slow = setTimeout(() => {
+      text = SLOW_TEXT;
+      show(text);
+    }, SLOW_AFTER_MS);
     let ok = false;
     try {
       for (let attempt = 0; ; attempt++) {
@@ -53,12 +62,13 @@ const ServerWake = (() => {
           return value;
         } catch (error) {
           if (!preparing(error) || Date.now() - started > GIVE_UP_MS) throw error;
-          show(WAITING_TEXT);
+          show(text);
           await sleep(Math.min(1000 * 2 ** attempt, 5000));
         }
       }
     } finally {
       clearTimeout(notice);
+      clearTimeout(slow);
       if (ok) hide();
       else if (banner && !banner.hidden) show(FAILED_TEXT);
       waiting = false;

@@ -74,7 +74,7 @@ const Basket={
   }
 };
 const ExploreView={
-  sequence:0,offset:0,regionTouched:false,
+  sequence:0,offset:0,regionTouched:false,slowTimer:0,
   card(place,mode){
     const card=node('article',undefined,'place-card');
     // 실제 장소에만 「+ 코스에 담기」(좌표가 있어야 출발 기준이 된다). 담기·빼기 토글, 바구니 도크에서 코스를 짠다(Basket).
@@ -89,9 +89,14 @@ const ExploreView={
   syncRegion(){if(this.regionTouched)return;const select=document.getElementById('explore-region'),value=document.getElementById('conditions')?.elements.region?.value;select.value=[...select.options].some(o=>o.value===value)?value:'서울';},
   conditions(){this.syncRegion();return {region:document.getElementById('explore-region').value,activity:document.getElementById('explore-activity').value,q:document.getElementById('search').value.trim()};},
   async search(){
-    const seq=++this.sequence;this.offset=0;
-    const root=document.getElementById('catalog');root.replaceChildren(node('p','장소를 찾고 있어요.'));this.controls().replaceChildren();this.naverBox().replaceChildren();document.getElementById('search-info').textContent='';
-    await this.page(this.conditions(),seq,false);
+    const seq=++this.sequence;this.offset=0;clearTimeout(this.slowTimer);
+    // 처음 찾는 동네는 서버가 공공 자료를 새로 받아 5초를 넘기기도 한다(2026-12-22 3차 QA-21). 5초가 지나면 안내를 바꾼다.
+    // 안내 칸은 role=status 라 바뀐 문구를 화면 읽기 프로그램도 읽는다. 응답·오류가 오면 타이머를 정리하고, 새 검색이 시작되면 앞 검색의 타이머는 지운다(seq 로도 한 번 더 막는다). 더 보기에는 쓰지 않는다.
+    const root=document.getElementById('catalog'),loading=node('p','장소를 찾고 있어요.');loading.setAttribute('role','status');
+    root.replaceChildren(loading);this.controls().replaceChildren();this.naverBox().replaceChildren();document.getElementById('search-info').textContent='';
+    this.slowTimer=setTimeout(()=>{if(seq===this.sequence&&loading.isConnected)loading.textContent='처음 찾는 동네는 조금 더 걸려요. 계속 찾고 있어요.';},5000);
+    try{await this.page(this.conditions(),seq,false);}
+    finally{if(seq===this.sequence)clearTimeout(this.slowTimer);}
   },
   error(error,seq){if(seq!==this.sequence)return;document.getElementById('catalog').replaceChildren(node('p',error.message,'hint'),button('다시 불러오기',()=>this.search()));},
   async page(c,seq,more){

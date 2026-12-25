@@ -24,6 +24,10 @@
 .feedback-error { color:var(--ink); background:var(--warn-bg); padding:8px 12px; }
 .feedback-back { margin-top:32px; font-size:16px; }
 .feedback-back a { color:var(--cheong); }
+/* 휴대폰·터치 화면: '홈으로 돌아가기'(101×19px)의 누르는 높이를 44px 로(2026-12-22 3차 QA-24, redesign.css 2-0) QA-17 과 같은 기준). 글자 크기는 그대로. */
+@media(max-width:720px), (pointer:coarse) {
+  .feedback-back a { display:inline-flex; align-items:center; min-height:44px; }
+}
 
 /* 관리 화면 */
 .admin-login { max-width:420px; }
