@@ -55,6 +55,14 @@ const PlanPreview={
   // 실패·취소 때: 확정 전 후보를 지우고, 확정되지 않았다는 것을 실패 안내에 함께 적는다.
   abandon(){const shown=!!document.querySelector('#results .plan-preview');this.reset();return shown;}
 };
+// 서버 단계(app/plan_jobs.py '접수 완료', app/recommendation_service.py '장소 검색' → '코스 구성' → '가격 확인')를 장면의 1·2·3 으로.
+// 모르는 단계 이름이면 지금 칸을 그대로 둔다. 뒤로 가지 않는다(같은 검색에서 단계는 앞으로만 간다).
+const SEARCH_ROUTE_STEPS={'접수 완료':1,'장소 검색':1,'코스 구성':2,'가격 확인':3};
+function searchRouteStep(stage){
+  const scene=document.querySelector('#progress .search-route'),step=SEARCH_ROUTE_STEPS[stage];
+  if(!scene||!step||Number(scene.dataset.step)>=step)return;
+  scene.dataset.step=String(step);
+}
 // 검색이 끝나지 못한 이유. 실패 화면(showSearchFailure)이 이 값으로 '실제로 할 수 있는 다음 행동'만 보여 준다.
 //   resumable  작업 ID 가 남아 있고 상태 조회만 일시적으로 실패했다(또는 기다림이 길어졌다) → 같은 ID 로 이어보기
 //   expired    서버가 작업을 찾지 못한다(404·410, 보관 시간 지남) → 같은 조건으로 새로 검색
@@ -107,6 +115,8 @@ const PlanSearch={
         if(options)copy.append(node('p',`찾은 후보 ${options.length}개를 아래에 먼저 보여 드려요. 가격 확인이 끝나면 확정돼요.`,'candidate-preview'));
         else if(state.preview?.length){const preview=node('div',undefined,'candidate-preview');preview.append(node('strong','찾은 후보 · 최종 확인 후 달라질 수 있어요'));state.preview.forEach((names,i)=>preview.append(node('p',`${i+1}. ${names.join(' → ')}`)));copy.append(preview);}
       }
+      // 기다리는 장면(app.js searchRouteScene)을 서버 단계에 맞춘다. 단계가 같으면 건드리지 않는다(진행 안내 아래 그림, aria-hidden).
+      searchRouteStep(state.stage);
       // 단계가 바뀌었으면 바로 다음 대기를 건다. 같은 단계로 1초 안에 돌아왔으면(기다려 주지 않는 서버) 전처럼 1초 쉰다.
       const changed=state.stage!==seen;seen=state.stage;
       if(!changed&&Date.now()-asked<1000)await new Promise(resolve=>setTimeout(resolve,1000));
@@ -147,11 +157,11 @@ async function resumeOnce(id){
   const festival=PlanSearch.festival();
   try{if(festival)FestivalPanel.restore(festival);}catch{}
   try{
-    const result=await PlanSearch.wait(id);plans=result.plans;selected=plans[0]||null;
+    const result=await PlanSearch.wait(id);plans=result.plans;selected=plans[0]||null;markStopEntrance();
     try{if(!festival&&selected)FestivalPanel.restore(selected.conditions);}catch{}
     renderResults(result);renderDetail();document.querySelector('#progress').textContent=`검색 복원 완료 · ${plans.length}개 일정`+PlanPreview.summary();
   }catch(error){if(error.searchKind!=='superseded')showSearchFailure(error);}
-  finally{submit.disabled=false;document.querySelector('#progress').classList.remove('is-searching');document.querySelector('#results').setAttribute('aria-busy','false');}
+  finally{submit.disabled=false;document.querySelector('#progress .search-route')?.remove();document.querySelector('#progress').classList.remove('is-searching');document.querySelector('#results').setAttribute('aria-busy','false');}
 }
 function showSearchFailure(error){
   if(error.searchKind==='superseded')return;

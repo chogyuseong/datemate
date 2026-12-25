@@ -105,16 +105,17 @@ ENTRY = {
     # G1 둘러보기: 메뉴·검색 단추·Enter·주소 # 이동·처음 주소(#explore-section)·빠른 검색(#nav-explore 클릭)
     ("app.js", "search"): ("gate", {"ExploreView"}),
     # G2 코스 추천 제출(테마 카드 '이 조건으로 바로 추천받기'·바구니도 form.requestSubmit 으로 여기를 거친다)
+    # markStopEntrance(plan-detail.js): 새 코스를 처음 보일 때 장소 카드 등장 효과를 켠다(2026-12-25 화면 개편). G2·G6 둘 다 기다린 뒤 부른다.
     ("app.js", "form.addEventListener('submit', async e => {"): (
         "gate",
-        RESULTS | {"FestivalPanel"},
+        RESULTS | {"FestivalPanel", "markStopEntrance"},
     ),
     # G3 ?plan= 직접 열기
     ("app.js", "init"): ("gate", RESULTS | {"FestivalPanel"}),
     # G5 코스 종류(실제 장소·체험 코스) 전환 뒤 빈 결과 다시 그리기(whenReady)
     ("app.js", "form.elements.mode.addEventListener('change', ()"): ("gate", RESULTS),
     # G6 남은 검색 이어보기
-    ("plan-progress.js", "resumeOnce"): ("gate", RESULTS | {"FestivalPanel"}),
+    ("plan-progress.js", "resumeOnce"): ("gate", RESULTS | {"FestivalPanel", "markStopEntrance"}),
     # G7 지도에서 고르기
     ("location-picker.js", "openLocationPicker"): (
         "gate",

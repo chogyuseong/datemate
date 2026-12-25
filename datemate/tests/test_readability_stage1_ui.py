@@ -70,9 +70,16 @@ def test_phone_reads_timeline_before_the_map_and_compact_numbers(audit_page):
       return {afterStops:!!(last.compareDocumentPosition(slot)&Node.DOCUMENT_POSITION_FOLLOWING),
         beforeChecks:!!(slot.compareDocumentPosition(check)&Node.DOCUMENT_POSITION_FOLLOWING),inDetail:!!slot.closest('#plan-detail')};}""")
     assert order == {'afterStops': True, 'beforeChecks': True, 'inDetail': True}, order
-    stats = page.evaluate("""()=>{const boxes=[...document.querySelectorAll('#results .plan-card .stats > div')];
-      return {cols:new Set(boxes.map(b=>Math.round(b.getBoundingClientRect().left))).size,rows:new Set(boxes.map(b=>Math.round(b.getBoundingClientRect().top))).size};}""")
-    assert stats == {'cols': 2, 'rows': 2}, stats
+    # 2026-12-25 화면 개편: 짧은 코스 카드 — 수치 칸(.stats)은 데스크톱처럼 휴대폰 화면에서도 숨긴다(같은 값이 핵심 수치 줄·코스 탭에 있음).
+    # 인쇄에는 예전처럼 2×2 칸으로 나온다.
+    stats_box = """()=>{const boxes=[...document.querySelectorAll('#results .plan-card .stats > div')].filter(b=>b.getClientRects().length);
+      return {cols:new Set(boxes.map(b=>Math.round(b.getBoundingClientRect().left))).size,rows:new Set(boxes.map(b=>Math.round(b.getBoundingClientRect().top))).size};}"""
+    assert page.evaluate(stats_box) == {'cols': 0, 'rows': 0}
+    assert page.locator('#results .plan-card .stats > div').count() == 3
+    page.emulate_media(media='print')
+    stats = page.evaluate(stats_box)
+    page.emulate_media(media='screen')
+    assert stats['cols'] >= 1 and stats['cols'] * stats['rows'] >= 3, stats
     buttons = page.evaluate("""()=>[...document.querySelectorAll('#plan-detail .stop .actions > button')].filter(b=>b.getClientRects().length)
       .map(b=>({h:b.getBoundingClientRect().height,lines:Math.round(b.getBoundingClientRect().height/parseFloat(getComputedStyle(b).lineHeight||'20'))}))""")
     assert buttons and all(b['h'] >= 43.5 for b in buttons), buttons
@@ -99,7 +106,11 @@ def test_selected_course_card_keeps_only_what_the_tabs_do_not_show(audit_page):
     assert not card['heading'] and card['tags'] == [], card
     assert card['title'] and not any('방문 장소' in s for s in card['stats']) and len(card['stats']) == 3, card
     assert card['last'] == '일정 살펴보기 ↓', card
-    page.get_by_role('button', name='일정 살펴보기 ↓').click()
+    # 2026-12-25 화면 개편: 일정이 카드 바로 아래라 「일정 살펴보기」는 데스크톱처럼 휴대폰 화면에서도 숨긴다. 단추와 동작은 남아 있다.
+    inspect = page.locator('#results .plan-card .inspect-plan')
+    assert inspect.count() == 1 and not inspect.is_visible()
+    page.evaluate("scrollTo(0,0)")
+    inspect.evaluate('b=>b.click()')
     page.wait_for_function("document.querySelector('#plan-detail').getBoundingClientRect().top<innerHeight")
 
 

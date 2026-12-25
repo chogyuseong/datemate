@@ -623,8 +623,9 @@ function beginPlanSearch() {
   $('#result-count').textContent = '새 코스를 찾고 있어요';
   const progress = $('#progress');
   progress.classList.add('is-searching');
-  const icon = node('span', undefined, 'search-spinner');
-  icon.setAttribute('aria-hidden', 'true');
+  // 2026-12-25 화면 개편: 도는 표시 대신 코스가 한 곳씩 이어지는 장면(핀 → 길 → 다음 핀). 서버 단계에 따라 1 → 2 → 3 으로 나아간다
+  // (plan-progress.js PlanSearch.wait 의 searchRouteStep). 그림이라 낭독하지 않는다 — 진행은 아래 안내 글(role=status)이 말한다.
+  const icon = searchRouteScene();
   const copy = node('div', undefined, 'search-progress-copy');
   copy.append(node('strong', '우리에게 맞는 코스를 찾고 있어요'), node('p', '조건 확인 → 코스 탐색 → 비용 계산 중…'), node('small', '검색을 진행 중이에요. 결과가 준비되면 여기에 보여드릴게요.'));
   // 실패 안내의 단추(이어보기·다시 검색)를 연달아 탭하면 두 번째 탭이 같은 자리에 새로 나타난 이 단추를 눌러
@@ -637,6 +638,21 @@ function beginPlanSearch() {
     toast('검색을 취소했어요.');
   }));
 }
+// 기다리는 장면(2026-12-25 화면 개편): 핀 세 개와 그 사이 길 두 개. data-step 1 = 첫 핀에서 길이 그려지는 중, 2 = 둘째 핀에 닿아 다음 길,
+// 3 = 셋째 핀까지 닿음. 움직임은 results-flow.css(transform·opacity·stroke-dashoffset 만, '움직임 줄이기'면 멈춘 완성 그림).
+function searchRouteScene() {
+  const scene = node('span', undefined, 'search-route');
+  scene.dataset.step = '1';
+  scene.setAttribute('aria-hidden', 'true');
+  const pin = (x, n) => `<g class="search-route-pin" data-pin="${n}" transform="translate(${x} 22)"><path d="M0 0c-5.5-6-8-9.6-8-13a8 8 0 0 1 16 0c0 3.4-2.5 7-8 13Z"/><circle cy="-13" r="3"/></g>`;
+  scene.innerHTML = '<svg viewBox="0 0 132 30" width="132" height="30" focusable="false">' +
+    '<path class="search-route-track" d="M18 21C34 9 50 27 66 21S98 9 114 21"/>' +
+    '<path class="search-route-leg" data-leg="1" pathLength="1" d="M18 21C34 9 50 27 66 21"/>' +
+    '<path class="search-route-leg" data-leg="2" pathLength="1" d="M66 21C82 15 98 9 114 21"/>' +
+    pin(18, 1) + pin(66, 2) + pin(114, 3) + '</svg>';
+  return scene;
+}
+
 // 종료 시간이 시작 시간과 같거나 이르면 보내기 전에 막는다. 서버도 같은 규칙으로 거부한다(app/models.py Conditions.valid).
 // 2026-11-25 운영 QA-01: 전에는 그대로 보내 422 를 받았다. 종료 칸 바로 아래에 안내를 두고 aria-invalid 로 표시하며,
 // 시작·종료를 고치면 다시 확인해 안내를 지운다.
@@ -718,6 +734,8 @@ form.addEventListener('submit', async e => {
     const result = await createPlanWithProgress(data, FestivalPanel.contextOf(data));
     plans = result.plans;
     selected = plans[0] || null;
+    // 새 코스를 처음 보일 때: 장소 카드·지도 표시가 차례로 들어온다(plan-detail.js markStopEntrance).
+    markStopEntrance();
     renderResults(result);
     renderDetail();
     $('#progress').textContent = (plans.length ? `추천 완료 · ${plans.length}개의 일정` : (result.reasons?.[0] || '추천 조건을 확인해 주세요.')) + PlanPreview.summary();
@@ -731,6 +749,8 @@ form.addEventListener('submit', async e => {
     }
   } finally {
     submit.disabled = false;
+    // 기다리는 장면은 검색 중에만 둔다(성공·실패·취소 모두). 실패 안내·완료 글은 그 자리를 덮어쓰지만 취소는 #progress 를 그대로 둔다.
+    $('#progress .search-route')?.remove();
     $('#progress').classList.remove('is-searching');
     $('#results').setAttribute('aria-busy', 'false');
   }
