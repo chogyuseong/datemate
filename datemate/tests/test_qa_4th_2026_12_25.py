@@ -154,6 +154,8 @@ def test_request_region_does_not_override_a_chosen_origin(server):
         assert searched and searched[0]["query"].startswith("부산"), searched
         assert page.locator(head("where")).get_attribute("aria-expanded") == "true"
         assert page.evaluate("document.activeElement?.name") == "origin_name"
+        # 무엇으로 찾았는지 칸에 남는다(시·도 직접 선택과 같다). 검색 뒤 화면을 갱신하면 옛 출발지를 비우면서 지워졌다.
+        assert page.evaluate("document.querySelector('[name=origin_name]').value") == searched[0]["query"]
         note = page.locator(".request-region-note")
         assert "부산의 동네를 골라 주세요" in note.inner_text(), note.inner_text()
         # 결과에서 고르면 안내는 사라지고 부산 출발지로 나간다.

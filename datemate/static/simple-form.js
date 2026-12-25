@@ -626,8 +626,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(!REGION_HUBS[name])return;
     // 지역 change(app.js)가 옛 출발지·결과를 지운다. 포커스는 사라지는 단추 대신 검색 칸으로.
     if(form.elements.region.value!==name||locationState.origin){form.elements.region.value=name;form.elements.region.dispatchEvent(new Event('change',{bubbles:true}));}
-    setStep('where',true,true);regionSelect.value=name;originInput.focus();
-    findInRegion(name);refresh();
+    setStep('where',true,true);regionSelect.value=name;refresh();originInput.focus();
+    findInRegion(name);
   }
 
   // 다시 온 사용자는 맨 위 ‘지난번처럼 추천’ 한 번으로 같은 조건(날짜는 오늘)으로 추천받는다.
