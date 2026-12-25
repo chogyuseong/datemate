@@ -24,8 +24,9 @@
      탭 단추는 position:relative — 안의 화면 읽기용 글(.visually-hidden, absolute)이 줄 밖 문서 너비를 넓히지 않게. */
   #results > .plan-option-tabs { display:flex; flex-wrap:nowrap; align-items:stretch; gap:10px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scroll-padding-inline:2px;
     margin-inline:-2px; padding:4px 2px 10px; scrollbar-width:thin; }
-  #results > .plan-option-tabs > button { position:relative; flex:0 0 86%; width:auto; max-width:360px; gap:4px; padding:12px 14px; scroll-snap-align:start; }
-  #results > .plan-option-tabs > button[aria-pressed=true] { padding-left:11px; }
+  /* 카드 폭 88%·안쪽 여백 12px: 390px 에서 '코스 3 · 산책 대신 휴식 넣은 코스 + 조건 넓힘' 이 한 줄에 들어가 줄 높이(가장 긴 카드)가 한 줄만큼 낮다. */
+  #results > .plan-option-tabs > button { position:relative; flex:0 0 88%; width:auto; max-width:360px; gap:4px; padding:11px 12px; scroll-snap-align:start; }
+  #results > .plan-option-tabs > button[aria-pressed=true] { padding-left:9px; }
   #results > .plan-option-tabs .option-label { gap:4px 6px; }
   #results > .plan-option-tabs .delta-badge { padding:1px 8px; }
   #results > .plan-option-tabs > button:only-child { flex-basis:100%; max-width:none; }
@@ -39,6 +40,7 @@
   #results > .results-kpis .kpi-value { font-size:14px; overflow-wrap:anywhere; }
   /* 머리말: 영문 라벨은 장식(aria-hidden)이라 휴대폰에서는 줄여 탭이 위로 올라오게 한다. */
   .results-area .results-heading .eyebrow { display:none; }
+  .results-area .results-heading { margin-bottom:12px; }
   .results-area .results-heading h2 { font-size:22px; line-height:1.35; }
   .results-area .results-heading .visit-check-note { margin:0; font-size:14px; }
   /* 머리말의 축제 바로가기는 결과 수 아래 제 줄(2026-11-27 아이폰 배치, test_iphone_layout_1127_ui) — 폭만 글자만큼. */
@@ -56,13 +58,17 @@
      같은 값이 있어 휴대폰 화면에서는 숨긴다(인쇄에는 그대로 나온다 — screen 에서만). 「일정 살펴보기」는 일정이 바로 아래라 휴대폰에서 뺀다. */
   #results > .plan-card { padding-block:12px; }
   #results > .plan-card h3 { margin:0 0 6px; font-size:19px; line-height:1.4; }
-  #results > .plan-card .fit-reasons { padding:10px 12px; }
-  #results > .plan-card .fit-reasons p { margin:0; }
+  #results > .plan-card .fit-reasons { margin:8px 0 0; padding:8px 12px; }
+  #results > .plan-card .fit-reasons p { margin:0; line-height:1.6; }
+  /* 조건 안내 요약·영업시간 안내·데모 경고: 글은 그대로, 줄 간격만 휴대폰 카드에 맞게(1.8 → 1.6). */
+  #results > .condition-differences > .condition-summary, #results > .results-checks .results-checks-note, #plan-detail > .detail > .warning { line-height:1.6; }
 }
 @media(max-width:360px) {
   /* 아주 좁은 화면(320px): 예산 칸은 한 줄 전체, 도보·전체 시간은 그 아래 두 칸. */
   #results > .results-kpis { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
   #results > .results-kpis .kpi-budget { grid-column:1 / -1; }
+  /* '늦어지셨나요?' 알약: 좌우 여백 14px 이면 '+15분' 이 '+15 / 분' 두 줄로 나뉘었다(개편 전 0bb6ac8 에서도 같음). 여백을 줄이고 한 줄로. */
+  .detail .delay-sim .delay-sim-pill { min-width:56px; padding-inline:8px; white-space:nowrap; }
 }
 @media screen and (max-width:800px) {
   #results > .plan-card > .stats, #results > .plan-card.selected > .inspect-plan { display:none; }
@@ -72,10 +78,13 @@
   .detail .delay-sim { gap:6px; padding:10px 12px; margin-bottom:12px; }
   .detail .delay-sim .delay-sim-help { font-size:14px; line-height:1.5; }
   .detail .delay-sim .delay-sim-status:empty { display:none; }
-  /* 구간 줄: 구간 글(알약)과 「수단 바꾸기」를 한 줄에 나란히(글이 길면 알약 안에서 줄을 바꾼다). 나머지(출처·길찾기)는 아래 제 줄. */
-  .detail .route-line { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; padding:4px 0; }
-  .detail .route-line > :not(.route-line-text):not(.route-mode-toggle) { grid-column:1 / -1; }
-  .detail .route-line .route-mode-toggle { width:auto; padding-inline:12px; }
+  /* 구간 줄: 왼쪽에 구간 글(알약)과 그 아래 '✓ 구간 제한 충족', 오른쪽에 「수단 바꾸기」(두 줄 높이 가운데). 글이 길면 알약 안에서 줄을 바꾼다.
+     나머지(길찾기·출처)는 아래 제 줄. 자리를 정해 두지 않으면 '충족' 줄이 끼어 단추가 한 줄 전체로 내려가 구간 줄이 40px 쯤 길어졌다. */
+  .detail .route-line { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px 10px; padding:4px 0; }
+  .detail .route-line > * { grid-column:1 / -1; }
+  .detail .route-line > .route-line-text { grid-column:1; grid-row:1; }
+  .detail .route-line > .route-line-ok { grid-column:1; grid-row:2; }
+  .detail .route-line .route-mode-toggle { grid-column:2; grid-row:1 / span 2; width:auto; padding-inline:12px; }
   .results-area #progress:not(.is-searching):not(:has(*)) { padding-block:8px; }
   .detail .route-line-block { padding-bottom:10px; }
 }
@@ -108,25 +117,33 @@
 .plan-map-card path.route-stop-circle[data-enter-i] { animation:results-path-in 320ms cubic-bezier(.22,.61,.36,1) backwards; animation-delay:calc(var(--enter-i,0) * 70ms); }
 
 /* ---------- ④ 기다리는 장면 ---------- */
-#progress .search-route { display:block; flex:0 0 auto; width:132px; height:30px; color:var(--brand-primary); }
+/* 크기: 검색은 몇 초 걸려 가장 오래 보는 움직임이다. 데스크톱은 안내 글 옆 248×64, 휴대폰은 안내 글 위에서 상자 안쪽 폭 전체 × 72px.
+   크기를 미리 정해 두어(그림 비율과 무관) 단계가 바뀌어도, 검색이 끝나 상자가 결과 안내로 바뀌어도 장면 때문에 줄이 갑자기 밀리지 않는다. */
+#progress .search-route { display:block; flex:0 0 auto; width:248px; height:64px; color:var(--brand-primary); }
 #progress .search-route svg { display:block; width:100%; height:100%; overflow:visible; }
-#progress .search-route-track { fill:none; stroke:var(--border-strong); stroke-width:2; stroke-dasharray:2 5; stroke-linecap:round; }
-#progress .search-route-leg { fill:none; stroke:var(--brand-primary); stroke-width:3; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1; }
-#progress .search-route-pin path { fill:var(--bg-surface); stroke:var(--ink-muted); stroke-width:2; }
-#progress .search-route-pin circle { fill:var(--ink-muted); }
-#progress .search-route-pin { opacity:.45; transition:opacity .3s ease; }
-/* 다다른 핀: 브랜드 색으로 칠한다. 지금 그려지는 길은 끝없이 다시 그려지고(검색 중에만), 지난 길은 다 그린 채로 둔다. */
+#progress .search-route-road { fill:none; stroke:var(--bg-surface); stroke-width:12; stroke-linecap:round; }
+#progress .search-route-track { fill:none; stroke:var(--border-strong); stroke-width:2.5; stroke-dasharray:3 7; stroke-linecap:round; }
+#progress .search-route-leg { fill:none; stroke:var(--brand-primary); stroke-width:5; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1; }
+/* 핀: 아직 닿지 않은 곳은 빈 핀(바탕색 + 진한 테두리), 닿은 곳은 첫 화면 예시 그림처럼 분류색(카페 → 전시 → 산책)으로 칠한다. */
+#progress .search-route-pin { --pin-color:var(--brand-primary); transition:opacity .3s ease; }
+#progress .search-route-pin[data-kind=cafe] { --pin-color:var(--cat-cafe); }
+#progress .search-route-pin[data-kind=art] { --pin-color:var(--cat-exhibition); }
+#progress .search-route-pin[data-kind=walk] { --pin-color:var(--cat-walk); }
+#progress .search-route-pin path { fill:var(--bg-surface); stroke:var(--border-strong); stroke-width:1.6; }
+#progress .search-route-pin circle { fill:var(--border-strong); }
+#progress .search-route-pin { opacity:.7; }
+/* 다다른 핀: 분류색으로 칠한다. 지금 그려지는 길은 끝없이 다시 그려지고(검색 중에만), 지난 길은 다 그린 채로 둔다. */
 #progress .search-route[data-step] .search-route-pin[data-pin="1"],
 #progress .search-route:is([data-step="2"],[data-step="3"]) .search-route-pin[data-pin="2"],
 #progress .search-route[data-step="3"] .search-route-pin[data-pin="3"] { opacity:1; }
 #progress .search-route[data-step] .search-route-pin[data-pin="1"] path,
 #progress .search-route:is([data-step="2"],[data-step="3"]) .search-route-pin[data-pin="2"] path,
-#progress .search-route[data-step="3"] .search-route-pin[data-pin="3"] path { fill:var(--brand-primary); stroke:var(--brand-primary); }
+#progress .search-route[data-step="3"] .search-route-pin[data-pin="3"] path { fill:var(--pin-color); stroke:var(--bg-surface); }
 #progress .search-route[data-step] .search-route-pin[data-pin="1"] circle,
 #progress .search-route:is([data-step="2"],[data-step="3"]) .search-route-pin[data-pin="2"] circle,
 #progress .search-route[data-step="3"] .search-route-pin[data-pin="3"] circle { fill:var(--bg-surface); }
 @keyframes search-route-draw { 0% { stroke-dashoffset:1; } 70%,100% { stroke-dashoffset:0; } }
-@keyframes search-route-arrive { from { opacity:.45; translate:0 -4px; } to { opacity:1; translate:none; } }
+@keyframes search-route-arrive { from { opacity:.7; translate:0 -6px; } to { opacity:1; translate:none; } }
 @keyframes search-route-wait { 0%,100% { opacity:1; } 50% { opacity:.55; } }
 #progress .search-route[data-step="1"] .search-route-leg[data-leg="1"],
 #progress .search-route[data-step="2"] .search-route-leg[data-leg="2"] { animation:search-route-draw 1.6s cubic-bezier(.45,.05,.35,1) infinite; }
@@ -137,7 +154,7 @@
 /* 마지막 단계(가격 확인): 다 이은 코스의 끝 핀이 천천히 숨 쉰다(끝날 때까지). 깜빡이지 않게 opacity 만 천천히. */
 #progress .search-route[data-step="3"] .search-route-pin[data-pin="3"] { animation:search-route-arrive 360ms cubic-bezier(.22,.61,.36,1) backwards, search-route-wait 1.8s ease-in-out 400ms infinite; }
 @media(max-width:600px) {
-  #progress .search-route { width:96px; height:22px; margin-top:4px; }
+  #progress .search-route { flex:1 0 100%; width:100%; height:72px; }
 }
 
 /* ---------- '움직임 줄이기': 효과 없이 완성된 모습 ---------- */
