@@ -1,7 +1,7 @@
 /* 화면의 움직임 — 2026-12-25 화면 개편 Task 2(docs/superpowers/plans/2026-12-25-living-ui.md, 설계 docs/superpowers/specs/2026-12-25-living-ui-design.md).
    맡는 범위: 첫 화면 예시 그림(index.html svg.route-scene)의 모양과 색, 걷는 점이 지나는 목록 줄의 밝힘(.hero-preview-stop.is-active),
    스크롤 등장(route-scene.js 가 html 에 붙이는 .motion-reveal 이 있을 때만 숨김), 누를 때 살짝 눌림, 단계를 펼칠 때 내용이 내려앉는 효과(.plan-step-body.is-opening).
-   정리 원칙: 움직이는 속성은 transform·opacity·stroke-dashoffset·offset-distance 뿐(배치가 움직이지 않는다). 그림 그리기·걷기의 시간표는
+   정리 원칙: 움직이는 속성은 transform·opacity·stroke-dashoffset 뿐(배치가 움직이지 않는다). 그림 그리기·걷기의 시간표는
    route-scene.js(Web Animations)가 갖고, 여기는 끝난 모습과 짧은 전환만 둔다. 끝없이 도는 것은 걷는 점 하나뿐(.route-scene 안).
    튀는 효과·깜박임·글로우·보라 그라디언트는 쓰지 않는다. 감속 곡선 cubic-bezier(.22,.8,.24,1), 요소 사이 60~120ms.
    색은 tokens.css 변수만 쓴다. !important 는 쓰지 않는다. 움직임 줄이기에서는 모든 전환·등장을 끄고 완성된 모습을 바로 보인다. */
@@ -21,7 +21,7 @@
 .route-scene .scene-pin:is([data-kind=walk],[data-kind=rest]) { --pin-color:var(--cat-walk); }
 .route-scene .scene-pin:is([data-kind=play],[data-kind=make]) { --pin-color:var(--cat-activity); }
 .route-scene .scene-walker { fill:var(--brand-ink); stroke:var(--bg-surface); stroke-width:2.5; }
-/* 스크립트가 길을 따라 옮기기 전(또는 움직임 줄이기)에는 걷는 점을 첫 핀 자리에 둔다(index.html cx·cy). 스크립트가 offset-path 를 주면 그 길 위로. */
+/* 스크립트가 길을 따라 옮기기 전(또는 움직임 줄이기)에는 걷는 점을 첫 핀 자리에 둔다(index.html cx·cy). 스크립트는 그 자리에서 translate 로 길 위를 옮긴다(route-scene.js). */
 
 /* 걷는 점이 지나는 줄: 줄 뒤에 옅은 바탕 층을 겹쳐 투명도만 바꾼다(배치·색 전환 없음). */
 .hero-preview .hero-preview-stop { position:relative; isolation:isolate; }

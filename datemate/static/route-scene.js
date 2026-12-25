@@ -7,7 +7,10 @@
    2) 스크롤 등장: 테마 구역 제목과 카드 묶음이 화면에 들어올 때 한 번 떠오른다(motion.css). 숨기는 규칙은 이 파일이
       html 에 붙이는 motion-reveal 이 있을 때만 걸린다 — 스크립트가 없거나 늦어도 내용은 보인다.
    움직임 줄이기(prefers-reduced-motion: reduce)에서는 아무것도 움직이지 않고 완성된 모습만 보인다.
-   움직이는 속성은 transform·opacity·stroke-dashoffset·offset-distance 뿐(배치 이동 없음). 색은 motion.css 가 tokens.css 변수로 칠한다. */
+   움직이는 속성은 transform·opacity·stroke-dashoffset 뿐(배치 이동 없음). 색은 motion.css 가 tokens.css 변수로 칠한다.
+   끝없이 도는 걷는 점은 transform·opacity 만 바꾼다(2026-12-25 측정: offset-path/offset-distance 로 걸리던 때는 매 프레임 메인 스레드에서
+   다시 그려 CPU 6배 느린 조건에서 가만히 둬도 27~43% — 길 위 자리를 getPointAtLength 로 미리 뽑아 translate 키프레임으로 바꾼 뒤 1% 아래).
+   tests/test_living_motion_ui.py 가 끝없는 애니메이션의 키프레임 속성과 점이 세 핀 위를 지나는지 본다. */
 (() => {
   const preview = document.querySelector('.hero-preview');
   const scene = preview?.querySelector('.route-scene');
@@ -43,6 +46,16 @@
   let variant = 0, region = '', start = '11:00';
   let phase = 'idle', paused = false, visible = true, drawAnims = [], walkAnim = null, litTimer = 0, drawToken = 0;
 
+  // cubic-bezier(x1,y1,x2,y2) 의 진행 비율(걷는 점 키프레임을 뽑을 때 WALK_EASE 를 그대로 따르려고).
+  function bezier(x1, y1, x2, y2) {
+    const at = (a, b, t) => ((1 - 3 * b + 3 * a) * t + (3 * b - 6 * a)) * t * t + 3 * a * t;
+    return x => {
+      let lo = 0, hi = 1, t = x;
+      for (let i = 0; i < 24; i++) { if (at(x1, x2, t) < x) lo = t; else hi = t; t = (lo + hi) / 2; }
+      return at(y1, y2, t);
+    };
+  }
+  const walkEase = bezier(0.45, 0, 0.25, 1);
   const curve = (a, b) => { const mid = Math.round((a[0] + b[0]) / 2); return `C${mid} ${a[1]} ${mid} ${b[1]} ${b[0]} ${b[1]}`; };
   const pathOf = p => `M${p[0][0]} ${p[0][1]}${curve(p[0], p[1])}${curve(p[1], p[2])}`;
   function lengthOf(d) {
@@ -78,10 +91,9 @@
     const v = VARIANTS[variant], d = pathOf(v.pins);
     v.pins.forEach(([x, y], i) => pinsAt[i].setAttribute('transform', `translate(${x} ${y})`));
     route.setAttribute('d', d);
-    walker.setAttribute('cx', '0');
-    walker.setAttribute('cy', '0');
-    walker.style.offsetPath = `path('${d}')`;
-    walker.style.offsetRotate = '0deg';
+    // 점은 첫 핀 자리에 둔다(스크립트 없음·움직임 줄이기의 완성 그림과 같다). 걷기는 이 자리에서의 translate 로 움직인다.
+    walker.setAttribute('cx', String(v.pins[0][0]));
+    walker.setAttribute('cy', String(v.pins[0][1]));
     const first = lengthOf(`M${v.pins[0][0]} ${v.pins[0][1]}${curve(v.pins[0], v.pins[1])}`);
     return first / lengthOf(d);
   }
@@ -91,9 +103,20 @@
     drawAnims = [];
     walkAnim?.cancel();
     walkAnim = null;
-    clearInterval(litTimer);
+    clearTimeout(litTimer);
     litTimer = 0;
     rows.forEach(row => row.classList.remove('is-active'));
+  }
+  // 줄 밝힘: 100ms 마다 묻지 않고, 다음 경계(LIT 의 시작·끝 비율)까지 기다렸다가 한 번 바꾼다.
+  const EDGES = [...new Set(LIT.flatMap(([a, b]) => [a, b]))].sort((a, b) => a - b);
+  function lightLater() {
+    clearTimeout(litTimer);
+    litTimer = 0;
+    if (!walkAnim || paused) return;
+    lightRows();
+    const now = (walkAnim.currentTime || 0) % DURATION;
+    const next = EDGES.map(edge => edge * DURATION).find(at => at > now + 1) ?? DURATION + EDGES[0] * DURATION;
+    litTimer = setTimeout(lightLater, next - now + 16);
   }
   function lightRows() {
     if (!walkAnim) return;
@@ -105,16 +128,30 @@
       if (i === on && !was) pins[i].animate([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 420, easing: EASE });
     });
   }
+  // 걷는 점 키프레임: 핀에서 멈춤 → 다음 핀까지 WALK_EASE 로 걷기. 걷는 구간은 길 위 자리를 STEPS 개 뽑아 직선으로 잇는다(합성 단계에서만 움직인다).
+  // 자리는 viewBox 단위라 그림 크기(창 크기·회전)가 바뀌어도 그대로 맞는다.
+  const STEPS = 24;
+  function walkFrames(firstStop) {
+    const total = route.getTotalLength(), [x0, y0] = VARIANTS[variant].pins[0];
+    const spot = share => { const p = route.getPointAtLength(total * share); return `translate(${(p.x - x0).toFixed(2)}px, ${(p.y - y0).toFixed(2)}px)`; };
+    const frames = [];
+    const hold = (offset, share, opacity, easing = WALK_EASE) => frames.push({ offset, transform: spot(share), opacity, easing });
+    const go = (from, to, a, b) => {
+      for (let i = 1; i < STEPS; i++) frames.push({ offset: from + (to - from) * i / STEPS, transform: spot(a + (b - a) * walkEase(i / STEPS)), opacity: 1, easing: 'linear' });
+    };
+    hold(0, 0, 0); hold(0.04, 0, 1); hold(0.16, 0, 1, 'linear');
+    go(0.16, 0.38, 0, firstStop);
+    hold(0.38, firstStop, 1); hold(0.56, firstStop, 1, 'linear');
+    go(0.56, 0.8, firstStop, 1);
+    hold(0.8, 1, 1); hold(0.92, 1, 1); hold(0.97, 1, 0); hold(1, 1, 0);
+    return frames;
+  }
   function walk(firstStop) {
-    const f = Math.round(firstStop * 1000) / 10;
-    const at = (offset, distance, opacity = 1) => ({ offset, offsetDistance: distance + '%', opacity, easing: WALK_EASE });
-    walkAnim = walker.animate([
-      at(0, 0, 0), at(0.04, 0, 1), at(0.16, 0), at(0.38, f), at(0.56, f), at(0.8, 100), at(0.92, 100), at(0.97, 100, 0), at(1, 100, 0)
-    ], { duration: DURATION, iterations: Infinity });
+    walkAnim = walker.animate(walkFrames(firstStop), { duration: DURATION, iterations: Infinity });
     phase = 'idle';
     if (paused) { walkAnim.pause(); return; }
     setState('idle');
-    litTimer = setInterval(lightRows, 100);
+    lightLater();
   }
   // 다시 그리기: 핀이 60~120ms 간격으로 떨어지고, 길이 이어지고, 목록 줄이 핀과 같은 박자로 들어온 뒤 걷기 시작한다.
   function draw() {
@@ -142,7 +179,7 @@
     paused = true;
     drawAnims.forEach(a => a.pause());
     walkAnim?.pause();
-    clearInterval(litTimer);
+    clearTimeout(litTimer);
     litTimer = 0;
     setState('paused');
   }
@@ -152,7 +189,7 @@
     drawAnims.forEach(a => a.play());
     walkAnim?.play();
     setState(phase);
-    if (phase === 'idle' && walkAnim && !litTimer) litTimer = setInterval(lightRows, 100);
+    if (phase === 'idle' && walkAnim && !litTimer) lightLater();
   }
   const variantOf = name => [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % VARIANTS.length;
   document.addEventListener('datemate:plan-draft', event => {

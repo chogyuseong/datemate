@@ -4,7 +4,7 @@
 1. 지역을 고르면 예시 그림(.hero-preview svg.route-scene)이 그 지역 이름과 '예시'를 보이고 drawing → idle 로 다시 그린다.
    목록에는 다른 지역 이름이 남지 않는다. 걷는 점이 지나는 줄이 차례로 밝아진다.
 2. 그림이 화면 밖이거나 탭이 가려지면 paused, 재생 중인 끝없는 애니메이션 0개. 움직임 줄이기에서는 처음부터 0개이고 핀·길이 다 보인다.
-3. 홈에서 끝없는 애니메이션을 가진 요소는 모두 .route-scene 안에 있다.
+3. 홈에서 끝없는 애니메이션을 가진 요소는 모두 .route-scene 안에 있고, transform·opacity 만 바꾼다. 걷는 점은 세 핀 위를 지난다.
 4. 움직임 줄이기에서 폼·그림·테마 카드가 완성된 모습(투명도 1, 제자리)으로 보인다(Review Focus 4).
 5. 바닥글 '내 데이터 관리' → 대화상자 안에 기존 삭제 단추. Esc 로 닫히고 포커스가 돌아온다. 홈 본문에는 .privacy-controls 가 없다.
 6. 스크립트가 없어도 그림·카드가 보인다(숨겼다가 나타나기는 JS 가 html 에 붙인 클래스가 있을 때만).
@@ -56,6 +56,27 @@ def test_walker_lights_each_stop_in_turn(server):
         assert lit[:3] in ([0, 1, 2], [1, 2, 0], [2, 0, 1]), lit
         assert len(page.locator(".route-scene .scene-pin").all()) == 3
         assert page.locator(".route-scene .scene-route").count() == 1 and page.locator(".route-scene .scene-walker").count() == 1
+
+
+# 끝없이 도는 애니메이션이 바꾸는 속성: transform·opacity 만(합성 단계에서 움직인다). offset-path·offset-distance 로 걷던 때는
+# 매 프레임 메인 스레드에서 다시 그려 CPU 6배 느린 조건에서 가만히 둬도 27~43% 를 썼다(2026-12-25, route-scene.js 머리말).
+LOOP_PROPS = """document.getAnimations().filter(a=>a.effect&&a.effect.getComputedTiming().iterations===Infinity)
+  .map(a=>[...new Set(a.effect.getKeyframes().flatMap(k=>Object.keys(k)))].filter(k=>!['offset','computedOffset','easing','composite'].includes(k)))"""
+
+
+@pytest.mark.parametrize("viewport", [PHONE, DESKTOP], ids=["phone", "desktop"])
+def test_endless_walk_changes_only_transform_and_opacity_and_crosses_each_pin(server, viewport):
+    with browser_page(server, viewport) as (page, _):
+        open_home(page, server)
+        page.wait_for_function("document.querySelector('.route-scene').dataset.state==='idle'", timeout=8000)
+        props = page.evaluate(LOOP_PROPS)
+        assert props and all(set(p) <= {"transform", "opacity"} for p in props), props
+        # 핀마다 멈추는 때(LIT 구간 가운데)로 옮겨 점의 가운데가 핀 끝(.scene-pin-at 자리)과 맞는지 본다.
+        gaps = page.evaluate("""(()=>{const s=document.querySelector('.route-scene'),w=s.querySelector('.scene-walker');
+          const anim=document.getAnimations().find(a=>a.effect&&a.effect.target===w);anim.pause();
+          const pins=[...s.querySelectorAll('.scene-pin-at')].map(g=>{const m=g.transform.baseVal.consolidate().matrix,p=new DOMPoint(m.e,m.f).matrixTransform(s.getScreenCTM());return [p.x,p.y];});
+          return [0.1,0.47,0.88].map((t,i)=>{anim.currentTime=9000*t;const r=w.getBoundingClientRect();return Math.hypot(r.left+r.width/2-pins[i][0],r.top+r.height/2-pins[i][1]);});})()""")
+        assert all(gap < 1.5 for gap in gaps), gaps
 
 
 def test_scene_pauses_off_screen_and_only_the_scene_loops(server):

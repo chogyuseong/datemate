@@ -422,6 +422,13 @@ def test_first_screen_needs_only_core_and_does_not_change_when_full_fonts_take_o
         assert sorted(s for kind, _, s in states if kind == "core") == ["loaded"] * 4, states
         assert [s for kind, _, s in states if kind == "full"] == ["unloaded"] * 4, states
         assert len(states) == 8
+        # 떠 있는(sticky) 층 — 아래 고정 줄(.plan-submit-bar)과 1440px 의 예시 카드(.hero-preview) — 은 따로 합성되며 둥근 모서리가
+        # 다시 그릴 때마다 색 값 1~2 씩 달라졌다(2026-12-25 CI Linux 402px, 단추 모서리 41픽셀; 글꼴은 그대로). 두 장 모두 제자리(static)로
+        # 두고 찍어 층 차이만 없앤다. 안의 글자는 그대로 비교에 들어가고, 바이트까지 같아야 한다는 기준도 그대로다.
+        page.evaluate(
+            "for (const el of document.querySelectorAll('#conditions .plan-submit-bar, .home-stage .hero-preview')) el.style.position = 'static'"
+        )
+        settle(page)
         before = page.screenshot(full_page=True, animations="disabled", caret="hide")
         # 놓아 주면 넷을 차례로 받고 한 번에 바꾼다.
         page.unroute("**/*.subset.woff2*")
