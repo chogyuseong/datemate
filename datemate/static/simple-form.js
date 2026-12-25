@@ -83,14 +83,15 @@ document.addEventListener('DOMContentLoaded',()=>{
   areaRow.append(...areaChips,here);
   const locationChoice=node('div',undefined,'location-choice');locationChoice.hidden=true;
   region.append(areaRow,areaStatus,locationChoice,document.getElementById('origin-location'),node('p','목록에 없는 곳은 위 칸에 동네·역·주소를 입력해 검색하거나 ‘지도에서 고르기’로 골라 주세요. 고른 위치가 코스의 시작 기준이 돼요.','hint'));
-  regionSelect.addEventListener('change',()=>{
-    const name=regionSelect.value;if(!name)return;
+  // 고른 시·도의 중심가로 찾는다(시·도 직접 선택, 글의 시·도로 찾기 chooseRequestRegion).
+  function findInRegion(name){
     whenReady(()=>{
       originInput.value=`${name} ${REGION_HUBS[name]}`;
       areaStatus.textContent=`${name}에서 시작할 곳을 찾고 있어요. 아래 결과에서 하나를 고르거나, 칸에 동네·역을 다시 검색해 주세요.`;
       searchOrigin();
     });
-  });
+  }
+  regionSelect.addEventListener('change',()=>{const name=regionSelect.value;if(name)findInRegion(name);});
 
   // 1-1. ‘데이트할 지역’ 칸에서 바로 검색한다. 입력 중 자동 호출은 하지 않는다(서버가 사용자별로 1초에 한 번만 받는다).
   const originInput=form.elements.origin_name,originHost=document.getElementById('origin-location');
@@ -416,13 +417,26 @@ document.addEventListener('DOMContentLoaded',()=>{
     syncToggle();
   }
   // 다음 단계로: 지금 단계를 접고 다음 단계를 펼친다(모두 펼침이면 그대로).
+  // 포커스가 접히는 단계 안(칩·검색 결과·현재 위치)에 있었으면 다음 단계 머리로 옮긴다 — 전에는 BODY 로 빠졌다(2026-12-25 4차 QA-30).
+  // 화면은 그대로 두고(preventScroll) 머리가 고정 줄·머리글 뒤에 숨을 때만 옮긴다. 단계 밖(테마 카드)에서 부르면 부른 쪽이 정한다.
   function advance(from){
     if(showAll)return;
     const order=['where','when','how'],next=order[order.indexOf(from)+1];
+    const active=document.activeElement,lost=!active||active===document.body;
+    const inside=steps[from].body.contains(active)||(lost&&steps[from].body.contains(lastFocus));
     setStep(from,false);if(next)setStep(next,true,true);
+    if(next&&inside){steps[next].head.focus({preventScroll:true});revealAboveBar(steps[next].head);}
   }
-  // 테마 카드·바로 시작 칩(theme-cards.js)도 같은 동작을 쓴다.
-  window.PlanSteps={advance,open:key=>setStep(key,true,true)};
+  let lastFocus=null;document.addEventListener('focusin',event=>{lastFocus=event.target;});
+  // nearest 는 scroll-padding(고정 줄 높이 포함, home-stage.css 4))을 지켜 줄 위에 멈춘다.
+  function revealAboveBar(target){
+    const box=target.getBoundingClientRect(),header=document.querySelector('body > header');
+    const top=header&&['fixed','sticky'].includes(getComputedStyle(header).position)?header.getBoundingClientRect().bottom:0;
+    const bottom=submitBar.getClientRects().length?Math.min(innerHeight,submitBar.getBoundingClientRect().top):innerHeight;
+    if(box.top<top||box.bottom>bottom)target.scrollIntoView({block:'nearest'});
+  }
+  // 테마 카드·바로 시작 칩(theme-cards.js)도 같은 동작을 쓴다. refresh: 값만 넣는 자유 입력 해석(app.js)이 화면을 맞출 때.
+  window.PlanSteps={advance,open:key=>setStep(key,true,true),refresh:()=>{detailSummary();refresh();}};
   if(showAll)setAll(true);else{for(const key in steps)setStep(key,key===(locationState.origin?'when':'where'));syncToggle();}
   // 접힌 단계 안의 칸이 잘못되면(브라우저 검사: 빈 날짜·지난 날짜 등) 그 단계를 펼친다. 브라우저가 그 칸으로 포커스를 옮긴다 —
   // 못 옮겼으면(펼치기 전에 시도한 경우) 다음 그림에서 옮긴다.
@@ -502,8 +516,15 @@ document.addEventListener('DOMContentLoaded',()=>{
   const submitBar=node('div',undefined,'plan-submit-bar'),submitSummary=node('p','','plan-submit-summary');
   const summaryLong=node('span','','plan-submit-long'),summaryShort=node('span','','plan-submit-short');submitSummary.append(summaryLong,summaryShort);
   submitBar.append(submitSummary,submit);
+  // 줄이 보이는 동안 html 의 --plan-bar = 줄 높이 + 아래 띄움 10px. 알림·scroll-padding 이 쓴다(QA-28·31, home-stage.css 4)). 숨으면 지운다.
+  function syncPlanBar(){
+    const root=document.documentElement,height=submitBar.getClientRects().length?submitBar.offsetHeight:0;
+    if(height)root.style.setProperty('--plan-bar',Math.ceil(height+10)+'px');else root.style.removeProperty('--plan-bar');
+  }
+  if(typeof ResizeObserver==='function')new ResizeObserver(syncPlanBar).observe(submitBar);
   form.append(optional,submitBar,node('p','조건에 맞는 후보가 부족하면 범위를 넓혀 찾고, 바뀐 조건을 알려드려요. 비용·이동 시간은 추정이 포함될 수 있어요.','hint'),
     button('내가 결정한 코스 다시 보기',()=>PlanningStudy.showDecisions(),'secondary saved-decisions'));
+  syncPlanBar();
   // 자동으로 정하는 값. MBTI 는 상세 조건에서 사용자가 고르므로 비우지 않는다(2026-11-24 UX P0).
   form.elements.trust_mode.value='balanced';
   retained.querySelectorAll('[required]').forEach(input=>input.required=false);
@@ -572,17 +593,41 @@ document.addEventListener('DOMContentLoaded',()=>{
   function syncSteps(){
     const f=form.elements,area=areaLabel(),free=Boolean(unlimited?.checked);
     const themes=[...form.querySelectorAll('[name=themes]:checked')].length;
-    const labels={where:area||'지역을 골라 주세요',when:`${shortDate(f.visit_date.value)} · ${f.start.value}–${f.end.value}`,
+    const note=typeof requestRegionNote==='function'?requestRegionNote():null,pick=!area&&note?.kind==='pick'?note.region:'';
+    const labels={where:area||(pick?`${pick} · 동네를 골라 주세요`:'지역을 골라 주세요'),when:`${shortDate(f.visit_date.value)} · ${f.start.value}–${f.end.value}`,
       how:[budgetText(f.budget.value,free)+(free?'':' (일행 합계)'),transportText(f.transport.value),themes?`활동 ${themes}개`:''].filter(Boolean).join(' · ')};
     for(const key in labels)if(steps[key].value.textContent!==labels[key])steps[key].value.textContent=labels[key];
     steps.where.section.classList.toggle('is-done',Boolean(area));
-    const summary=area?`${area} · ${labels.when}`:'지역을 고르면 바로 추천받을 수 있어요';
-    const day=/^\d{4}-(\d{2})-(\d{2})$/.exec(f.visit_date.value),short=area?`${area}${day?` · ${Number(day[1])}/${Number(day[2])}`:''}`:'지역을 골라 주세요';
+    const summary=area?`${area} · ${labels.when}`:pick?`${pick}의 동네를 고르면 바로 추천받을 수 있어요`:'지역을 고르면 바로 추천받을 수 있어요';
+    const day=/^\d{4}-(\d{2})-(\d{2})$/.exec(f.visit_date.value),short=area?`${area}${day?` · ${Number(day[1])}/${Number(day[2])}`:''}`:pick?`${pick} 동네를 골라 주세요`:'지역을 골라 주세요';
     if(summaryLong.textContent!==summary)summaryLong.textContent=summary;
     if(summaryShort.textContent!==short)summaryShort.textContent=short;
+    syncRegionNote(note,area);
     const draft={region:area||null,date:f.visit_date.value,start:f.start.value,end:f.end.value,budget:free?null:Number(f.budget.value)||null};
     const key=JSON.stringify(draft);
     if(key!==lastDraft){lastDraft=key;document.dispatchEvent(new CustomEvent('datemate:plan-draft',{detail:draft}));}
+  }
+
+  // 글에 쓴 시·도 안내(QA-26, app.js requestRegionNote). #parse-notice 아래라 단계가 접혀도 보인다. 단추는 옛 출발지를 비우고
+  // '어디서'를 펼쳐 그 시·도의 중심가로 찾는다. other: '…서울 성수에서 찾아요 · [부산에서 찾기]', pick: '…부산의 동네를 골라 주세요'.
+  const regionNote=node('p','','request-region-note');regionNote.hidden=true;regionNote.setAttribute('role','status');
+  document.getElementById('parse-notice').after(regionNote);
+  let regionNoteKey='';
+  function syncRegionNote(note,area){
+    const key=note?[note.kind,note.region,area].join('|'):'';
+    if(key===regionNoteKey)return;
+    regionNoteKey=key;regionNote.replaceChildren();regionNote.hidden=!note;
+    if(!note)return;
+    const other=note.kind==='other',go=button(`${note.region}에서 ${other?'':'동네 '}찾기`,()=>chooseRequestRegion(note.region),'request-region-change');
+    const text=other?`글에 쓴 지역(${note.region})과 달라 지금은 ${area||'고른 곳'}에서 찾아요`:`글의 지역 ${withObjectParticle(note.region)} 넣었어요. ‘어디서’에서 ${note.region}의 동네를 골라 주세요`;
+    regionNote.append(node('span',text),' · ',go);
+  }
+  function chooseRequestRegion(name){
+    if(!REGION_HUBS[name])return;
+    // 지역 change(app.js)가 옛 출발지·결과를 지운다. 포커스는 사라지는 단추 대신 검색 칸으로.
+    if(form.elements.region.value!==name||locationState.origin){form.elements.region.value=name;form.elements.region.dispatchEvent(new Event('change',{bubbles:true}));}
+    setStep('where',true,true);regionSelect.value=name;refresh();originInput.focus();
+    findInRegion(name);
   }
 
   // 다시 온 사용자는 맨 위 ‘지난번처럼 추천’ 한 번으로 같은 조건(날짜는 오늘)으로 추천받는다.

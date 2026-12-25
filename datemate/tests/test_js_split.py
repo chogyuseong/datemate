@@ -77,7 +77,9 @@ def test_first_bundle_stays_small():
     나누기 전 한 묶음은 약 724KB, 나눈 직후 첫 묶음은 약 285KB. 넘으면 새 코드를 나중 묶음(template#later-scripts)에 둘 수 있는지 본다."""
     first, later = js_globals.page_scripts()
     size = sum((STATIC / name).stat().st_size for name in first)
-    assert size < 320_000, size
+    # 2026-12-25 4차 QA-26·27·28·30·31(코스 만들기 폼의 지역 안내·포커스·고정 줄 높이, 모두 첫 화면 폼 코드라 나중 묶음에 둘 수 없음)으로
+    # 320,000 → 325,000. 새로고침 복원(QA-29)의 결과 그리기는 나중 묶음(plan-results.js restoreShownPlans)에 두었다.
+    assert size < 325_000, size
     assert sum((STATIC / name).stat().st_size for name in later) > size
 
 
@@ -114,6 +116,8 @@ ENTRY = {
     ("app.js", "init"): ("gate", RESULTS | {"FestivalPanel"}),
     # G5 코스 종류(실제 장소·체험 코스) 전환 뒤 빈 결과 다시 그리기(whenReady)
     ("app.js", "form.elements.mode.addEventListener('change', ()"): ("gate", RESULTS),
+    # G9 새로고침 뒤 방금 본 결과 다시 보이기(2026-12-25 4차 QA-29): DatemateLater.need() 뒤 restoreShownPlans(plan-results.js)
+    ("plan-progress.js", "PlanRestore"): ("gate", {"restoreShownPlans"}),
     # G6 남은 검색 이어보기
     ("plan-progress.js", "resumeOnce"): ("gate", RESULTS | {"FestivalPanel", "markStopEntrance"}),
     # G7 지도에서 고르기

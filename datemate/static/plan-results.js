@@ -72,11 +72,30 @@ function optionTabContent(p,i,active){
   }
   return content;
 }
+// 새로고침 뒤 방금 본 결과 다시 보이기(2026-12-25 4차 QA-29, plan-progress.js PlanRestore.restore 가 나중 묶음을 기다린 뒤 부른다).
+// 남긴 id 로 저장된 코스를 다시 받는다(GET /api/plans/{id} — 만든 브라우저만 · app/api_common.plan_row). 고정·교체한 뒤면 서버의 최신 내용이다.
+// 하나도 받지 못하면(404·보관 기한·실패) 남긴 것을 지우고 첫 화면을 그대로 둔다(안내 없이). 받는 사이 새 검색·다른 화면으로 옮겼으면 건드리지 않는다.
+async function restoreShownPlans(saved){
+  if(!saved)return false;
+  const found=(await Promise.all(saved.ids.map(id=>api('/plans/'+encodeURIComponent(id)).catch(()=>null)))).filter(Boolean);
+  if(JSON.stringify(PlanRestore.saved())!==JSON.stringify(saved)||plans.length)return false;
+  if(!found.length){PlanRestore.forget();return false;}
+  plans=found;selected=found.find(plan=>plan.id===saved.selected)||found[0];
+  mode=selected.conditions.mode;locks=new Set(Object.keys(selected.conditions.locked||{}).map(Number));
+  form.elements.count.value=selected.conditions.count;
+  renderResults();renderDetail();
+  try{FestivalPanel.restore(selected.conditions);}catch{}
+  showPlannerPage(true,false);
+  $('#progress').textContent=`추천 결과를 다시 불러왔어요 · ${plans.length}개 일정`;
+  return true;
+}
 // 탭을 빠르게 연달아 누르면 마지막 것만 그린다(plan-results choose).
 let chooseTurn=0;
 function renderResults(result={}){
   // 머리글 '추천 결과' 탭의 코스 개수 배지(header-mode.js syncResultsTab)는 목록이 바뀔 때마다 맞춘다 — 결과 화면 클래스는 목록보다 먼저 바뀐다.
   requestAnimationFrame(()=>window.syncResultsTab?.());
+  // 새로고침 뒤 다시 보일 코스 id 를 맞춘다 — 교체·되돌리기는 id 가 바뀐다(plan-progress.js PlanRestore, QA-29).
+  PlanRestore.sync();
   const root=$('#results'),detail=$('#plan-detail')||node('div');detail.id='plan-detail';
   // 다시 그려도 사용자가 펼치거나 접은 상태는 유지한다. 처음에는 모바일에서 접고 데스크톱에서 편다.
   const wasOpen=selector=>{const box=root.querySelector(selector);return box?box.open:!RESULTS_MOBILE.matches;};
