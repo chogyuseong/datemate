@@ -8,6 +8,8 @@
 4. 접힌 단계의 값이 잘못된 채 제출하면 그 단계를 펼치고 그 칸으로 간다. 추천 요청은 나가지 않는다(Review Focus 1).
 5. #planner-section·#curation 직접 접속과 뒤로 가기에서 맞는 구역과 메뉴 표시(aria-current)(Review Focus 2).
 6. 바로 시작 칩은 가로로 넘기는 한 줄, 예시 목록에는 특정 동네 이름이 없다, 320px 가로 넘침 0.
+7. 첫 방문 첫 화면에서 아래 고정 줄이 지역 칩을 가리지 않는다(320x700 2개·390x844 4개·768x1024 5개 이상 다 보임),
+   좁은 화면의 시작·종료 시각 칸이 시·분까지 보이고, 휴대폰 고정 줄 요약은 짧은 글로 잘리지 않는다. 768px 머리글은 두 줄.
 외부 API 는 부르지 않는다(화면 밖 요청은 끊는다).
 """
 
@@ -15,9 +17,11 @@ import os
 import threading
 import time
 from contextlib import contextmanager
+from io import BytesIO
 
 import pytest
 import uvicorn
+from PIL import Image
 
 from app.main import app
 from browser_port import browser_socket
@@ -269,3 +273,60 @@ def test_preview_list_uses_general_names_only(server):
         for name in ("성수", "서울숲", "한남", "서촌", "해운대"):
             assert name not in text, (name, text)
         assert "예시" in text
+
+
+# ── 2026-12-25 합친 화면 다듬기: 고정 줄이 지역 칩을 가리지 않는다 · 좁은 화면의 시각 칸 · 고정 줄 요약 ──
+FULL_CHIPS = """(()=>{const bar=document.querySelector('.plan-submit-bar').getBoundingClientRect(),head=document.querySelector('body > header').getBoundingClientRect();
+  return [...document.querySelectorAll('.area-group .quick-chip')].map(c=>c.getBoundingClientRect())
+    .filter(r=>r.width>0&&r.top>=head.bottom&&r.bottom<=bar.top&&r.left>=0&&r.right<=innerWidth).length;})()"""
+
+
+@pytest.mark.parametrize("width,height,least", [(320, 700, 2), (390, 844, 4), (768, 1024, 5), (1440, 900, 5)])
+def test_sticky_submit_bar_leaves_area_chips_fully_visible(server, width, height, least):
+    with browser_page(server, {"width": width, "height": height}) as (page, _):
+        open_home(page, server)
+        assert page.evaluate("scrollY") == 0
+        count = page.evaluate(FULL_CHIPS)
+        assert count >= least, (width, count)
+        submit = page.evaluate(VISIBLE, "#submit-plan")
+        assert submit["hit"] and submit["bottom"] <= height, submit
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+
+
+@pytest.mark.parametrize("width", [320, 390])
+def test_time_fields_show_hours_and_minutes(server, width):
+    with browser_page(server, {"width": width, "height": 800}) as (page, _):
+        open_home(page, server)
+        page.locator('.plan-step[data-step="when"] .plan-step-head').click()
+        widths = page.evaluate("['start','end'].map(n=>Math.round(document.querySelector('#conditions').elements[n].getBoundingClientRect().width))")
+        # '오후 07:00' 과 시계 그림이 들어가는 폭(390px 의 두 칸 배치에서 다 보이던 폭 142px 이상).
+        assert all(w >= 140 for w in widths), (width, widths)
+
+
+def test_phone_submit_summary_is_short_and_not_cut(server):
+    with browser_page(server, PHONE) as (page, _):
+        open_home(page, server)
+        cut = "(()=>{const s=document.querySelector('.plan-submit-summary');return [s.innerText.trim(),s.scrollHeight>s.clientHeight+1||s.scrollWidth>s.clientWidth+1];})()"
+        text, clipped = page.evaluate(cut)
+        assert text == "지역을 골라 주세요" and not clipped, (text, clipped)
+        page.locator('.area-group .quick-chip[data-area="부산 해운대"]').click()
+        page.wait_for_function("document.querySelector('.plan-submit-summary').innerText.includes('부산 해운대')")
+        text, clipped = page.evaluate(cut)
+        assert text.startswith("부산 해운대 · ") and not clipped, (text, clipped)
+
+
+@pytest.mark.parametrize("width", [721, 768, 800])
+def test_tablet_header_fits_two_rows_with_menu_marker_on_top(server, width):
+    with browser_page(server, {"width": width, "height": 1024}) as (page, _):
+        open_home(page, server)
+        # 첫 줄: 이름·검색·데이트/여행 전환, 둘째 줄: 메뉴(예전에는 검색·전환이 셋째 줄로 밀려 196px).
+        rows = page.evaluate("""(()=>{const nav=document.querySelector('body > header nav').getBoundingClientRect();
+          return [...document.querySelectorAll('body > header > :is(a.brand,.quick-search-open,.mode-switch)')].map(e=>e.getBoundingClientRect().bottom<=nav.top);})()""")
+        height = page.evaluate("document.querySelector('body > header').getBoundingClientRect().height")
+        assert all(rows) and height <= 160, (rows, height)
+        # 고른 메뉴의 흰 알약(.nav-indicator, 눌림 판정 없음)이 메뉴 바탕에 가려지지 않는다: 알약 안쪽 한 점이 흰색이다.
+        page.wait_for_function("getComputedStyle(document.querySelector('.nav-indicator')).opacity==='1'")
+        page.wait_for_timeout(400)
+        box = page.evaluate("(()=>{const r=document.querySelector('#nav-plan').getBoundingClientRect();return {x:r.left+8,y:r.top+r.height/2}})()")
+        pixel = Image.open(BytesIO(page.screenshot(clip={"x": box["x"], "y": box["y"], "width": 1, "height": 1}))).convert("RGB").getpixel((0, 0))
+        assert min(pixel) >= 248, pixel

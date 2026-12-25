@@ -25,10 +25,20 @@
   body:not(.show-date-plan) .home-stage > .romance-hero { padding:20px 0 16px; gap:16px; }
   body:not(.show-date-plan):not(.show-explore) .home-stage > #planner-section { max-width:none; padding-top:0; }
 }
+/* 휴대폰: 첫 화면 여백을 줄여 아래 고정 줄(추천 단추)이 지역 칩을 가리지 않게 한다(320px 2개 · 390px 4개 이상 다 보임, tests/test_living_home_ui.py). */
 @media(max-width:600px) {
-  body:not(.show-date-plan) .home-stage > .romance-hero { padding:12px 0 16px; }
-  main .home-stage .romance-hero h1 { margin-bottom:8px; }
-  main .home-stage .romance-hero .hero-description { margin-bottom:14px; font-size:15px; line-height:1.6; }
+  body:not(.show-date-plan) .home-stage > .romance-hero { padding:8px 0 8px; gap:12px; }
+  main .home-stage .romance-hero h1 { margin-bottom:6px; }
+  main .home-stage .romance-hero .hero-description { margin-bottom:10px; font-size:15px; line-height:1.6; }
+}
+/* 머리글(721~800px): 메뉴가 한 줄을 다 차지해 검색·데이트/여행 전환이 셋째 줄로 밀렸다(196px). 메뉴를 둘째 줄로 보내 두 줄로 둔다.
+   읽는 순서(DOM)는 그대로이고, 고른 메뉴 표시(.nav-indicator)는 header-mode.js 가 메뉴 위치로 다시 잰다.
+   order 는 그리는 순서도 바꿔 메뉴 바탕이 표시를 덮으므로 표시를 한 층(z-index 1), 메뉴 글자를 그 위(2)로 올린다. */
+@media(min-width:721px) and (max-width:800px) {
+  body > header nav { order:1; }
+  body > header .quick-search-open { margin-left:auto; }
+  body > header > .nav-indicator { z-index:1; }
+  html body > header nav > :is(.nav,a) { z-index:2; }
 }
 
 /* 바로 시작 칩: 가로로 넘기는 한 줄(첫 화면 높이를 줄인다). 자리 칩(data-placeholder)과 실제 칩이 같은 한 줄이라 그리는 동안 높이가 변하지 않는다. */
@@ -49,17 +59,20 @@ main .home-stage .romance-hero .hero-quick button { flex:0 0 auto; white-space:n
 /* 태블릿(601~999px): 그림과 목록을 나란히 두어 첫 화면에서 폼이 더 위로 온다. 구간 이동 줄만 뺀다. */
 @media(min-width:601px) and (max-width:999px) {
   .home-stage .hero-preview-body { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; }
-  main .home-stage .hero-preview-list { gap:8px; }
+  main .home-stage .hero-preview-list { gap:6px; }
   main .home-stage .hero-preview-leg { display:none; }
-  main .home-stage .hero-preview-stop { padding:10px 14px; }
+  main .home-stage .hero-preview-stop { padding:8px 14px; }
 }
 @media(max-width:600px) {
   .home-stage .hero-preview { border-radius:var(--radius-lg); }
+  .home-stage .hero-preview { padding:12px; }
+  main .home-stage .romance-hero .hero-preview-head { margin-bottom:8px; }
   .home-stage .hero-preview-body { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:10px; align-items:center; }
-  main .home-stage .hero-preview-list { gap:4px; }
+  main .home-stage .hero-preview-list { gap:3px; }
   main .home-stage .hero-preview-leg, main .home-stage .hero-preview-tag, main .home-stage .hero-preview-price { display:none; }
-  main .home-stage .hero-preview-stop { grid-template-columns:auto minmax(0,1fr); gap:8px; padding:5px 8px; border-radius:var(--radius-sm); }
-  main .home-stage .hero-preview-stop > div { display:flex; align-items:baseline; gap:6px; min-width:0; }
+  main .home-stage .hero-preview-stop { grid-template-columns:auto minmax(0,1fr); gap:8px; padding:3px 8px; border-radius:var(--radius-sm); }
+  main .home-stage .hero-preview-stop > div { display:flex; align-items:baseline; gap:6px; min-width:0; line-height:1.4; }
+  main .home-stage .hero-preview-stop > div > * { line-height:1.4; }
   main .home-stage .romance-hero p.hero-preview-time { margin:0; }
   main .home-stage .hero-preview-stop strong { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   main .home-stage .romance-hero .hero-preview-head p { font-size:14px; }
@@ -112,8 +125,8 @@ body:not(.show-date-plan) .home-stage .planner-heading { margin-bottom:14px; }
 #conditions .plan-steps-toggle[aria-pressed=true] { color:var(--brand-ink); }
 #conditions .plan-steps-toggle:focus-visible { outline:2px solid var(--brand-ink); outline-offset:2px; }
 @media(max-width:600px) {
-  #conditions.simple-plan-form { gap:12px; }
-  #conditions .plan-step-head { min-height:52px; padding:8px 12px; gap:10px; }
+  #conditions.simple-plan-form { gap:10px; padding-top:12px; }
+  #conditions .plan-step-head { min-height:48px; padding:6px 12px; gap:10px; }
   #conditions .plan-step-body { padding:2px 12px 14px; gap:12px; }
   #conditions details.simple-dream > summary { min-height:44px; padding-block:8px; }
   #conditions .plan-steps-bar { margin-top:-6px; }
@@ -124,9 +137,20 @@ body:not(.show-date-plan) .home-stage .planner-heading { margin-bottom:14px; }
 #conditions .plan-submit-summary { flex:1 1 auto; min-width:0; margin:0; color:var(--ink-secondary); font-size:14px; font-weight:600; line-height:1.45; overflow-wrap:anywhere; }
 #conditions .plan-submit-bar #submit-plan { flex:0 0 auto; width:auto; min-width:min(320px,58%); margin:0; padding-inline:22px; }
 @media(max-width:600px) {
-  #conditions .plan-submit-bar { gap:10px; margin:0 -6px; padding:8px 8px 8px 12px; }
+  #conditions .plan-submit-bar { gap:10px; margin:0 -6px; padding:6px 6px 6px 12px; }
   #conditions .plan-submit-summary { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:14px; }
-  #conditions .plan-submit-bar #submit-plan { min-width:0; min-height:52px; padding-inline:14px; font-size:16px; }
+  #conditions .plan-submit-bar #submit-plan { min-width:0; min-height:48px; padding-block:8px; padding-inline:14px; font-size:16px; }
+}
+/* 요약 글: 넓은 화면은 긴 글, 600px 이하는 짧은 글('지역을 골라 주세요' · '부산 해운대 · 12/25')만 보여 두 줄 안에서 잘리지 않는다(simple-form.js). */
+#conditions .plan-submit-short { display:none; }
+@media(max-width:600px) {
+  #conditions .plan-submit-long { display:none; }
+  #conditions .plan-submit-short { display:inline; }
+}
+/* 좁은 화면(420px 이하): 언제 단계의 날짜·시작·종료를 한 줄에 하나씩 둔다. 두 칸 배치(redesign.css)는 320px 에서 칸이 107px 라
+   '오전 11:00' 이 '오전 11' 로 잘렸다 — 단계 카드의 안쪽 여백(12px)이 폼 여백 안에 더해져 칸이 좁아진 것이다. */
+@media(max-width:420px) {
+  #conditions .plan-step .when-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
 }
 
 /* ---------- 5) 바닥글 '내 데이터 관리' 대화상자 ---------- */
@@ -142,10 +166,12 @@ footer .footer-privacy:focus-visible { outline:2px solid var(--brand-ink); outli
 @media(max-width:380px) {
   main .home-stage .romance-hero p.hero-preview-time { display:none; }
   .home-stage .hero-preview-body { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  main .home-stage .hero-preview-stop { padding:1px 6px; }
 }
 /* 아주 좁은 휴대폰: 고정 줄의 요약은 단계 머리에도 있어 빼고 추천 단추를 줄 가득 둔다. */
 @media(max-width:380px) {
   #conditions .plan-submit-summary { display:none; }
-  #conditions .plan-submit-bar { padding:8px; }
-  #conditions .plan-submit-bar #submit-plan { flex:1 1 auto; }
+  #conditions .plan-submit-bar { padding:6px; }
+  #conditions .plan-submit-bar #submit-plan { flex:1 1 auto; min-height:44px; }
+  #conditions .plan-step-head { min-height:44px; }
 }

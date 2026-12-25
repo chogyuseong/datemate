@@ -498,7 +498,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   PlanningStudy.mount(more);
   const submit=document.getElementById('submit-plan');submit.textContent='3가지 맞춤 코스 비교하기 →';
   // 아래 고정 줄(2026-12-25): 고른 조건 요약 + 추천 단추. 폼이 화면에 있는 동안 화면 아래(하단 메뉴 위)에 붙어 늘 보인다(home-stage.css).
+  // 요약은 긴 글(넓은 화면)과 짧은 글(600px 이하, 두 줄 안에 다 보이게)을 함께 두고 home-stage.css 가 하나만 보인다.
   const submitBar=node('div',undefined,'plan-submit-bar'),submitSummary=node('p','','plan-submit-summary');
+  const summaryLong=node('span','','plan-submit-long'),summaryShort=node('span','','plan-submit-short');submitSummary.append(summaryLong,summaryShort);
   submitBar.append(submitSummary,submit);
   form.append(optional,submitBar,node('p','조건에 맞는 후보가 부족하면 범위를 넓혀 찾고, 바뀐 조건을 알려드려요. 비용·이동 시간은 추정이 포함될 수 있어요.','hint'),
     button('내가 결정한 코스 다시 보기',()=>PlanningStudy.showDecisions(),'secondary saved-decisions'));
@@ -575,7 +577,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     for(const key in labels)if(steps[key].value.textContent!==labels[key])steps[key].value.textContent=labels[key];
     steps.where.section.classList.toggle('is-done',Boolean(area));
     const summary=area?`${area} · ${labels.when}`:'지역을 고르면 바로 추천받을 수 있어요';
-    if(submitSummary.textContent!==summary)submitSummary.textContent=summary;
+    const day=/^\d{4}-(\d{2})-(\d{2})$/.exec(f.visit_date.value),short=area?`${area}${day?` · ${Number(day[1])}/${Number(day[2])}`:''}`:'지역을 골라 주세요';
+    if(summaryLong.textContent!==summary)summaryLong.textContent=summary;
+    if(summaryShort.textContent!==short)summaryShort.textContent=short;
     const draft={region:area||null,date:f.visit_date.value,start:f.start.value,end:f.end.value,budget:free?null:Number(f.budget.value)||null};
     const key=JSON.stringify(draft);
     if(key!==lastDraft){lastDraft=key;document.dispatchEvent(new CustomEvent('datemate:plan-draft',{detail:draft}));}
