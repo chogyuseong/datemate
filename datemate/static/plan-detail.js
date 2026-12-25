@@ -136,6 +136,11 @@ function renderDetail() {
   }
   const p = selected,
     box = node('section', undefined, 'detail panel');
+  // 2026-12-25 화면 개편: 장소 카드 등장 효과는 새 코스를 처음 보일 때(제출·이어보기)와 코스를 바꿀 때(코스 탭·지도 탭)만 쓴다.
+  // 부르는 쪽이 markStopEntrance() 로 표시를 남기고 여기서 한 번 쓰고 지운다. 고정·체류 시간·펼침처럼 같은 코스를 다시 그릴 때 효과가 있으면
+  // 카드가 깜빡여 보인다. '움직임 줄이기' 기기에서는 처음부터 쓰지 않는다(results-flow.css 도 끈다).
+  const entrance = stopEntrancePending && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  stopEntrancePending = false;
   // 2026-11-25 상세 결과 시안에는 이 제목이 없다(위 조건 칩 줄이 날짜·시간·인원을 보여 줌). 화면 읽기·구역 표시줄(section-indicator.js)이
   // 이 h2 로 구역을 알기 때문에 지우지 않고 눈에만 숨긴다. 다시 보이게 하려면 'visually-hidden' 을 뺀다.
   const head = node('div', undefined, 'detail-header visually-hidden');
@@ -221,6 +226,8 @@ function renderDetail() {
     // 꼭 남길 것: .timeline-card>h4(지도·대화상자·지각 표시가 찾음, maps.js focusPlanStop·place-dialog.js·delay-check.js)와
     // .timeline-stamp(지각 미리 보기가 밀린 시각을 붙임, delay-check.js delaySimRefresh). 둘 다 이름·위치(카드 안)를 바꾸면 그 파일도 고친다.
     const stop = node('article', undefined, 'stop');
+    // 등장 효과(새 코스를 처음 보일 때·코스를 바꿀 때만, 아래 entrance): 장소 카드가 차례로 들어온다. 순번은 results-flow.css 가 지연으로 쓴다.
+    if (entrance) markEntering(stop, i);
     const body = node('div', undefined, 'timeline-card');
     // 분류 색(2026-11-26 시안: 카드 왼쪽 색 띠·번호 동그라미·시각 글자색이 분류마다 다름). 분류 이름은 아래 종류 그림과 같은 stopKindKey
     // (서버 분류 기준 cafe·meal·art·walk·make·play·rest·other), 색 값은 redesign.css 16) 의 --kind-*.
@@ -236,18 +243,14 @@ function renderDetail() {
     tags.append(node('span', placeKind(place), 'stop-tag step-category'));
     if (place.setting === 'indoor' || place.setting === 'outdoor') tags.append(node('span', place.setting === 'indoor' ? '실내' : '실외', 'stop-tag is-' + place.setting));
     if (place.reservation === true) tags.append(node('span', '예약 권장', 'stop-tag is-reserve'));
+    // 고정 단추는 '더보기'(아래 stopMore) 안에 있다. 접어 두어도 고정한 장소인 줄 알도록 위 줄 태그에 '고정됨'을 단다.
+    if (locks.has(i)) tags.append(node('span', '고정됨', 'stop-tag is-locked'));
     head.append(tags);
     // 체류 시간 −15분 · N분 · +15분(2026-11-26 시안). 저장된 코스(id)만 — 서버 지각 확인(delay-check.js changeStay)으로 다시 계산해 겹쳐 보인다.
     const stepper = stayStepper(p, i, stay, place);
     // 순서 ↑/↓(2026-11-26 요구 문서 Phase 3): 서버가 같은 규칙으로 다시 계산해 새 코스로 저장(POST reorder manual) → 알림의 [되돌리기].
     const mover = orderButtons(p, i, place);
-    // 두 단추 묶음은 .stop-controls 에 함께 담는다. 넓은 화면은 display:contents 라 예전처럼 머리 줄의 항목 그대로이고,
-    // 휴대폰(600px 이하)은 태그 아래 제 줄에서 체류 단추 · ↑↓ 가 함께 선다(redesign.css 22), 2026-11-28 아이폰 캡처: '−15분'이 잘리고 ↑↓ 만 떨어짐).
-    if (stepper || mover) {
-      const controls = node('div', undefined, 'stop-controls');
-      controls.append(...[stepper, mover].filter(Boolean));
-      head.append(controls);
-    }
+    // 2026-12-25 화면 개편: 두 단추 묶음은 위 줄에서 빼 '더보기'(stopMore) 맨 앞의 .stop-controls 에 담는다(아래 stopMore 호출).
     body.append(head, stopKindIcon(place), node('h4', place.name));
     if (place.address) body.append(node('p', place.address, 'stop-address'));
     // 네이버 지역 검색으로 찾은 장소: '네이버 검색결과' 표시와 원본 링크(특약 1.1·1.2). 21일이 지나 지운 장소는 안내만.
@@ -281,8 +284,15 @@ function renderDetail() {
       source.append(node('summary', '정보 출처'), linkedText('p', p.reasons[i], 'hint'));
       tipsBody.append(source);
     }
-    const buttons = node('div', undefined, 'actions');
-    buttons.append(button(locks.has(i) ? '● 고정됨' : '○ 장소 고정', () => togglePlanLock(p, i)), button('↻ 다른 장소로 바꾸기', () => showAlternatives(i)), button('장소 정보 · 질문', () => showPlace(place.id, p.conditions.mode)));
+    // 2026-12-25 화면 개편: 장소 카드에 늘 보이는 단추는 「네이버 지도 보기」(실제 장소)·「다른 장소로 바꾸기」·「장소 정보」 셋뿐이다.
+    // 고정·카카오맵 길찾기·코스 지도에서 보기와 체류 시간·순서는 '더보기'(stopMore, 펼침 기억 STOP_MORE_KEY) 안으로 옮겼다(지우지 않음).
+    // 단추는 순서(children[0]·[1])가 아니라 변수로 찾는다 — 자리를 옮겨도 끄는 단추가 바뀌지 않게.
+    const buttons = node('div', undefined, 'actions stop-actions'),
+      extra = node('div', undefined, 'actions stop-more-actions');
+    const lockButton = button(locks.has(i) ? '● 고정됨' : '○ 장소 고정', () => togglePlanLock(p, i)),
+      swapButton = button('↻ 다른 장소로 바꾸기', () => showAlternatives(i)),
+      infoButton = button('장소 정보 · 질문', () => showPlace(place.id, p.conditions.mode));
+    extra.append(lockButton);
     // 실제 장소는 「네이버 지도 보기」(오늘 영업시간·최근 리뷰 확인용, 2026-11-24 UX P1). 예전 「도착지 지도·길찾기 확인」은 앱 전용 주소(nmap://)라
     // 컴퓨터에서는 열리지 않았다. 길찾기는 구간 줄의 「길찾기 ▾」(plan-actions.js routeLine)에 있다. 체험 코스(가상 장소)는 지도에 없는 곳이라 달지 않는다.
     if (p.conditions.mode !== 'demo' && typeof placeMapLink === 'function') {
@@ -295,27 +305,29 @@ function renderDetail() {
         const anchor = link('카카오맵 길찾기 ↗', kakao);
         anchor.classList.add('stop-kakao-link');
         anchor.setAttribute('aria-label', `${i + 1}번 ${place.name}까지 카카오맵 길찾기 (새 탭)`);
-        buttons.append(anchor);
+        extra.append(anchor);
       }
     }
+    buttons.append(swapButton, infoButton);
     // 일정 카드 → 코스 지도(maps.js focusPlanMapStop, 리디자인 3단계): 지도의 이 장소 표시를 강조하고 지도를 그 위치로 옮긴다.
     // 지도 표시 → 일정 카드(focusPlanStop)의 반대 방향. 좌표가 없는 장소(보관 기간이 지나 지움)는 지도에 없어 달지 않는다.
     if (Number.isFinite(place.lat) && Number.isFinite(place.lon) && typeof focusPlanMapStop === 'function') {
       const show = button('코스 지도에서 보기', () => focusPlanMapStop(i), 'secondary stop-map-focus');
       show.setAttribute('aria-label', `${i + 1}번 ${place.name} 코스 지도에서 보기`);
-      buttons.append(show);
+      extra.append(show);
     }
     // 추천 이유·정보 확인은 '방문 팁' 접기의 맨 앞(사진·단추는 접기 밖).
     tipsBody.prepend(placeEvidencePanel(p, i));
     if (p.can_edit === false) {
-      buttons.children[0].disabled = true;
-      buttons.children[1].disabled = true;
+      lockButton.disabled = true;
+      swapButton.disabled = true;
     }
     // 보관 기간이 지난 장소가 있는 코스는 장소를 바꿀 수 없다(서버가 409, 위 planHistoryExpiredNote).
-    if (expired) buttons.children[1].disabled = true;
+    if (expired) swapButton.disabled = true;
+    const more = stopMore(i, place, [stepper, mover], extra);
     // 보관 기간이 지난 네이버 검색 장소는 장소 정보(사진·블로그·메뉴)를 다시 찾지 않는다(이름·주소가 지워짐).
     if (place.naver_expired) {
-      body.append(tips, buttons);
+      body.append(tips, buttons, more);
       stop.append(body);
       box.append(stop);
       return;
@@ -323,7 +335,7 @@ function renderDetail() {
     if (p.conditions.mode === 'real' && hasPlaceMenu(place)) tipsBody.append(restaurantMenuPanel(place));
     tipsBody.append(placeBlogPanel(place, p.conditions.mode));
     // 사진은 시안에 없지만 실제 장소에서는 고르는 데 중요해 접기 밖에 둔다(체험 코스는 '가상 장소 · 사진 없음' 한 줄).
-    body.append(placePhotoPanel(place, p.conditions.mode, false, true), tips, buttons);
+    body.append(placePhotoPanel(place, p.conditions.mode, false, true), tips, buttons, more);
     stop.append(body);
     // 자동차로 도착하는 장소는 바로 아래에 근처 주차장을 둔다(일정·비용에는 넣지 않음).
     box.append(stop, parkingPanel(p, i), mealSuggestionPanel(p, i));
@@ -440,6 +452,8 @@ function renderDetail() {
   // 지연 토글이 켜져 있으면 새로 그린 장소 칸에 다시 겹친다(코스가 바뀌었으면 새 코스로 다시 계산).
   if (typeof delaySimRefresh === 'function') delaySimRefresh(p);
   renderPlanMapCard();
+  // 지도 표시도 장소 카드와 같은 순서로 나타나게 한다(지도는 늦게 그려질 수 있어 잠시 지켜본다).
+  if (entrance) enterMapMarks();
   // 결과 화면 고정 윗줄·휴대폰 아래 막대의 공유·복사·지도 단추(plan-results.js syncResultsBars). 지도 자리가 생긴 뒤에 부른다.
   if (typeof syncResultsBars === 'function') syncResultsBars(p);
   // 부가 정보: 축제 구역 뒤 #plan-extras
@@ -491,6 +505,76 @@ function planMoreFold(key, title, hint) {
     } catch {}
   });
   return fold;
+}
+
+/* 장소 카드의 '더보기'(2026-12-25 화면 개편). 늘 보이는 단추 셋(네이버 지도 보기·다른 장소로 바꾸기·장소 정보) 밖의 조작을 모은다:
+   체류 시간 −15/+15(.stay-stepper)·순서 ↑/↓(.order-buttons) → 고정·카카오맵 길찾기·코스 지도에서 보기(.stop-more-actions).
+   펼침은 이 브라우저에 기억한다(STOP_MORE_KEY). 한 장소에서 펼치면 다음 그리기부터는 모든 장소가 펼친 채로 시작한다.
+   테스트는 tests/conftest.py PLAN_FOLDS_OPEN 이 이 키도 'open' 으로 넣어 예전처럼 펼친 화면에서 시험한다(기본 접힘은 test_living_results_ui.py).
+   인쇄에는 나오지 않는다(조작뿐, results-flow.css @media print). 키 이름을 바꾸면 conftest.py 도 같이 고친다. */
+const STOP_MORE_KEY = 'datemate:stop-more';
+
+function stopMore(i, place, controlGroups, extra) {
+  const fold = node('details', undefined, 'stop-more'),
+    summary = node('summary', undefined);
+  summary.append(node('span', '더보기', 'stop-more-title'), node('span', '고정 · 체류 시간 · 순서', 'stop-more-hint'));
+  summary.setAttribute('aria-label', `${i + 1}번 ${place.name} 더보기: 고정, 체류 시간, 순서, 지도`);
+  fold.append(summary);
+  const groups = controlGroups.filter(Boolean);
+  // 체류 단추 · ↑↓ 는 예전처럼 .stop-controls 에 함께 담는다(휴대폰 한 줄 배치 redesign.css 22)와 같은 이름).
+  if (groups.length) {
+    const controls = node('div', undefined, 'stop-controls');
+    controls.append(...groups);
+    fold.append(controls);
+  }
+  if (extra.children.length) fold.append(extra);
+  try {
+    fold.open = localStorage.getItem(STOP_MORE_KEY) === 'open';
+  } catch {}
+  fold.addEventListener('toggle', () => {
+    try {
+      localStorage.setItem(STOP_MORE_KEY, fold.open ? 'open' : 'closed');
+    } catch {}
+  });
+  return fold;
+}
+
+/* 등장 효과(2026-12-25 화면 개편). 새 코스를 처음 보일 때(app.js 제출·plan-progress.js 이어보기)와 코스를 바꿀 때(plan-results.js choose·
+   maps.js 지도 탭)만 부른다. 고정·체류 시간·펼침 같은 다시 그리기에는 부르지 않는다(카드가 깜빡여 보임).
+   카드 순번은 3에서 멈춘다(70ms 간격 × 3 + 320ms): 탭을 빠르게 눌러도 600ms 안에 모든 카드가 다 보인다(test_living_results_ui). */
+let stopEntrancePending = false;
+
+function markStopEntrance() {
+  stopEntrancePending = true;
+}
+
+function markEntering(element, index) {
+  element.classList.add('is-entering');
+  element.style.setProperty('--enter-i', String(Math.min(index, 3)));
+  // 효과가 끝난 뒤에는 표시를 지운다(같은 카드가 다른 이유로 다시 그려지지 않아도 남은 표시가 없게).
+  setTimeout(() => {
+    element.classList.remove('is-entering');
+    element.style.removeProperty('--enter-i');
+  }, 1200);
+}
+
+// 지도 표시: Leaflet 장소 원(.route-stop-circle)·네이버 표시(.route-stop-marker)는 지도가 그린 뒤에 생기고, 지도 라이브러리를 처음 받을 때는
+// 늦게 생긴다. 잠시(2.5초) 화면 갱신마다 새 표시를 찾아 그린 순서(= 장소 순서)대로 번호를 준다. 그 뒤 확대·축소로 다시 그린 표시에는 주지 않는다.
+// 효과는 표시 자체(원·안쪽 글자 칸)에만 건다 — Leaflet·네이버 지도가 표시 바깥 칸의 transform 으로 자리를 잡기 때문이다.
+function enterMapMarks() {
+  // 이 그리기의 지도 칸만 본다(그사이 고정 등으로 다시 그린 새 지도 칸의 표시에는 효과를 주지 않는다).
+  const until = performance.now() + 2500,
+    card = document.querySelector('.plan-map-card');
+  const tick = () => {
+    if (!card?.isConnected) return;
+    card.querySelectorAll('.route-stop-circle, .route-stop-marker').forEach((mark, index) => {
+      if (mark.dataset.enterI) return;
+      mark.dataset.enterI = String(index);
+      mark.style.setProperty('--enter-i', String(Math.min(index, 3)));
+    });
+    if (performance.now() < until) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 // 인쇄 / PDF: 비용표·합계·네 가지 확인은 '더 할 수 있는 것' 안에 있어 접혀 있으면 종이에 빠진다. 인쇄하는 동안만 펼쳤다가 끝나면 되돌린다.
