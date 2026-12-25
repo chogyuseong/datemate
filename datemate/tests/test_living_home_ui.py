@@ -266,6 +266,26 @@ def test_quick_start_chips_scroll_in_one_row(server, width):
         assert info["sw"] <= width, info
 
 
+# 2026-12-25 사용자 캡처(PC 에서 넷째 칩 '어색함 없는 서촌 소개팅'이 오른쪽에서 잘림): 601px 이상은 넘치면 줄을 바꿔 칩 넷이 모두 온전히 보이고,
+# 첫 칩 왼쪽이 제목 왼쪽과 맞는다. 자리 칩(index.html data-placeholder)도 같은 규칙이라 그리기 전후 높이가 같다(첫 화면 CLS).
+@pytest.mark.parametrize("width", [601, 768, 1024, 1100, 1280, 1366, 1920])
+def test_quick_start_chips_are_all_whole_from_tablet_up(server, width):
+    with browser_page(server, {"width": width, "height": 900}) as (page, _):
+        open_home(page, server)
+        info = page.evaluate("""(()=>{const q=document.querySelector('#hero-quick'),qb=q.getBoundingClientRect(),h1=document.querySelector('.hero-copy h1').getBoundingClientRect();
+          const chips=[...q.querySelectorAll('button')].map(b=>b.getBoundingClientRect());
+          return {count:chips.length,whole:chips.every(c=>c.left>=qb.left-.5&&c.right<=qb.right+.5&&c.right<=innerWidth),
+            scroll:q.scrollWidth-q.clientWidth,scrollLeft:q.scrollLeft,firstLeft:chips[0].left,titleLeft:h1.left,h:qb.height,sw:document.documentElement.scrollWidth};})()""")
+        assert info["count"] == 4 and info["whole"] and info["scroll"] <= 0 and info["scrollLeft"] == 0, info
+        assert abs(info["firstLeft"] - info["titleLeft"]) <= 1, info
+        assert info["sw"] <= width, info
+        # 자리 칩(서버가 준 index.html 그대로)을 같은 자리에 넣어 잰 높이 = 실제 칩 높이.
+        placeholder = page.evaluate("""(async()=>{const html=await (await fetch('/')).text();const doc=new DOMParser().parseFromString(html,'text/html');
+          const ghost=doc.querySelector('#hero-quick');ghost.id='hero-quick-ghost';const q=document.querySelector('#hero-quick');q.after(ghost);
+          const h=ghost.getBoundingClientRect().height;ghost.remove();return {has:ghost.hasAttribute('data-placeholder'),h};})()""")
+        assert placeholder["has"] and abs(placeholder["h"] - info["h"]) < 0.5, (placeholder, info)
+
+
 def test_preview_list_uses_general_names_only(server):
     with browser_page(server, PHONE) as (page, _):
         open_home(page, server)
