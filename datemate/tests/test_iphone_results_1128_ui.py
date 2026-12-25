@@ -62,8 +62,8 @@ def test_phone_section_bar_names_the_card_under_it(audit_page):
 
 HEAD = """card=>{const r=e=>e.getBoundingClientRect(),c=r(card),s=getComputedStyle(card);
   const left=c.left+parseFloat(s.borderLeftWidth)+parseFloat(s.paddingLeft),right=c.right-parseFloat(s.borderRightWidth)-parseFloat(s.paddingRight);
-  const head=card.querySelector('.stop-head'),stepper=head.querySelector('.stay-stepper'),order=head.querySelector('.order-buttons'),tags=head.querySelector('.stop-tags');
-  const parts=[...head.querySelectorAll('.stop-number,.timeline-stamp,.stop-tag,.stay-stepper button,.stay-value,.order-buttons button')];
+  const head=card.querySelector('.stop-head'),controls=card.querySelector('.stop-more .stop-controls'),stepper=controls.querySelector('.stay-stepper'),order=controls.querySelector('.order-buttons'),tags=head.querySelector('.stop-tags');
+  const parts=[...head.querySelectorAll('.stop-number,.timeline-stamp,.stop-tag'),...controls.querySelectorAll('.stay-stepper button,.stay-value,.order-buttons button')];
   return {left,right,
     outside:parts.filter(e=>r(e).left<left-.5||r(e).right>right+.5).map(e=>e.className+':'+e.textContent+':'+Math.round(r(e).left)+'-'+Math.round(r(e).right)),
     clipped:parts.filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent),
@@ -74,6 +74,8 @@ HEAD = """card=>{const r=e=>e.getBoundingClientRect(),c=r(card),s=getComputedSty
 
 
 def test_phone_stop_head_buttons_stay_inside_the_card(audit_page):
+    # 2026-12-25 화면 개편: 체류 단추·순서 단추는 머리 줄에서 장소 카드 '더보기'(details.stop-more, conftest 가 펼쳐 둠) 안의 .stop-controls 로
+    # 옮겼다. 같은 조건(카드 안쪽·잘림 없음·태그 줄 아래·375px 이상 한 줄)을 그 자리에서 본다.
     page, _, _ = audit_page
     page.set_viewport_size({"width": 1440, "height": 1000})
     generate(page)
@@ -81,7 +83,7 @@ def test_phone_stop_head_buttons_stay_inside_the_card(audit_page):
     cards = page.locator("#plan-detail .stop .timeline-card")
     assert (
         cards.count() >= 3
-        and page.locator("#plan-detail .stop-head .stay-stepper").count() == cards.count()
+        and page.locator("#plan-detail .stop-more .stay-stepper").count() == cards.count()
     )
     for width in PHONES:
         phone_results(page, width)

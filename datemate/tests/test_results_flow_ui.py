@@ -6,8 +6,9 @@ from pathlib import Path
 from test_functional_audit import audit_page, generate
 
 # DOM 순서대로 있어야 하는 결과 화면 구역. 없는 구역(조건 안내 등)은 건너뛴다.
-FLOW = ['#edit-conditions', '.results-area .section-heading h2', '#progress', '#results > .condition-differences',
-        '#results > .plan-option-tabs', '#results > .comparison-details', '#results > .plan-card.selected',
+# 2026-12-25 화면 개편(docs/superpowers/plans/2026-12-25-living-ui.md Task 3): 코스 탭이 맨 위, 달라진 조건 한 줄은 탭 바로 아래로 옮겼다.
+FLOW = ['#edit-conditions', '.results-area .section-heading h2', '#progress', '#results > .plan-option-tabs',
+        '#results > .condition-differences', '#results > .comparison-details', '#results > .plan-card.selected',
         '#plan-detail .detail-header h2', '#plan-detail .stop', '#plan-map-slot', '#plan-detail .execution-summary',
         '#plan-detail .cost-table-details', '#plan-detail .planning-decision', '#plan-detail .share-actions',
         '#festival-section', '#plan-extras .leisure-course-panel', '#plan-extras .chat-form']
