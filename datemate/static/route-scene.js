@@ -9,7 +9,7 @@
    움직임 줄이기(prefers-reduced-motion: reduce)에서는 아무것도 움직이지 않고 완성된 모습만 보인다.
    움직이는 속성은 transform·opacity·stroke-dashoffset 뿐(배치 이동 없음). 색은 motion.css 가 tokens.css 변수로 칠한다.
    끝없이 도는 걷는 점은 transform·opacity 만 바꾼다(2026-12-25 측정: offset-path/offset-distance 로 걸리던 때는 매 프레임 메인 스레드에서
-   다시 그려 CPU 6배 느린 조건에서 가만히 둬도 27~43% — 길 위 자리를 getPointAtLength 로 미리 뽑아 translate 키프레임으로 바꾼 뒤 1% 아래).
+   다시 그려 CPU 6배 느린 조건에서 가만히 둬도 27~43% — 길 위 자리를 getPointAtLength 로 미리 뽑아 translate 키프레임으로 바꾼 뒤 3% 안팎).
    tests/test_living_motion_ui.py 가 끝없는 애니메이션의 키프레임 속성과 점이 세 핀 위를 지나는지 본다. */
 (() => {
   const preview = document.querySelector('.hero-preview');
