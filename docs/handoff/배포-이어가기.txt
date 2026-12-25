@@ -5,7 +5,7 @@
 필요한 것만 순서대로 적은 것입니다. 기능 소개는 README.md, 상세 설정은 datemate/README.md 를 보세요.
 
 
-★ 지금 상태 (2026-12-08 기준)
+★ 지금 상태 (2026-12-25 기준)
 ----------------------------------------------------------------------
 main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니다(관리자 포함). 모든 변경은 브랜치 → PR → CI 5개
   (container·python-audit·security·test (sqlite)·test (postgres)) 성공 → 병합입니다. 브랜치가 main 최신이어야 병합됩니다.
@@ -21,8 +21,11 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
     - 375px: 첫 화면 제목 32.25px, 강릉 카드·칩 새 문구, 귀가지 칸은 토글을 켜야 보임.
   · 되돌리는 법: npx wrangler rollback 0c0c4b04(118차).
 
-다음에 이어서 할 일(2026-12-08 127차 배포 뒤, Mac):
-  운영 = 127차(아래), main 과 운영의 앱 코드 같음. 급한 할 일 없음. 받은 피드백 0건(반영한 4건 삭제).
+다음에 이어서 할 일(2026-12-25 128차 배포 뒤, Windows):
+  운영 = 128차(아래), main 과 운영의 앱 코드 같음. 가장 급한 것은 ①(2027-01-01 만료).
+  새로 남은 것: ㉠ 검색이 끝나 결과로 바뀔 때 화면이 크게 밀림(CLS 1440px 0.23~0.87, 390px 0.36~0.68, 128차 전에도 같음) — 축제 구역·진행 상자가 한꺼번에 바뀌는 것이 원인.
+     ㉡ QA 시트의 QA-21~25 를 '수정 완료'로. ㉢ production-status.yml 이 실제로 돌았는지 Actions 에서 확인(2026-12-25 15:34 까지 실행 기록 없음).
+     ㉣ 커밋하지 않은 neon.ts·package.json·package-lock.json(Neon 설정)을 남길지 사용자가 정할 것. ㉤ Copilot 설정의 Neon 전체 권한 API 키를 안 쓰면 폐기.
   ① [2026-12-28~31 — 꼭] 운영 근거 재확인 → 배포. data/operating_evidence.json 10건 checked_at 2026-12-02, valid_days 30 → 2027-01-01 만료.
      12-08 에 하면 만료가 6일만 늘어 미룸(사용자 결정). Google Calendar 2026-12-28 종일 알림 있음. 늦어도 12/31 배포.
      서울공예박물관 '2027년 1월부터 야간개관 확대'가 실제로 시작됐는지, 전시1동 외 동도 늘었는지 볼 것(지금 weekly_hours 없음).
@@ -51,6 +54,24 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
   배포 주의: wrangler deploy 전에 Docker Desktop 이 켜져 있어야 함(`open -a Docker` 뒤 `docker info`). 120차도 첫 시도는 Docker 꺼짐으로 실패.
   CI 주의: 화면 소스(주석 포함)에 새 한글 글자를 쓰면 test_core_fonts 의 core 글꼴 검사에 걸린다(PR #3 에서 '꺾' 하나로 실패).
     새 글자를 꼭 써야 하면 python scripts/build_core_fonts.py 로 woff2·line.css 를 다시 만들어 함께 커밋.
+
+128번째 배포(2026-12-25 Windows, main f39a0fe = PR #23·#24 병합, Version 26e87609-2330-4d3f-af0e-aaa5fbb5c695):
+  · 바뀐 것 ① 화면 개편(PR #24, 사용자 요청 '구식이고 유동적이지 않다'). 설계 docs/superpowers/specs/2026-12-25-living-ui-design.md, 계획 docs/superpowers/plans/2026-12-25-living-ui.md.
+    첫 화면: 코스 만들기 폼이 맨 위, 어디서 → 언제 → 어떻게 세 단계(static/simple-form.js, 키 datemate:form-steps), 추천 단추는 아래 고정 줄(.plan-submit-bar).
+      움직이는 예시 그림은 static/route-scene.js·motion.css, 배치는 home-stage.css. 데이터 관리는 바닥글 대화상자.
+    결과 화면: 코스 탭 → 달라진 조건 → 핵심 수치 → 일정. 장소 카드의 고정·체류·순서·카카오맵은 '더보기'(키 datemate:stop-more). results-flow.css, 기다리는 장면은 app.js searchRouteScene.
+    색: tokens.css 가 유일한 출처(산호 = 행동·길, --night = 고른 상태). 새 CSS 에 직접 색을 쓰면 tests/test_palette.py 가 실패함.
+    예전 화면 테스트는 conftest PLAN_FOLDS_OPEN 이 접힘을 펼쳐 둠. 첫 방문 화면을 재려면 sessionStorage 'datemate-test-folds'='default' 로 두고 localStorage 를 비운 뒤 다시 열 것.
+  · 바뀐 것 ② QA-21~25 와 6시간마다 운영 확인하는 production-status.yml(PR #23). orjson·pillow 5건은 사용자 승인으로 python-audit 예외(고친 버전이 나오면 지울 것).
+  · DB·API 변경 없음. PR CI 5개 성공(push·pull_request 두 번 모두), 로컬 전체 1,799 통과, npm run test:security 27 통과.
+  · 첫 CI 에서 실패한 것: ㉮ test_core_fonts[402] — 고정 줄의 둥근 모서리 41픽셀이 색 값 2 만큼 다름(Linux 에서만). 찍을 때 고정 줄을 static 으로 둠.
+      Linux 에서 먼저 보려면 python:3.12-bookworm + node 22 + playwright chromium 컨테이너로 재현됨. ㉯ 접힘 저장 전에 값을 읽은 테스트.
+  · 배포 전에 고친 성능 문제: 걷는 점을 offset-path 로 움직이니 CPU 6배 느린 조건에서 가만히 둬도 메인 스레드 42% → translate 키프레임으로 바꿔 3.3%.
+      끝없이 도는 애니메이션은 transform·opacity 만 쓸 것(test_living_motion_ui 가 확인).
+  · Windows 배포 주의: core.autocrlf=true 면 작업본이 CRLF 라 저장소와 내용이 달라짐. 깨끗한 worktree 에서 git -c core.autocrlf=false 로 받아(LF) npm ci → npm run cloudflare:deploy.
+  · 운영 확인(16분 접속 없이 둔 뒤, msedge 390·1366·1440px): 새 색·예시 그림·3단계 폼, 실제 장소(서울 성수) 추천 3안, 네이버 지도, 기다리는 장면 확인.
+      페이지 오류 0, 가로 넘침 0. 추천 시간은 자던 서버 18.3초, 깨어 있을 때 7.7초. 처음 찾는 동네(부암동) 2.4초 → 다시 0.4초. /shared·/feedback 200, 없는 주소 404.
+  · 되돌리는 법: npx wrangler rollback eb44bd03-ed51-4eef-81c6-d8a057d89847(127차). DB 변경 없음(QA-21~25 도 함께 되돌아감).
 
 127번째 배포(2026-12-08 Mac, main 5e4c166 = PR #21 병합, Version eb44bd03-ed51-4eef-81c6-d8a057d89847):
   · 바뀐 것: 피드백 관리 화면(/feedback/admin)에서 처리함 글을 색으로 구분(사용자 요청) — static/feedback-admin.js(상태 배지 .admin-state)·feedback.css 만.
