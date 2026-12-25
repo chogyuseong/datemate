@@ -20,7 +20,8 @@ STATIC = ROOT / 'static'
 # 2026-11-26: tokens.css(디자인 토큰, 변수만)를 style.css 바로 뒤에 모든 화면이 읽는다.
 PAGE_STYLESHEETS = {
     'index.html': ['style.css', 'tokens.css', 'location-picker.css', 'shell.css', 'readability.css', 'line.css',
-                   'home.css', 'results.css', 'place-photos.css', 'plan-map.css', 'server-wake.css', 'redesign.css'],
+                   'home.css', 'results.css', 'place-photos.css', 'plan-map.css', 'server-wake.css', 'redesign.css',
+                   'home-stage.css', 'motion.css'],
     'feedback.html': ['style.css', 'tokens.css', 'shell.css', 'readability.css', 'feedback.css', 'line.css', 'redesign.css'],
     'feedback-admin.html': ['style.css', 'tokens.css', 'readability.css', 'feedback.css', 'line.css'],
     'shared.html': ['style.css', 'tokens.css', 'readability.css', 'line.css', 'shared.css', 'server-wake.css'],
@@ -39,8 +40,11 @@ IMPORTANT_LIMITS = {
     # 2026-11-25 시안 결과 화면: results.css 장소 번호 동그라미의 !important 2개를 빼 112(색은 redesign.css 10)).
     # 2026-11-25 시안 코스 만들기 폼: home.css 의 빠른 칩(.quick-chip) 규칙 12개를 !important 없이 고쳐(칩 색은 redesign.css 9) 88 → 76.
     'redesign.css': 0,
+    # 2026-12-25 화면 개편(첫 화면 무대·3단계 폼 home-stage.css, 움직임 motion.css): redesign.css 뒤에 읽어 !important 없이 덮는다.
+    'home-stage.css': 0, 'motion.css': 0,
 }
-NEW_FILES = ('results.css', 'home.css', 'place-photos.css', 'plan-map.css', 'shell.css', 'shared.css', 'redesign.css')
+NEW_FILES = ('results.css', 'home.css', 'place-photos.css', 'plan-map.css', 'shell.css', 'shared.css', 'redesign.css',
+             'home-stage.css', 'motion.css')
 
 
 def _without_comments(text):

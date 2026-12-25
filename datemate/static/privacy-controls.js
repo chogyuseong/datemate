@@ -30,5 +30,29 @@
     }
   };
   section.append(title, description, retention, action, result);
-  document.querySelector('main').append(section);
+  // 2026-12-25 화면 개편: 홈 본문 맨 아래 카드였던 것을 바닥글 '내 데이터 관리' 단추로 여는 대화상자로 옮겼다(내용·삭제 동작은 그대로).
+  // 닫기: Esc·닫기 단추·바깥 누르기. 닫으면 연 단추로 포커스를 돌려준다.
+  const dialog = document.createElement('dialog');
+  dialog.className = 'privacy-dialog';
+  title.id = 'privacy-dialog-title';
+  dialog.setAttribute('aria-labelledby', title.id);
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'privacy-dialog-close';
+  close.setAttribute('aria-label', '닫기');
+  close.textContent = '✕';
+  close.onclick = () => dialog.close();
+  dialog.append(close, section);
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  const opener = document.createElement('button');
+  opener.type = 'button';
+  opener.className = 'footer-privacy';
+  opener.textContent = '내 데이터 관리';
+  opener.setAttribute('aria-haspopup', 'dialog');
+  opener.onclick = () => { if (!dialog.open) dialog.showModal(); };
+  dialog.addEventListener('close', () => opener.focus());
+  const footer = document.querySelector('body > footer');
+  const beside = footer?.querySelector('.footer-feedback');
+  if (beside) beside.after(opener); else (footer || document.querySelector('main')).append(opener);
+  document.body.append(dialog);
 })();

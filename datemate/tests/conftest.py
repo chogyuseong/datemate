@@ -71,8 +71,11 @@ _build_js_bundles()
 # 예전 화면 테스트 수백 개가 그 안의 단추를 바로 누르므로, 모든 브라우저 페이지에 '펼침'을 미리 넣는다.
 # 기본(접힘)을 보는 테스트는 sessionStorage 'datemate-test-folds' 를 'default' 로 두면 이 값을 넣지 않는다(tests/test_plan_more_ui.py).
 # 피드백 화면(/feedback…)은 저장소를 쓰지 않는지 시험하므로 넣지 않는다(test_user_feedback_ui).
+# 2026-12-25 첫 화면 3단계 폼(static/simple-form.js, 키 datemate:form-steps): 예전 테스트는 폼 칸을 바로 누르므로 '모두 펼치기'로 둔다.
+# 기본 단계 화면은 tests/test_living_home_ui.py 가 본다.
 PLAN_FOLDS_OPEN = """try{if(sessionStorage.getItem('datemate-test-folds')!=='default'&&!location.pathname.startsWith('/feedback')){
-localStorage.setItem('datemate:plan-more','open');localStorage.setItem('datemate:plan-extras-more','open');}}catch(e){}"""
+localStorage.setItem('datemate:plan-more','open');localStorage.setItem('datemate:plan-extras-more','open');
+localStorage.setItem('datemate:form-steps','all');}}catch(e){}"""
 try:
     from playwright.sync_api import Browser as _Browser
 
