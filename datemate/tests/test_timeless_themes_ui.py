@@ -30,14 +30,14 @@ TREND = ['봄', '여름', '가을', '겨울', '시즌', '트렌디', '추위', '
 # 카드를 누른 뒤 폼에 들어가야 하는 값(theme-cards.js values 그대로). 예산은 1인 금액 × 인원 2명.
 EXPECTED = {
     'meal-cafe': {'include_meal': True, 'priority': 'food', 'themes': ['카페·미식']},
-    'culture': {'themes': ['카페·미식', '문화·예술']},
+    'culture': {'include_meal': True, 'themes': ['문화·예술']},
     'craft': {'theme_mode': 'mix', 'priority': 'activity', 'include_meal': True, 'reservation': True, 'themes': ['카페·미식', '체험·제작']},
     'play': {'theme_mode': 'mix', 'priority': 'activity', 'include_meal': True, 'themes': ['레저·활동', '카페·미식', '오락·놀이']},
-    'walk': {'priority': 'talk', 'themes': ['카페·미식', '산책·풍경']},
+    'walk': {'include_meal': True, 'themes': ['산책·풍경']},
     'rest': {'stay_minutes': '120', 'count': '2', 'themes': ['카페·미식', '휴식·힐링']},
     'first-date': {'start': '14:00', 'end': '17:00', 'count': '2', 'max_walk': '15', 'meeting_type': 'first', 'priority': 'talk', 'themes': ['카페·미식', '문화·예술']},
-    'anniversary': {'reservation': True, 'count': '3', 'meeting_type': 'anniversary', 'budget': '200000', 'budget_unlimited': False, 'themes': ['카페·미식', '문화·예술']},
-    'after-work': {'start': '18:30', 'end': '21:30', 'count': '2', 'themes': ['카페·미식', '산책·풍경']},
+    'anniversary': {'reservation': True, 'count': '3', 'meeting_type': 'anniversary', 'budget': '200000', 'budget_unlimited': False, 'include_meal': True, 'themes': ['문화·예술']},
+    'after-work': {'start': '18:30', 'end': '21:30', 'count': '2', 'include_meal': True, 'themes': ['산책·풍경']},
     'indoor': {'setting': 'indoor', 'max_walk': '15', 'max_leg': '15', 'themes': ['카페·미식', '문화·예술', '체험·제작']},
     'short-walk': {'max_walk': '10', 'max_leg': '10', 'themes': []},
     'light-budget': {'budget': '60000', 'budget_unlimited': False, 'themes': []},

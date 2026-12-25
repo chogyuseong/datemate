@@ -79,7 +79,7 @@ def test_switching_themes_leaves_nothing_behind_and_clear_restores(audit_page):
     situation(page, 'after-work')
     fields = page.evaluate(FIELDS)
     assert (fields['max_walk'], fields['stay_minutes'], fields['start'], fields['end'], fields['count']) == ('', '60', '18:30', '21:30', '2')
-    assert page.evaluate(CHECKS)['themes'] == ['카페·미식', '산책·풍경']
+    assert page.evaluate(CHECKS)['themes'] == ['산책·풍경']
     # 동네까지 채우는 바로 시작 칩('강릉 커피거리 드라이브')으로 바꿔도 테마 값이 남지 않고, 그 칩의 이동 수단이 들어간다.
     page.evaluate("document.body.classList.remove('show-date-plan');scrollTo(0,0)")
     page.locator('#hero-quick button', has_text='강릉 커피거리 드라이브').click()
