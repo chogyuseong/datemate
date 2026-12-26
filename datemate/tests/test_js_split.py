@@ -108,9 +108,11 @@ ENTRY = {
     ("app.js", "search"): ("gate", {"ExploreView"}),
     # G2 코스 추천 제출(테마 카드 '이 조건으로 바로 추천받기'·바구니도 form.requestSubmit 으로 여기를 거친다)
     # markStopEntrance(plan-detail.js): 새 코스를 처음 보일 때 장소 카드 등장 효과를 켠다(2026-12-25 화면 개편). G2·G6 둘 다 기다린 뒤 부른다.
+    # syncConditionChips(condition-edit.js, 2026-12-26 결과 화면에서 조건 바로 고치기): 검색 중·끝난 뒤 윗줄 조건 칩을 다시 그린다.
+    # G2·G6 의 finally 와 beginPlanSearch 에서 window.syncConditionChips?.() 로 부른다 — 나중 묶음이 아직이면 칩 줄도 없어 그냥 넘어간다.
     ("app.js", "form.addEventListener('submit', async e => {"): (
         "gate",
-        RESULTS | {"FestivalPanel", "markStopEntrance"},
+        RESULTS | {"FestivalPanel", "markStopEntrance", "syncConditionChips"},
     ),
     # G3 ?plan= 직접 열기
     ("app.js", "init"): ("gate", RESULTS | {"FestivalPanel"}),
@@ -119,7 +121,10 @@ ENTRY = {
     # G9 새로고침 뒤 방금 본 결과 다시 보이기(2026-12-25 4차 QA-29): DatemateLater.need() 뒤 restoreShownPlans(plan-results.js)
     ("plan-progress.js", "PlanRestore"): ("gate", {"restoreShownPlans"}),
     # G6 남은 검색 이어보기
-    ("plan-progress.js", "resumeOnce"): ("gate", RESULTS | {"FestivalPanel", "markStopEntrance"}),
+    ("plan-progress.js", "resumeOnce"): (
+        "gate",
+        RESULTS | {"FestivalPanel", "markStopEntrance", "syncConditionChips"},
+    ),
     # G7 지도에서 고르기
     ("location-picker.js", "openLocationPicker"): (
         "gate",
@@ -129,7 +134,7 @@ ENTRY = {
     ("planning-outcomes.js", "PlanningStudy"): ("gate", {"openDialog"}),
     # gate 를 지난 뒤에만 불린다(제출 처리, resumeOnce).
     ("app.js", "values"): ("inner", {"FestivalPanel", "includedPlaces"}),
-    ("app.js", "beginPlanSearch"): ("inner", {"renderPlanMapCard"}),
+    ("app.js", "beginPlanSearch"): ("inner", {"renderPlanMapCard", "syncConditionChips"}),
     # 결과 화면·장소 정보 창(나중 묶음 코드)에서만 불린다.
     ("app.js", "rememberVerifiedMapTarget"): ("inner", {"markIdentity", "markTourHours"}),
     ("recommendation-feedback.js", "conditionDifferences"): ("inner", {"mealRescuePanel"}),

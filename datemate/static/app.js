@@ -5,6 +5,9 @@ let statusData, plans = [],
   selected = null,
   locks = new Set(),
   mode = 'real';
+// 마지막으로 보낸 추천 조건(제출 때 values() 결과). 검색 중·결과가 없을 때 결과 화면 조건 칩이 이 값을 그린다(condition-edit.js syncConditionChips).
+// 이어보기처럼 보낸 조건을 모르면 null.
+let searchConditions = null;
 
 function showPlannerPage(results, navigate = true) {
   document.body.classList.toggle('show-date-plan', results);
@@ -638,6 +641,8 @@ function beginPlanSearch() {
   window.syncResultsTab?.();
   selected = null;
   locks.clear();
+  searchConditions = null;
+  window.syncConditionChips?.();
   const detail = $('#plan-detail');
   detail.replaceChildren();
   $('#results').replaceChildren(detail);
@@ -750,6 +755,9 @@ form.addEventListener('submit', async e => {
       };
     mode = data.mode;
     beginPlanSearch();
+    // 검색 중에는 윗줄 조건 칩이 새 조건을 눌리지 않게 보인다. 결과가 없거나 실패해도 이 조건으로 칩이 남는다(condition-edit.js).
+    searchConditions = data;
+    window.syncConditionChips?.();
     setTab(false);
     showPlannerPage(true);
     $('#progress').append(node('p', '적용 조건: ' + FormState.summary(data), 'applied-conditions'));
@@ -775,6 +783,7 @@ form.addEventListener('submit', async e => {
     }
   } finally {
     submit.disabled = false;
+    window.syncConditionChips?.();
     // 기다리는 장면은 검색 중에만 둔다(성공·실패·취소 모두). 실패 안내·완료 글은 그 자리를 덮어쓰지만 취소는 #progress 를 그대로 둔다.
     $('#progress .search-route')?.remove();
     $('#progress').classList.remove('is-searching');

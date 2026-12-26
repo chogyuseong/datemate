@@ -53,6 +53,9 @@
   .results-area .results-bar #edit-conditions { flex:0 0 auto; padding-inline:12px; }
   .results-area .results-bar .results-meta { flex:1 1 0; flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; }
   .results-area .results-bar .results-meta > * { flex:0 0 auto; }
+  /* 조건 칩(단추, condition-edit.js)의 고치는 창이 열리면 윗줄을 두 줄로 나눠 창을 칩 줄 아래 전체 폭에 둔다(칩 줄 안에 두면 옆 넘김에 잘린다). */
+  .results-area .results-bar:has(> .condition-editor:not([hidden])) { flex-wrap:wrap; }
+  .results-area .results-bar .condition-editor { max-width:none; max-height:none; padding:14px; }
   .results-area #progress:not(.is-searching):not(:empty) { margin-bottom:10px; }
   #results > :is(.plan-option-tabs,.condition-differences,.results-kpis,.results-checks) { margin-bottom:10px; }
   /* 짧은 코스 카드: 제목(인쇄 제목) · 이 코스가 맞는 이유만. 수치 칸(.stats: 비용·이동·전체 시간)은 바로 위 핵심 수치 줄과 코스 탭에
