@@ -107,7 +107,8 @@ function renderResults(result={}){
   const c=(selected||plans[0])?.conditions;
   const title=$('#results-title');
   if(title)title.textContent=c&&plans.length?`${resultsArea(c)} 맞춤 데이트 코스 ${plans.length}가지를 찾았어요`:'맞춤 코스 비교';
-  const meta=$('#results-meta');if(meta)meta.replaceChildren(...(c?resultsConditionChips(c):[]));
+  // 조건 칩 줄(#results-meta)은 누르면 그 항목만 고치는 단추다(condition-edit.js). 검색 중·결과가 없을 때는 보낸 조건(searchConditions)으로 그린다.
+  syncConditionChips();
   // 탭을 누르면 탭 표시만 바로 바꿔 화면에 내보내고(INP), 결과 전체·상세·지도는 다음 화면 갱신 뒤에 그린다.
   // 전에는 누른 순간 결과 전체와 지도를 다시 만들고 장소마다 패널을 붙여, 중급 휴대폰에서 누른 뒤 화면이 멈춰 보였다.
   // 상세가 어느 코스를 그린 것인지는 #plan-detail 의 data-plan-id 로 알 수 있다(renderDetail).
@@ -229,14 +230,7 @@ function durationText(minutes){
 }
 // 머리말 조건 칩에 쓰는 지역 이름: 출발지 이름의 앞부분(' · 현재 위치'·' 지역 중심' 뗌), 없으면 시·도.
 function resultsArea(c){return (c.origin?.name||c.region||'').split(' · ')[0].replace(/ 지역 중심$/,'').replace(/ (?:\S+역)$/,'')||c.region||'';}
-// 조건 칩: [지역] [날짜(요일) 시작~끝] [N인] [예산 N원|예산 무관] [도보 N분 제한](도보 제한을 정했을 때만, 초록).
-function resultsConditionChips(c){
-  const d=c.visit_date?new Date(c.visit_date+'T00:00'):null,day=d&&!Number.isNaN(d.getTime())?`${d.getMonth()+1}.${d.getDate()}(${'일월화수목금토'[d.getDay()]}) `:'';
-  const won=n=>n>=10000&&n%10000===0?`${n/10000}만원`:Number(n).toLocaleString('ko-KR')+'원';
-  const chips=[[resultsArea(c),'is-area'],[`${day}${c.start}~${c.end}`,''],[`${c.people||2}인`,''],[c.budget_unlimited?'예산 무관':`예산 ${won(Number(c.budget)||0)}`,'']];
-  if(c.max_walk)chips.push([`도보 ${c.max_walk}분 제한`,'is-safe']);
-  return chips.filter(([t])=>t).map(([text,cls])=>node('span',text,'condition-chip '+cls));
-}
+// 조건 칩([지역] [날짜(요일) 시작~끝] [N인] [예산 N원|예산 무관] [도보 N분 제한])은 condition-edit.js ConditionEdit.items 가 만든다.
 // 조건 충족 칩(시안 '예산 12만원 이내 충족 · 전체 도보 25분 제한 충족 · 식사 1회 균형 배치'): 서버 판정(condition_checks)만 옮긴다.
 // met·estimated 는 충족(초록), unmet 은 '확인 필요'(주황). 판정이 없으면 칩을 만들지 않는다.
 function resultsCheckChips(p){

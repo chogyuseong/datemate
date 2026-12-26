@@ -68,7 +68,12 @@ async function openLocationPicker(kind){
     candidate={...candidate,name:regionSelect.value+' · 지도에서 선택',region:regionSelect.value};
     picked.textContent='선택한 위치: '+candidate.name;confirm.disabled=false;
   };
-  content.append(searchForm,message,results,canvas);
+  // 「내 위치 찾기」(2026-12-26 사용자 요청): 지도 영역 오른쪽 위에 겹쳐 둔다(확대 단추는 왼쪽 위, 저작권 표시는 아래).
+  // 지도 상자(canvas) 밖의 형제라 지도 라이브러리가 상자 안을 바꿔도 남고, 누름이 지도 누름(지도에서 선택)으로 가지 않는다.
+  const mapBox=node('div',undefined,'location-map-box'),locate=button('내 위치 찾기',()=>findMe(),'secondary location-locate');
+  const locateStatus=node('p','','hint location-locate-status');locateStatus.setAttribute('role','status');
+  mapBox.append(canvas,locate);
+  content.append(searchForm,message,results,mapBox,locateStatus);
   footer.append(picked,regionBox,confirm);
   let candidate=null,marker=null,map=null,naverMap=null,naverMarker=null,regionCheck=0;
   const previous=locationState[kind]||locationState.origin||{lat:37.5665,lon:126.978};
@@ -85,7 +90,8 @@ async function openLocationPicker(kind){
     // 귀가지는 시·도를 바꾸지 않는다.
     if(kind==='origin')resolveRegion(candidate);
   }
-  async function resolveRegion(point){
+  // suffix: 이름 뒤에 붙일 말(지도 누름 ' · 지도에서 선택', 내 위치 ' · 현재 위치' — 조건 화면 현재 위치 칩과 같은 이름).
+  async function resolveRegion(point,suffix=' · 지도에서 선택'){
     const token=++regionCheck,current=()=>token===regionCheck&&canvas.isConnected&&$('#dialog').open;
     confirm.disabled=true;picked.textContent='선택한 위치의 시·도를 확인하고 있어요…';
     let data=null;
@@ -96,17 +102,50 @@ async function openLocationPicker(kind){
     }
     if(!current())return;
     if(data?.status==='ok'&&data.region){
-      candidate={...point,name:(data.label||data.region)+' · 지도에서 선택',region:data.region};
+      candidate={...point,name:(data.label||data.region)+suffix,region:data.region};
       picked.textContent='선택한 위치: '+candidate.name;confirm.disabled=false;return;
     }
     candidate={...point,region:null};
     picked.textContent=data?.message||'선택한 위치의 시·도를 확인하지 못했어요. 시·도를 직접 골라 주세요.';
     regionSelect.value='';regionBox.hidden=false;
   }
-  content.append(button('지도 중심을 선택',()=>{
+  const centerButton=button('지도 중심을 선택',()=>{
     const center=naverMap?naverMap.getCenter():map?.getCenter();
     if(center)pickOnMap(naverMap?center.lat():center.lat,naverMap?center.lng():center.lng);
-  },'secondary full'),node('p','지도 클릭·터치로 선택할 수 있습니다. 키보드로 지도를 이동한 뒤 ‘지도 중심을 선택’을 사용할 수도 있어요.','hint'));
+  },'secondary full');
+  content.append(centerButton,node('p','지도 클릭·터치로 선택할 수 있습니다. 키보드로 지도를 이동한 뒤 ‘지도 중심을 선택’을 사용할 수도 있어요.','hint'));
+  function moveMap(lat,lon,zoom){
+    if(map)map.setView([lat,lon],zoom,{animate:false});
+    if(naverMap){naverMap.setCenter(new naver.maps.LatLng(lat,lon));naverMap.setZoom?.(zoom);}
+  }
+  // 내 위치: 읽기·안내 글·기준값은 조건 화면의 현재 위치 칩과 같다(simple-form.js readCurrentPosition, 1km·20km).
+  // 1km 이내는 그곳을 선택, 1–20km 는 선택하되 오차를 알림, 20km 초과·정확도 모름은 지도만 옮기고 직접 누르게 한다. 확정은 아래 단추로(바로 적용하지 않는다).
+  // 출발지는 지도 누름과 같은 시·도 확인(resolveRegion)을 거치고, 귀가지는 시·도를 바꾸지 않는다. 실패하면 창 안에 알리고 앞서 고른 위치는 그대로 둔다.
+  // 찾는 동안 다른 곳을 고르거나(choose 가 regionCheck 를 올린다) 창을 닫으면 늦게 온 위치는 버린다.
+  async function findMe(){
+    if(locate.disabled)return;
+    if(!navigator.geolocation){locateStatus.textContent='이 브라우저에서는 현재 위치를 쓸 수 없어요. 주소를 검색하거나 지도를 눌러 골라 주세요.';return;}
+    // 지금 진행 중인 시·도 확인은 건드리지 않는다(실패하면 앞서 고른 위치가 그대로 남아야 한다).
+    const turn=regionCheck,current=()=>turn===regionCheck&&canvas.isConnected&&$('#dialog').open;
+    locate.disabled=true;locateStatus.textContent='내 위치를 찾고 있어요…';
+    try{
+      let position;
+      try{position=await readCurrentPosition(()=>{if(current())locateStatus.textContent=LOCATION_RETRY;});}
+      catch(error){if(current())locateStatus.textContent=error.message+' 주소를 검색하거나 지도를 눌러 골라 주세요.';return;}
+      if(!current())return;
+      const lat=position.coords.latitude,lon=position.coords.longitude,meters=Number(position.coords.accuracy),known=Number.isFinite(meters);
+      if(!known||meters>ROUGH_LIMIT_METERS){
+        moveMap(lat,lon,13);
+        locateStatus.textContent=known?`대략적인 위치예요(오차 ${distanceText(meters)}). 오차가 너무 커서 이 위치로 정하지 않고 지도만 옮겼어요. 맞는 곳을 지도를 눌러 골라 주세요.`
+          :'위치의 정확도를 알 수 없어 지도만 내 위치 근처로 옮겼어요. 맞는 곳을 지도를 눌러 골라 주세요.';
+        return;
+      }
+      choose({name:kind==='origin'?'현재 위치':'현재 위치의 '+title,lat,lon});
+      if(kind==='origin')resolveRegion(candidate,' · 현재 위치');
+      locateStatus.textContent=meters<=PRECISE_METERS?'지도를 내 위치로 옮기고 선택했어요. 맞으면 아래 단추로 정해 주세요.'
+        :`대략적인 위치예요(오차 ${distanceText(meters)}). 지도를 옮기고 선택했어요. 다르면 지도를 눌러 다시 골라 주세요.`;
+    }finally{locate.disabled=false;}
+  }
   root.append(content,footer);
   searchForm.onsubmit=async event=>{
     event.preventDefault();searchButton.disabled=true;results.replaceChildren();message.classList.remove('visually-hidden');message.textContent='주소를 검색하고 있어요…';
@@ -136,7 +175,11 @@ async function openLocationPicker(kind){
     naver.maps.Event.addListener(naverMap,'click',event=>pickOnMap(event.coord.lat(),event.coord.lng()));
   }catch{message.textContent='네이버 지도에 연결하지 못해 OpenStreetMap 지도를 사용합니다.';}}
   // 공개 지도(Leaflet)는 여기서 처음 불러온다. 받지 못하면 지도 없이 주소 검색만 쓴다.
-  if(!naverMap&&!await loadLeaflet().then(()=>true,()=>false))message.textContent='지도를 불러오지 못했어요. 주소 검색을 이용해 주세요.';
+  if(!naverMap&&!await loadLeaflet().then(()=>true,()=>false)){
+    message.textContent='지도를 불러오지 못했어요. 주소 검색을 이용해 주세요.';
+    // 지도가 없으면 내 위치 단추를 지도 자리 대신 아래 줄에 둔다(위치 선택은 그대로 된다).
+    locate.classList.add('is-inline');centerButton.before(locate);
+  }
   else if(!naverMap&&canvas.isConnected&&$('#dialog').open){
     map=L.map(canvas,{scrollWheelZoom:false,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([previous.lat,previous.lon],15);locationMap=map;
     const credit=document.createElement('a');credit.href='https://www.openstreetmap.org/copyright';credit.target='_blank';credit.rel='noopener';credit.textContent=statusData?.map_tile_attribution||'© OpenStreetMap contributors';

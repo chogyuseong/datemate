@@ -8,6 +8,46 @@
    어디서(지역) → 언제(날짜·시간·날씨) → 어떻게(예산·이동 수단·활동). 단계마다 머리(button.plan-step-head)에 고른 값을 적고, 기본은 지금 단계 하나만 펼친다.
    '모두 펼치기'는 이 브라우저에 기억한다(localStorage datemate:form-steps='all'). 추천 단추는 아래 고정 줄(.plan-submit-bar)에서 늘 보인다.
    고른 값이 바뀌면 document 에 'datemate:plan-draft'(region·date·start·end·budget)를 보낸다 — 첫 화면 예시 그림(route-scene.js)이 듣는다. */
+// 현재 위치 읽기. 조건 화면의 '현재 위치' 칩(아래 useCurrentLocation)과 지도에서 고르기 창의 '내 위치 찾기'(location-picker.js)가 함께 쓴다.
+// 코스 장소는 출발지 반경 2.5km(기본) 안에서 찾으므로 오차 1km 이내(PRECISE_METERS)면 같은 동네로 보고 바로 쓴다.
+// 20km(ROUGH_LIMIT_METERS)를 넘으면 IP·통신사 기준 위치라 다른 시·군·시·도일 수 있어 그 위치로 정하지 않는다.
+const PRECISE_METERS=1000,ROUGH_LIMIT_METERS=20000;
+const LOCATION_HELP={
+  1:'위치 권한이 허용되지 않았어요. 브라우저 주소창 왼쪽의 사이트 정보(자물쇠) 아이콘에서 위치를 ‘허용’으로 바꾼 뒤 다시 눌러 주세요.',
+  2:'기기가 현재 위치를 알아내지 못했어요. 기기의 위치 서비스를 켜고(Windows: 설정 › 개인 정보 및 보안 › 위치) 와이파이를 켠 뒤 다시 눌러 주세요.',
+  3:'현재 위치를 확인하는 데 시간이 너무 오래 걸렸어요. 잠시 뒤 다시 눌러 주세요.'
+};
+const LOCATION_RETRY='정확한 위치를 받지 못해 대략적인 위치로 한 번 더 확인하고 있어요…';
+function readPosition(options){return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,options));}
+function distanceText(meters){if(meters<1000)return '약 '+Math.max(100,Math.round(meters/100)*100)+'m';const km=meters/1000;return '약 '+(km<10?Math.round(km*10)/10:Math.round(km))+'km';}
+// 정확한 위치(GPS·와이파이)를 먼저 새로 요청하고, 시간 초과일 때만 낮은 정확도로 한 번 더 시도한다(onRetry: 다시 시도하기 직전에 부른다).
+// 실패하면 Error(사용자용 안내 글, code = 위치 오류 번호).
+async function readCurrentPosition(onRetry){
+  try{return await readPosition({enableHighAccuracy:true,timeout:15000,maximumAge:0});}
+  catch(error){
+    if(error?.code!==3)throw Object.assign(Error(LOCATION_HELP[error?.code]||'현재 위치를 확인하지 못했어요.'),{code:error?.code});
+    onRetry?.();
+    try{return await readPosition({enableHighAccuracy:false,timeout:20000,maximumAge:60000});}
+    catch(again){throw Object.assign(Error(LOCATION_HELP[again?.code]||LOCATION_HELP[3]),{code:again?.code});}
+  }
+}
+// 인기 동네 칩과 지역 검색 결과 다루기. 조건 화면(아래)과 결과 화면의 지역 칩 창(condition-edit.js, 2026-12-26)이 함께 쓴다.
+// 칩 가운데 preset 이 있는 것은 이름 있는 출발지(theme-cards.js AREA_PRESETS)를 그대로 쓴다(값을 한 곳에서 관리).
+// 연남·서촌은 AREA_PRESETS 에 없어 기준 역 좌표를 여기 둔다(연남 = 2호선 홍대입구역, 서촌 = 3호선 경복궁역 — 서촌은 theme-cards.js
+// HERO_QUICK_STARTS 와 같은 값). 출발지 이름은 시·도로 시작해야 서버의 지역 일치 검증을 통과한다. 칩마다 {label,state,origin,lat,lon}.
+const AREA_SPOTS=[
+  {label:'서울 성수',preset:'서울 성수'},
+  {label:'서울 연남·홍대',state:'서울',origin:'서울 연남 홍대입구역 지역 중심',lat:37.5572,lon:126.9245},
+  {label:'서울 서촌·안국',state:'서울',origin:'서울 서촌 경복궁역 지역 중심',lat:37.5757,lon:126.9735},
+  {label:'부산 해운대',preset:'부산 해운대'},
+  {label:'강릉 안목',preset:'강릉 안목해변'},
+  {label:'경주 황리단길',preset:'경주 황리단길'},
+  {label:'제주 애월',preset:'제주 애월'}
+].map(spot=>spot.preset?{...spot,...AREA_PRESETS[spot.preset]}:spot);
+// 지역 검색(/locations/search) 결과의 시·도. 모르면 ''(그 결과는 고를 수 없다).
+function pointRegion(point){return regionFromAddress(point.road_address)||regionFromAddress(point.jibun_address)||regionFromAddress(point.name);}
+// 출발지 이름은 시·도로 시작해야 서버의 시·도·주소 일치 검증을 통과한다.
+function pointOriginName(point,area){const address=String(point.road_address||point.jibun_address||point.name||'').trim();return regionFromAddress(address)===area?address:area+' '+address;}
 document.addEventListener('DOMContentLoaded',()=>{
   const form=document.getElementById('conditions');
   const retained=document.createElement('div');retained.hidden=true;retained.id='automatic-plan-settings';
@@ -29,19 +69,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const unlimited=form.elements.budget_unlimited;
   function setUnlimited(on){if(!unlimited||unlimited.checked===on)return;unlimited.checked=on;unlimited.dispatchEvent(new Event('change',{bubbles:true}));}
 
-  // 1. 어디로 갈까요?: 인기 동네 칩(시안 순서) + 오른쪽 '전국 17 시·도' 고르기 + 현재 위치·지역 칸 검색·지도에서 고르기.
-  // 칩 가운데 preset 이 있는 것은 이름 있는 출발지(theme-cards.js AREA_PRESETS)를 그대로 쓴다(값을 한 곳에서 관리).
-  // 연남·서촌은 AREA_PRESETS 에 없어 기준 역 좌표를 여기 둔다(연남 = 2호선 홍대입구역, 서촌 = 3호선 경복궁역 — 서촌은 theme-cards.js
-  // HERO_QUICK_STARTS 와 같은 값). 출발지 이름은 시·도로 시작해야 서버의 지역 일치 검증을 통과한다.
-  const HOTSPOTS=[
-    {label:'서울 성수',preset:'서울 성수'},
-    {label:'서울 연남·홍대',state:'서울',origin:'서울 연남 홍대입구역 지역 중심',lat:37.5572,lon:126.9245},
-    {label:'서울 서촌·안국',state:'서울',origin:'서울 서촌 경복궁역 지역 중심',lat:37.5757,lon:126.9735},
-    {label:'부산 해운대',preset:'부산 해운대'},
-    {label:'강릉 안목',preset:'강릉 안목해변'},
-    {label:'경주 황리단길',preset:'경주 황리단길'},
-    {label:'제주 애월',preset:'제주 애월'}
-  ];
+  // 1. 어디로 갈까요?: 인기 동네 칩(AREA_SPOTS, 이 파일 맨 위) + 오른쪽 '전국 17 시·도' 고르기 + 현재 위치·지역 칸 검색·지도에서 고르기.
   // '시·도 직접 선택'은 좌표를 지어내지 않는다: 고른 시·도의 중심가 이름으로 위치 검색(/locations/search)을 돌려 결과에서 고르게 한다.
   // 검색어를 바꾸려면 여기만 고친다(첫 결과가 엉뚱하면 사용자가 칸에 다시 검색할 수 있다).
   const REGION_HUBS={서울:'시청역',부산:'서면역',대구:'동성로',인천:'송도 센트럴파크',광주:'충장로',대전:'은행동',울산:'삼산동',세종:'나성동',경기:'수원역',
@@ -65,9 +93,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       if(statusData)run();else areaStatus.textContent='장소 정보를 불러오지 못했어요. 새로고침한 뒤 다시 눌러 주세요.';
     });
   }
-  // 칩마다 출발지(state·origin·lat·lon). preset 칩은 AREA_PRESETS 의 값을 읽는다.
-  const spots=HOTSPOTS.map(spot=>spot.preset?{...spot,...AREA_PRESETS[spot.preset]}:spot);
-  const areaChips=spots.map(spot=>{
+  const areaChips=AREA_SPOTS.map(spot=>{
     const item=chip(spot.label,()=>whenReady(()=>{
       applyArea(spot.state,{name:spot.origin,lat:spot.lat,lon:spot.lon});
       areaStatus.textContent=withObjectParticle(spot.label)+' 데이트할 지역으로 골랐어요.';refresh();advance('where');
@@ -108,9 +134,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   resultList.addEventListener('mousedown',event=>event.preventDefault());
   let searchResults=[],activeIndex=-1,searching=false,appliedOrigin=locationState.origin;
   const selectedName=()=>locationState.origin?.name||'';
-  function regionOf(point){return regionFromAddress(point.road_address)||regionFromAddress(point.jibun_address)||regionFromAddress(point.name);}
-  // 출발지 이름은 시·도로 시작해야 서버의 시·도·주소 일치 검증을 통과한다.
-  function originNameOf(point,area){const address=String(point.road_address||point.jibun_address||point.name||'').trim();return regionFromAddress(address)===area?address:area+' '+address;}
+  const regionOf=pointRegion,originNameOf=pointOriginName;
   function closeResults(){searchStatus.classList.remove('visually-hidden');resultHolder.replaceChildren(resultList);resultList.hidden=true;resultList.replaceChildren();searchResults=[];activeIndex=-1;originInput.setAttribute('aria-expanded','false');originInput.removeAttribute('aria-activedescendant');}
   function setActive(index){
     activeIndex=index;
@@ -208,17 +232,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(!searching&&!originHost.contains(document.activeElement)&&resultList.hidden&&originInput.value!==selectedName())originInput.value=selectedName();
   }
 
-  // 1-2. 현재 위치. 오차(coords.accuracy)를 보고, 정확하지 않으면 조용히 적용하지 않고 고르게 한다.
-  // 코스 장소는 출발지 반경 2.5km(기본) 안에서 찾으므로 오차 1km 이내면 같은 동네로 보고 바로 쓴다.
-  // 20km 를 넘으면 IP·통신사 기준 위치라 다른 시·군·시·도일 수 있어 적용 버튼 없이 검색으로 안내한다.
-  const PRECISE_METERS=1000,ROUGH_LIMIT_METERS=20000;
-  const LOCATION_HELP={
-    1:'위치 권한이 허용되지 않았어요. 브라우저 주소창 왼쪽의 사이트 정보(자물쇠) 아이콘에서 위치를 ‘허용’으로 바꾼 뒤 다시 눌러 주세요.',
-    2:'기기가 현재 위치를 알아내지 못했어요. 기기의 위치 서비스를 켜고(Windows: 설정 › 개인 정보 및 보안 › 위치) 와이파이를 켠 뒤 다시 눌러 주세요.',
-    3:'현재 위치를 확인하는 데 시간이 너무 오래 걸렸어요. 잠시 뒤 다시 눌러 주세요.'
-  };
-  function readPosition(options){return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,options));}
-  function distanceText(meters){if(meters<1000)return '약 '+Math.max(100,Math.round(meters/100)*100)+'m';const km=meters/1000;return '약 '+(km<10?Math.round(km*10)/10:Math.round(km))+'km';}
+  // 1-2. 현재 위치(읽기·안내 글·기준값은 이 파일 맨 위 readCurrentPosition). 오차(coords.accuracy)를 보고, 정확하지 않으면 조용히 적용하지 않고 고르게 한다.
   function closeLocationChoice(){locationChoice.hidden=true;locationChoice.replaceChildren();}
   function toSearch(text){areaStatus.textContent=text+' 아래 ‘데이트할 지역’ 칸에 동네·역·주소를 입력해 검색할 수도 있어요.';originInput.focus();}
   function applyHere(area,origin,meters){
@@ -244,14 +258,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     here.disabled=true;areaStatus.textContent='현재 위치를 확인하고 있어요…';
     try{
       let position;
-      // 정확한 위치(GPS·와이파이)를 먼저 새로 요청하고, 시간 초과일 때만 낮은 정확도로 한 번 더 시도한다.
-      try{position=await readPosition({enableHighAccuracy:true,timeout:15000,maximumAge:0});}
-      catch(error){
-        if(error?.code!==3){toSearch(LOCATION_HELP[error?.code]||'현재 위치를 확인하지 못했어요.');return;}
-        areaStatus.textContent='정확한 위치를 받지 못해 대략적인 위치로 한 번 더 확인하고 있어요…';
-        try{position=await readPosition({enableHighAccuracy:false,timeout:20000,maximumAge:60000});}
-        catch(again){toSearch(LOCATION_HELP[again?.code]||LOCATION_HELP[3]);return;}
-      }
+      try{position=await readCurrentPosition(()=>{areaStatus.textContent=LOCATION_RETRY;});}
+      catch(error){toSearch(error.message);return;}
       const lat=position.coords.latitude,lon=position.coords.longitude,meters=Number(position.coords.accuracy);
       let data=null;
       try{data=await api('/locations/region',{lat,lon});}catch{}

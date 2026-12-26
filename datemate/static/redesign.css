@@ -629,6 +629,44 @@ html body > header nav > button.nav-results { display:none; }
   html:has(body.show-date-plan .results-area:not([hidden]) .results-bar) { scroll-padding-top:calc(var(--site-header-height,88px) + 80px); }
 }
 @media(max-width:800px) { .results-bar-actions { display:none; } }
+/* 조건 칩은 단추다(2026-12-26, condition-edit.js): 누르면 칩 줄 아래 #condition-editor(윗줄의 자식, 한 줄 전체)에 그 항목만 고치는 창이 열린다.
+   누르는 높이는 결과 화면의 다른 단추처럼 44px(윗줄 「조건 수정하기」와 같은 높이라 줄 높이는 그대로). 글자 옆 작은 화살표(V자)는 '눌러서 고칠 수 있음' 표시(테두리로 그림 — 글자가 아니라 낭독·글자 비교에 끼지 않는다). 인쇄에는 단추가 나오지 않으므로 .condition-print 글 한 줄. */
+button.condition-chip { min-height:44px; gap:6px; font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+button.condition-chip::after { content:''; width:6px; height:6px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-2px) rotate(45deg); opacity:.6; }
+button.condition-chip[aria-expanded="true"]::after { transform:translateY(1px) rotate(225deg); }
+button.condition-chip:not(.is-area):not(:disabled):hover { border-color:var(--ink-primary); }
+button.condition-chip[aria-expanded="true"] { box-shadow:0 0 0 3px var(--night-ring); }
+.condition-print { display:none; }
+.condition-editor { flex:1 0 100%; order:10; max-width:640px; max-height:calc(100vh - var(--site-header-height,88px) - 120px); overflow:auto; padding:16px; border:1px solid var(--line); border-radius:16px; background:var(--bg-surface); box-shadow:0 8px 24px color-mix(in srgb,var(--ink-primary) 10%,transparent); }
+.condition-editor-title { margin:0 0 2px; font-size:17px; color:var(--ink-primary); }
+.condition-editor-hint { margin:0 0 12px; font-size:13px; }
+.condition-editor-row { display:grid; grid-template-columns:minmax(150px,1.4fr) repeat(2,minmax(100px,1fr)); gap:0 10px; }
+.condition-editor-field { margin:0 0 10px; font-size:14px; font-weight:700; color:var(--ink-primary); }
+.condition-editor-field input { min-height:44px; font-size:16px; }
+.condition-editor-check { min-height:44px; margin:0 0 4px; gap:8px; font-size:15px; }
+.condition-editor-note { margin:0 0 8px; font-size:14px; color:var(--ink-secondary); }
+.condition-editor-error { margin:0 0 10px; font-size:14px; }
+.condition-editor-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:6px; }
+.condition-editor-actions button { min-height:44px; padding:8px 20px; border-radius:var(--radius-pill); font-weight:700; }
+@media(max-width:600px) { .condition-editor-row { grid-template-columns:1fr 1fr; } .condition-editor-row .is-date { grid-column:1 / -1; } }
+/* 지역 창: 인기 동네 칩(.quick-chip, home.css) · 검색 칸 · 결과 단추. 네이버 결과는 블록(.naver-result-block, naver-attribution.js) 안에. 흐린 항목 = 시·도를 몰라 고를 수 없음. */
+.condition-area-spots { margin-bottom:8px; }
+.condition-area-search-row { display:flex; align-items:flex-end; gap:8px; }
+.condition-area-search-row .condition-editor-field { flex:1; min-width:0; }
+.condition-area-search-row .condition-area-search { min-height:44px; margin-bottom:10px; padding:8px 18px; border-radius:var(--radius-pill); font-weight:700; }
+.condition-area-status { margin:0 0 8px; font-size:13px; }
+.condition-area-results { display:grid; gap:8px; max-height:260px; overflow:auto; margin-bottom:8px; }
+.condition-area-results:empty { display:none; }
+.condition-area-results .naver-result-body { display:grid; gap:8px; }
+.condition-area-result { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg-surface); color:var(--ink-primary); text-align:left; }
+.condition-area-result:hover,.condition-area-result:focus-visible { border-color:var(--night); }
+.condition-area-result[aria-pressed="true"] { border-color:var(--night); background:var(--night-soft); box-shadow:inset 0 0 0 1px var(--night); }
+.condition-area-result[aria-disabled="true"] { opacity:.55; cursor:not-allowed; }
+.condition-area-result strong,.condition-area-address { display:block; overflow-wrap:anywhere; }
+.condition-area-address { font-size:13px; color:var(--ink-secondary); }
+.condition-area-picked { margin:0 0 8px; font-size:14px; font-weight:700; color:var(--ink-primary); overflow-wrap:anywhere; }
+.condition-area-picked:empty { display:none; }
+@media(max-width:600px) { .condition-area-search-row { flex-wrap:wrap; } .condition-area-search-row .condition-area-search { width:100%; margin-top:-4px; } }
 .results-actionbar { display:none; }
 @media(max-width:720px) {
   body.show-date-plan .results-area:not([hidden]) .results-actionbar:not([hidden]) { position:fixed; z-index:41; left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom));
@@ -641,6 +679,7 @@ html body > header nav > button.nav-results { display:none; }
   .results-actionbar .results-actionbar-ticket { border:0; background:var(--brand-primary); color:var(--on-brand); }
 }
 @media(max-width:360px) { .results-actionbar button { font-size:14px; gap:4px; } .results-actionbar svg { display:none; } }
+@media print { .results-bar .condition-editor { display:none; } .results-bar .condition-print { display:block; margin:0; color:var(--ink-primary); } }
 @media print { .results-bar .results-bar-actions,body.show-date-plan .results-area:not([hidden]) .results-actionbar:not([hidden]) { display:none; } .results-bar { position:static; border:0; } }
 
 

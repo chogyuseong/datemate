@@ -186,7 +186,7 @@ async function resumeOnce(id){
     try{if(!festival&&selected)FestivalPanel.restore(selected.conditions);}catch{}
     renderResults(result);renderDetail();document.querySelector('#progress').textContent=`검색 복원 완료 · ${plans.length}개 일정`+PlanPreview.summary();
   }catch(error){if(error.searchKind!=='superseded')showSearchFailure(error);}
-  finally{submit.disabled=false;document.querySelector('#progress .search-route')?.remove();document.querySelector('#progress').classList.remove('is-searching');document.querySelector('#results').setAttribute('aria-busy','false');}
+  finally{submit.disabled=false;window.syncConditionChips?.();document.querySelector('#progress .search-route')?.remove();document.querySelector('#progress').classList.remove('is-searching');document.querySelector('#results').setAttribute('aria-busy','false');}
 }
 function showSearchFailure(error){
   if(error.searchKind==='superseded')return;
