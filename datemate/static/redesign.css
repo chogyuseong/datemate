@@ -639,9 +639,21 @@ html body > header nav > button.nav-results { display:none; }
   .results-bar { position:sticky; top:calc(var(--site-header-height,88px) + 8px); z-index:20; margin:8px -4px 20px; padding:8px 12px; }
   /* 고정 윗줄(약 66px)이 있는 동안 '…로 이동'(scrollIntoView·앵커)이 내용을 윗줄 밑에 숨기지 않게 스크롤 여백을 그만큼 늘린다
      (readability.css 의 html scroll-padding-top = 머리글 + 16px). 윗줄 높이를 바꾸면 80px 도 같이 고친다. */
+  /* 지도 칸이 넓어져 윗줄이 좁다: 단추·칩 안쪽 여백을 줄여 1440px 에서 한 줄에 둔다(누르는 높이 44px 그대로). */
+  .results-bar { column-gap:8px; }
+  .results-bar .results-meta { gap:4px; flex-basis:auto; }
+  .results-bar .results-meta button { padding-inline:10px; }
+  .results-bar :is(#edit-conditions,.results-bar-actions button) { padding-inline:12px; }
   html:has(body.show-date-plan .results-area:not([hidden]) .results-bar) { scroll-padding-top:calc(var(--site-header-height,88px) + 80px); }
 }
-@media(max-width:800px) { .results-bar-actions { display:none; } }
+/* 1399px 이하: 윗줄 공유 두 단추는 뺀다 — 801px 이상은 오른쪽 지도 바로 아래(.rail-share), 휴대폰은 아래 막대에 같은 단추가 늘 보인다. 윗줄은 한 줄(칩은 옆으로 넘긴다)이라 내려 읽을 때 화면을 덜 가린다. */
+@media(max-width:1399px) { .results-bar-actions { display:none; } }
+@media(min-width:801px) and (max-width:1399px) {
+  .results-bar { flex-wrap:nowrap; }
+  .results-bar #edit-conditions { flex:none; }
+  .results-bar .results-meta { flex:1 1 0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  .results-bar .results-meta > * { flex:none; }
+}
 /* 조건 칩은 단추다(2026-12-26, condition-edit.js): 누르면 칩 줄 아래 #condition-editor(윗줄의 자식, 한 줄 전체)에 그 항목만 고치는 창이 열린다.
    누르는 높이는 결과 화면의 다른 단추처럼 44px(윗줄 「조건 수정하기」와 같은 높이라 줄 높이는 그대로). 글자 옆 작은 화살표(V자)는 '눌러서 고칠 수 있음' 표시(테두리로 그림 — 글자가 아니라 낭독·글자 비교에 끼지 않는다). 인쇄에는 단추가 나오지 않으므로 .condition-print 글 한 줄. */
 button.condition-chip { min-height:44px; gap:6px; font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
