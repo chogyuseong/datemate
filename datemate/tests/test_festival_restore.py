@@ -208,7 +208,8 @@ def test_shared_link_shows_the_fixed_festival_before_the_places(audit_page):
     assert block.count() == 1 and block.is_visible()
     assert block.locator('h2').inner_text() == '점검 등불축제 · 11:00~12:00'
     # 축제는 의견을 고르는 장소 칸(article)이 아니고, 첫 장소보다 앞에 있다. 의견 선택은 장소 2곳뿐이다.
-    assert block.locator('select').count() == 0 and page.locator('#shared-form select').count() == 2
+    # 2026-12-28 공유 화면 iOS 느낌 개편: 의견 고르기 칸(select)이 장소마다 단추 넷(role=group, aria-pressed)으로 바뀌어 단추를 누른다(값은 숨은 칸 input[name=장소 id]).
+    assert block.locator('[role=group]').count() == 0 and page.locator('#shared-form [role=group]').count() == 2
     assert page.evaluate("""()=>{const f=document.querySelector('.shared-festival-visit'),s=document.querySelector('#shared-places article');
         return !!(f.compareDocumentPosition(s)&Node.DOCUMENT_POSITION_FOLLOWING);}""")
     assert '입장 마감' not in block.inner_text()

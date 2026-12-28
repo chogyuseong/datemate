@@ -143,7 +143,9 @@ def test_card_tones_and_drawn_colors_come_from_tokens():
     page = (STATIC / 'not-found.html').read_text(encoding='utf-8')
     root = dict(re.findall(r'--([\w-]+):(' + HEX + r')', page))
     same = {'ink': 'ink-primary', 'muted': 'ink-secondary', 'hong': 'brand-ink', 'line': 'line', 'platform': 'bg-canvas',
-            'brand-primary': 'brand-primary', 'on-brand': 'on-brand', 'night': 'night'}
+            'brand-primary': 'brand-primary', 'on-brand': 'on-brand', 'night': 'night',
+            # 2026-12-28: 404 화면도 낮 하늘 바탕(공유 화면과 같은 위·가운데 색).
+            'sky-top': 'sky-day-top', 'sky-mid': 'sky-day-mid'}
     assert {k: root.get(k) for k in same} == {k: t[v] for k, v in same.items()}
     icon = (STATIC / 'favicon.svg').read_text(encoding='utf-8')
     assert set(c.upper() for c in re.findall(HEX, icon)) <= values | {'#FFFFFF'}

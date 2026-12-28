@@ -58,13 +58,6 @@ header .brand-name small { font-size:13px; color:var(--muted); }
 main :is(.place-card,.meal-card,.place-photo-panel,.place-blogs) :is(p,.hint,.small,small,.menu-checked,.photo-credit) { font-size:14px; line-height:1.8; color:var(--muted); }
 main :is(.meal-card,.place-blogs,.place-photo-panel) a { font-size:14px; line-height:1.8; overflow-wrap:anywhere; color:var(--hong); font-weight:650; }
 
-/* Shared Partner Voting Page (shared.html) */
-#shared-places { display:grid; margin:20px 0 24px; }
-#shared-form button.primary {
-  min-height:50px;
-  padding:12px 28px;
-  font-size:16px;
-}
 
 dialog :is(p,li,dd,dt,.hint,.small) { font-size:15px; line-height:1.8; }
 dialog :is(label,summary,button,input,select,textarea) { font-size:16px; }

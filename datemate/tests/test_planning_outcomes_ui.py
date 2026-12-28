@@ -46,15 +46,16 @@ def test_shared_must_conflict_resolves_and_survives_guest_reload(audit_page):
     guest=context.new_page()
     try:
         guest.goto(base+token,wait_until='networkidle')
-        guest.locator('#shared-form select').first.select_option('no')
+        # 2026-12-28 공유 화면 iOS 느낌 개편: 의견 고르기 칸(select)이 장소마다 단추 넷(role=group, aria-pressed)으로 바뀌어 단추를 누른다(값은 숨은 칸 input[name=장소 id]).
+        guest.locator('#shared-form [role=group]').first.get_by_role('button',name='빼주세요').click()
         guest.get_by_role('button',name='내 의견 전달하기',exact=True).click()
         guest.wait_for_function("document.querySelector('#shared-status').textContent.includes('의견을 전달')")
         page.get_by_role('button',name='상대방 의견 새로고침',exact=True).click()
         page.wait_for_function("document.querySelector('.partner-agreement').textContent.includes('의견 조정 필요')")
         assert page.get_by_role('button',name='합의한 취향으로 다시 계산',exact=True).is_disabled()
         guest.reload(wait_until='networkidle')
-        assert guest.locator('#shared-form select').first.input_value()=='no'
-        guest.locator('#shared-form select').first.select_option('neutral')
+        assert guest.locator('#shared-form input[type=hidden]').first.input_value()=='no'
+        guest.locator('#shared-form [role=group]').first.get_by_role('button',name='상관없어요').click()
         guest.get_by_role('button',name='내 의견 전달하기',exact=True).click()
         guest.wait_for_function("document.querySelector('#shared-status').textContent.includes('의견을 전달')")
         page.get_by_role('button',name='상대방 의견 새로고침',exact=True).click()
