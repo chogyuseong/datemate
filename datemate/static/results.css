@@ -157,7 +157,7 @@
 .detail>:is(.parking-panel,.meal-suggestions)::before { top:-1px; bottom:-17px; }
 .detail>.stop::after { content:''; position:absolute; z-index:1; top:24px; left:calc(var(--rail-x) - var(--rail-gap) - 6px); width:18px; height:18px; box-sizing:border-box;
   border:5px solid var(--rail-from,var(--sky-day-rail)); border-radius:50%; background:var(--bg-surface); }
-.detail .stop { margin:0; padding:0 0 6px; border:0; }
+.detail .stop { margin-block:0; padding:0 0 6px; border:0; }
 
 /* 시각 도장·순번 동그라미: 카드 머리 줄(redesign.css 10) .stop-head). 순번은 지도 번호와 같은 숫자. */
 .detail .timeline-stamp { min-width:0; text-align:left; font-variant-numeric:tabular-nums; }
@@ -824,9 +824,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .section-heading .small { margin-left:auto; font-size:10px; }
 @media(max-width:760px) { .section-heading .small { font-size:9px; } }
 .section-heading #result-count { font-size:14px; color:var(--muted); }
-.section-heading .step { display:none; }
 .results-area { min-width:0; }
-#planner-section .results-area { min-width:0; }
 
 /* 상세 패널: 상자 없이 바탕 위에 카드들이 놓인다(2026-12-28 iOS 느낌 개편). 레일 칸 폭 변수는 위 '일정의 장소 칸'. */
 .detail { margin-top:30px; }

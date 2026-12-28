@@ -155,7 +155,9 @@ main .photo-arrow { width:44px; height:44px; min-height:44px; font-size:28px; li
 .place-photo-panel .photo-counter { font-size:14px; }
 .plan-photo-details { margin-top:14px; }
 
-.place-photo-panel { background:#fff!important; border:1px solid var(--line)!important; border-radius:10px!important; }
+/* 일정 장소 카드 안(.timeline-card)에서는 테두리 상자 없이 카드에 그대로 놓는다(2026-12-28 iOS 느낌 개편 — 상자 속 상자를 없앴다). */
+.place-photo-panel:not(.timeline-card *) { background:#fff!important; border:1px solid var(--line)!important; border-radius:10px!important; }
+.timeline-card .place-photo-panel { padding:0; }
 .photo-viewport { background:var(--platform); border-radius:0; }
 .place-photo img { background:var(--platform); border-radius:0; }
 :is(main,dialog) .place-photo figcaption { font-size:14px!important; line-height:1.6; color:var(--muted); }
@@ -164,7 +166,7 @@ main .photo-arrow { width:44px; height:44px; min-height:44px; font-size:28px; li
 .photo-arrow:hover { background:var(--hong); }
 .photo-counter { background:var(--ink); }
 .photo-eyebrow { display:block; font-size:14px; letter-spacing:0; color:var(--muted); }
-.photo-empty-card { background:var(--platform); color:var(--ink); border-radius:0; }
+.photo-empty-card { background:var(--platform); color:var(--ink); border-radius:var(--radius-lg); }
 .detail .photo-copy-fold { grid-column:auto; align-self:start; }
 .detail .place-photo-panel .photo-more { justify-self:start; }
 /* 사진 칸 정렬(2026-11-20, 사용자 스크린샷: 제주 애월 코스의 장소 사진 3칸·식당 카드 '고이정'·일정 카드 '한담해변').
