@@ -51,9 +51,8 @@ def test_walker_lights_each_stop_in_turn(server):
         page.wait_for_function("document.querySelector('.route-scene').dataset.state==='idle'", timeout=8000)
         page.evaluate("""window.__lit=[];setInterval(()=>{const on=[...document.querySelectorAll('.hero-preview-stop')].findIndex(s=>s.classList.contains('is-active'));
           if(on>=0&&window.__lit[window.__lit.length-1]!==on)window.__lit.push(on);},50);""")
-        page.wait_for_function("window.__lit.length>=3", timeout=15000)
-        lit = page.evaluate("window.__lit")
-        assert lit[:3] in ([0, 1, 2], [1, 2, 0], [2, 0, 1]), lit
+        # 차례대로 한 바퀴(0→1→2)를 도는지 본다. CI 컴퓨터가 잠깐 멈추면 한 칸을 못 보고 [0, 1, 0] 이 되기도 해서(2026-12-29) 다음 바퀴까지 기다린다.
+        page.wait_for_function("window.__lit.some((v,i,a)=>v===0&&a[i+1]===1&&a[i+2]===2)", timeout=30000)
         assert len(page.locator(".route-scene .scene-pin").all()) == 3
         assert page.locator(".route-scene .scene-route").count() == 1 and page.locator(".route-scene .scene-walker").count() == 1
 
