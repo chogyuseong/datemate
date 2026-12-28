@@ -196,6 +196,15 @@ body:has(.results-area > #progress.is-searching) > footer { display:none; }
 @media(max-width:800px) {
   .results-area:not(:has(#results .plan-card)) .results-heading .visit-check-note { display:none; }
 }
+/* 축제 바로가기는 데스크톱(지도 칸이 옆에 있는 801px 이상)에서도 제목 줄 아래 제 줄에서 시작한다(휴대폰은 redesign.css 에서 이미 제 줄).
+   2026-12-29 133번째 배포 운영 확인(1440px 밀림 합 0.127): 축제 수가 오면 '서울 축제 보기 ↓'가 '서울 축제 18건 보기 ↓'로 길어져
+   제목 줄에 들어가지 못하고 다음 줄로 내려가, 그 아래 결과 전체가 47px 밀렸다(결과가 나온 뒤 1초쯤, layout-shift 의 sources 로 확인).
+   빈 줄 나눔(::before, 높이 0)을 결과 수 뒤·바로가기 앞에 둔다. 줄 사이 간격(.results-heading row-gap 4px)이 한 번 더 생기지 않게 위로 4px 당긴다.
+   601~800px(결과가 한 열)는 제목 줄이 넓어 길어진 단추도 제목 옆에 남으므로(768px 밀림 0) 예전 배치 그대로 둔다. */
+@media(min-width:801px) {
+  .results-area .results-heading::before { content:''; order:1; flex-basis:100%; margin-top:-4px; }
+  .results-area .results-heading .festival-jump { order:2; }
+}
 
 /* ---------- '움직임 줄이기': 효과 없이 완성된 모습 ---------- */
 @media(prefers-reduced-motion:reduce) {

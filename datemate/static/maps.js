@@ -182,8 +182,8 @@ function festivalMapNote(note,items,plan){
 }
 
 /* 지도의 장소 번호 표시(1..N, 출발·귀가 제외)를 누르면 코스 상세(#plan-detail)의 같은 순번 장소 카드로 스크롤하고
-   카드 제목(h4)에 키보드 포커스를 옮긴다(데스크톱 오른쪽 패널·휴대폰 일정 뒤 지도 모두). 스크롤은 behavior 를 주지 않아
-   html 의 scroll-behavior(동작 줄이기면 auto)를 따르고, 머리 가림은 html 의 scroll-padding-top 이 맡는다.
+   카드 제목(h4)에 키보드 포커스를 옮긴다(데스크톱 오른쪽 패널·휴대폰 일정 뒤 지도 모두). 스크롤은 festivals.js scrollIntoViewSettled 가
+   맡는다(동작 줄이기면 바로, 늦게 길어지는 칸이 있어도 끝까지). 머리 가림은 html 의 scroll-padding-top 이 맡는다.
    제목은 원래 포커스를 받지 않으므로 tabindex=-1 을 잠시 붙이고(이미 있으면 그대로), 포커스가 떠나면 우리가 붙인 것만 뗀다.
    포커스 표시는 plan-map.css(.timeline-card>h4.map-stop-target:focus) — 마우스로 누른 뒤의 스크립트 포커스는 :focus-visible 이 아니라서 따로 둔다. */
 function focusPlanStop(index){
@@ -195,7 +195,7 @@ function focusPlanStop(index){
     title.classList.add('map-stop-target');
     title.addEventListener('blur',()=>{title.classList.remove('map-stop-target');if(added)title.removeAttribute('tabindex');},{once:true});
   }
-  stop.scrollIntoView({block:'start'});
+  scrollIntoViewSettled(stop);
   title.focus({preventScroll:true});
   return true;
 }
@@ -223,7 +223,7 @@ function focusPlanMapStop(index){
     none:`지도를 불러오지 못해 ${name} 위치를 표시하지 못했어요. 장소 목록의 네이버 지도 링크를 이용해 주세요.`,nowhere:`${name}는 위치 정보가 없어 지도에 표시하지 못해요.`}[state];
   if(back){back.hidden=!mobile;back.dataset.index=String(index);back.textContent=`${index+1}번 일정으로 돌아가기`;}
   if(mobile){
-    (status||wrap||card).scrollIntoView({block:'start'});
+    scrollIntoViewSettled(status||wrap||card);
     back?.focus({preventScroll:true});
   }else if(wrap){
     // 패널 카드(넘김 가능) 안에서 지도 칸(.naver-plan-map, 공개 지도도 같은 class)이 보이게 필요한 만큼만 넘긴다(안내 줄은 패널에서 화면 읽기 전용, redesign.css).
@@ -467,8 +467,14 @@ function drawPlanMap(plan,afterCanvas=null){
           }}
           for(const {food,labels} of locations.values()){
             const label=labels.join(' / ');
+            // 여러 장소의 주변 식당에 든 같은 식당(합친 표시): 장소 번호 합침(.route-stop-merged)처럼 알약에 '1-3 외 1'로 짧게 보인다.
+            // 2026-12-29 133번째 배포 운영 확인: '2-2 / 2-1 / 3-3'이 38px 동그라미 밖으로 나와 옆 표시와 겹쳤다.
+            // 전체 번호는 title·정보창 제목, 화면 읽기 글(.visually-hidden — 보이는 짧은 글은 aria-hidden)에 그대로 둔다.
+            // 보안: content 에는 번호·고정 문구만(식당 이름은 title·정보창 텍스트로만). 너비 56px = plan-map.css .restaurant-marker-merged, 기준점은 그 가운데.
+            const merged=labels.length>1,width=merged?56:38;
+            const text=merged?'<span aria-hidden="true">'+labels[0]+' 외 '+(labels.length-1)+'</span><span class="visually-hidden">'+label+'</span>':label;
             const marker=new naver.maps.Marker({map,position:coord(food),title:label+' · '+food.name,
-              icon:{content:'<span class="route-marker restaurant-marker">'+label+'</span>',anchor:new naver.maps.Point(19,19)}});
+              icon:{content:'<span class="route-marker restaurant-marker'+(merged?' restaurant-marker-merged':'')+'">'+text+'</span>',anchor:new naver.maps.Point(width/2,19)}});
             const content=node('div',undefined,'restaurant-map-info');content.append(node('strong',label+' · '+food.name),node('p',food.address||''),placeMapLink('네이버 지도에서 메뉴보기 ↗',food));
             const info=new naver.maps.InfoWindow({content});naver.maps.Event.addListener(marker,'click',()=>info.open(map,marker));
             bounds.extend(coord(food));count++;
