@@ -126,6 +126,7 @@ function stayStepper(p, i, stay, place) {
 function railStage(p, clock) {
   return typeof DatemateSky === 'object' && /^\d{1,2}:\d{2}$/.test(String(clock || '')) ? DatemateSky.stageAt(p.conditions.visit_date, clock) : 'day';
 }
+
 function paintRail(el, p, from, to = from) {
   if (!(el instanceof Element)) return el;
   el.style.setProperty('--rail-from', `var(--sky-${railStage(p, from)}-rail)`);

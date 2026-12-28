@@ -204,10 +204,9 @@ def test_phone_area_search_row_is_spaced_and_aligned(audit_page):
         page.wait_for_timeout(50)
         box = lambda s: page.locator(s).bounding_box()  # noqa: E731
         chips, host = box("#conditions .area-group .quick-chips"), box("#origin-location")
-        field, search, row, picker = (
+        field, search, picker = (
             box("#origin-location .origin-search input"),
             box("#origin-location .origin-search-button"),
-            box("#origin-location .origin-search"),
             box("#conditions .locate-row"),
         )
         # 동네 칩 아래 '데이트할 지역' 제목과 틈.
