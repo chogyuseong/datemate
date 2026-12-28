@@ -35,9 +35,8 @@ async function openLocationPicker(kind){
   if(locationMap){locationMap.remove();locationMap=null;}
   const title=kind==='origin'?'데이트할 지역':'귀가지';
   const root=openDialog(title+' 선택');
+  // 휴대폰은 아래 시트, 손잡이(openDialog 가 붙임)에서만 끌어 닫는다(지도 위 끌기는 지도 이동).
   $('#dialog').classList.add('location-dialog');
-  // 휴대폰은 아래 시트, 손잡이에서만 끌어 닫는다(지도 위 끌기는 지도 이동). 닫기 단추·Esc 는 그대로.
-  addSheetGrab($('#dialog'));
   const content=node('div',undefined,'location-body');
   const footer=node('div',undefined,'location-footer');
   const searchForm=node('form',undefined,'location-search');
@@ -222,10 +221,10 @@ async function openLocationPicker(kind){
   if(statusData&&!statusData.geocoding_available)show('주소 검색은 네이버 Maps 키 설정 후 사용할 수 있습니다. 지금은 지도에서 선택해 주세요.');
 }
 
-// 시트 손잡이: 110px 넘게 끌어 내리면 닫고, 덜 내리면 돌아간다.
+// 시트 손잡이(대화상자 맨 앞, 한 번만 붙인다): 110px 넘게 끌어 내리면 닫고, 덜 내리면 돌아간다. 보이는지는 CSS(.sheet-grab)가 정한다.
 function addSheetGrab(dialog){
-  if(dialog.querySelector(':scope > .location-grab'))return;
-  const grab=node('div',undefined,'location-grab');grab.setAttribute('aria-hidden','true');
+  if(dialog.querySelector(':scope > .sheet-grab'))return;
+  const grab=node('div',undefined,'sheet-grab');grab.setAttribute('aria-hidden','true');
   let from=null;
   grab.addEventListener('pointerdown',event=>{from=event.clientY;grab.setPointerCapture(event.pointerId);dialog.classList.add('is-dragging');});
   grab.addEventListener('pointermove',event=>{if(from!==null)dialog.style.transform=`translateY(${Math.max(0,event.clientY-from)}px)`;});
@@ -238,7 +237,6 @@ function addSheetGrab(dialog){
   dialog.prepend(grab);
 }
 document.getElementById('dialog').addEventListener('close',()=>{
-  document.getElementById('dialog').querySelector(':scope > .location-grab')?.remove();
   document.getElementById('dialog').classList.remove('location-dialog');
   if(locationMap){locationMap.remove();locationMap=null;}
 });

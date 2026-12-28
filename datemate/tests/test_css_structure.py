@@ -39,7 +39,8 @@ ALLOWED_PRINT_SHARED = {'#festival-origin-note', '#festival-section', '#plan-det
 IMPORTANT_LIMITS = {
     # 2026-12-28 iOS 느낌 개편 1차: 어느 JS·HTML 에도 없는 클래스(.hero-photo·.quick-summary*·.photo-choices·.leisure-choices·.option-heading 등)의
     # 죽은 규칙을 지워 shell 32 → 31, home 76 → 49(2차 보완에서 상세 조건 흰 상자 규칙 9개를 지워 → 40), results 112 → 101, place-photos 27 → 22.
-    'style.css': 4, 'shell.css': 31, 'readability.css': 1, 'line.css': 36, 'home.css': 40, 'results.css': 101,
+    # 2026-12-28 iOS 느낌 개편(창·알림): 대화상자 닫기 단추의 흰 사각 규칙(!important 3개)을 지우고 shell.css 대화상자 규칙으로 모아 line 36 → 33.
+    'style.css': 4, 'shell.css': 31, 'readability.css': 1, 'line.css': 33, 'home.css': 40, 'results.css': 101,
     'place-photos.css': 22, 'plan-map.css': 9, 'shared.css': 1, 'location-picker.css': 0, 'feedback.css': 0,
     'server-wake.css': 0,
     # 2026-12-28 공유 화면 iOS 느낌 개편: 공유 화면에 없는 #festival-origin-note(축제 기준 안내) 규칙의 !important 2개를 지워 shared 3 → 1.

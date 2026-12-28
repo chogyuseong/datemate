@@ -317,14 +317,10 @@ function toast(text, options = {}) {
     }, 'toast-action');
     el.replaceChildren(label, go);
   } else el.textContent = text;
+  // 자리(redesign.css 20): 화면 위, 머리글이 보이면 그 바로 아래(창 안에서는 아래쪽). 추천 줄·아래 메뉴와 겹치지 않는다.
+  const head = host === document.body && $('body > header')?.getBoundingClientRect();
+  el.style.top = head && head.bottom > 0 ? `${Math.round(head.bottom + 12)}px` : '';
   $('#toast').style.display = action ? 'flex' : 'block';
-  // 추천 줄이 고정 전 화면 아래에 있으면(768×1024) 알림을 줄 위로 올린다.
-  el.style.bottom = '';
-  const bar = host === document.body && $('#conditions .plan-submit-bar');
-  if (bar && bar.getClientRects().length) {
-    const b = bar.getBoundingClientRect(), t = el.getBoundingClientRect();
-    if (b.top < innerHeight && b.bottom > 0 && t.bottom > b.top && t.top < b.bottom) el.style.bottom = `${innerHeight - b.top + 12}px`;
-  }
   // 읽을 시간: 글 길이에 맞춰 6.5~15초(한 글자 약 0.15초). 마우스를 올리거나 포커스가 있는 동안은 닫지 않는다(WCAG 2.2.1, 2026-11-17).
   // 되돌리기 단추가 있으면 누를 시간을 넉넉히(최소 10초).
   toast.wait = Math.min(15000, Math.max(action ? 10000 : 6500, String(text).length * 150));

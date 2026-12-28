@@ -77,7 +77,7 @@ input:focus,select:focus,textarea:focus { border-color:var(--night); box-shadow:
   box-shadow:none!important;
 }
 .secondary:hover { border-color:var(--ink)!important; background:#fff!important; }
-.detail .actions button:not(.primary),dialog .actions button:not(.primary) {
+.detail .actions button:not(.primary) {
   background:#fff!important;
   color:var(--ink)!important;
   border:1px solid var(--line)!important;
@@ -173,22 +173,11 @@ main { --gutter:40px; padding-inline:var(--gutter); }
 .searchbar.panel,.panel.searchbar { background:var(--platform); border:0; border-radius:0; }
 
 /* ---------- 대화상자 · 알림 · 바닥글 ---------- */
-dialog {
-  border:1px solid var(--line);
-  border-radius:10px;
-  background:#fff;
-  color:var(--ink);
-  box-shadow:none;
-}
-dialog::backdrop { background:color-mix(in srgb,var(--ink-primary) 60%,transparent); backdrop-filter:none; }
-.dialog-top { color:var(--ink); font-family:var(--font-head); font-weight:800; font-size:16px; letter-spacing:0; border-bottom:1px solid var(--line); }
-.dialog-top>button,.dialog-top button { background:#fff!important; color:var(--ink)!important; border:1px solid var(--line)!important; border-radius:10px; }
 .location-result { background:#fff; border-color:var(--line); border-radius:10px; }
 .location-result:hover,.location-result:focus-visible { border-color:var(--ink); }
 .location-picked { background:var(--platform); border-radius:0; }
 .location-map { background:var(--platform); border-radius:0; }
 .share-canvas { border-radius:0; box-shadow:none; border:1px solid var(--line); }
-#toast { background:var(--ink); color:#fff; border:0; border-radius:10px; box-shadow:none; }
 footer { color:var(--muted); border-top:1px solid var(--line); }
 footer strong { color:var(--ink); font-family:var(--font-head); font-weight:800; }
 .section-indicator { background:#fff; border-bottom:1px solid var(--line); box-shadow:none; }
