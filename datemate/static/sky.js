@@ -1,14 +1,8 @@
-/* 하늘 단계(2026-12-28 iOS 느낌 개편 1차). 전역 DatemateSky.
-   방문일과 만나는 시각으로 하늘 단계(morning 아침 · day 한낮 · golden 해가 기울 때 · dusk 노을 · night 밤)를 고른다.
-   해 뜨고 지는 시각은 외부 API 없이 서울 위도·경도로 계산한 어림값이다(태양 적위와 균시차, 시안의 sun() 과 같은 식). 몇 분 어긋날 수 있어
-   화면에는 숫자로 보이지 않고 단계 이름으로만 쓴다. 하늘은 시각만 나타낸다 — 날씨(비·구름)는 그리지 않는다.
-   1) 순수 함수(DOM 없음, tests/test_sky.py 가 node 로 부른다): sunTimes(date) · stageAt(date, minutes) · meetLine(date, minutes) · railStops(date, from, to, step).
-      date 는 'YYYY-MM-DD', minutes 는 0~1439. 잘못된 값이면 오늘·11:00 으로 본다.
-   2) 화면: simple-form.js 가 보내는 'datemate:plan-draft'(date·start)를 듣고
-      - html[data-sky] 를 바꾼다. 색은 CSS(home-stage.css 의 하늘 층 투명도만 바뀜, tokens.css --sky-*)가 맡는다.
-      - 첫 화면 부제(#hero-when: '12월 29일 화요일, 한낮에 만나요'), 해·달 자리(.home-sky 의 --sun-x·--sun-y·--moon-y), 예시 일정 줄의 단계(data-sky),
-      - 브라우저 위 막대 색(meta theme-color, tokens.css 의 그 단계 --sky-*-top).
-   이 파일은 첫 묶음(bundles/index.js)에 든다. simple-form.js 보다 먼저 읽혀 첫 초안 이벤트를 놓치지 않는다. */
+/* 하늘 단계(2026-12-28 iOS 느낌 개편). 전역 DatemateSky. 방문일·만나는 시각으로 단계(morning·day·golden·dusk·night)를 고른다.
+   해 뜨고 지는 시각은 서울 위경도로 계산한 어림값(외부 API 없음)이라 화면에는 단계 이름으로만 쓴다. 날씨는 그리지 않는다.
+   1) 순수 함수(tests/test_sky.py): sunTimes · stageAt · meetLine · railStops · railGradient · minutesOf. 잘못된 값은 오늘·11:00.
+   2) 화면: 'datemate:plan-draft' 를 듣고 html[data-sky], 부제 #hero-when, 해·달·별 자리(글자를 피한 빈 칸, tests/test_sky_scene_ui.py),
+      예시 일정 줄 단계, meta theme-color 를 바꾼다. 색은 CSS(home-stage.css 1), tokens.css --sky-*). 첫 묶음 — simple-form.js 보다 먼저 읽힌다. */
 const DatemateSky = (() => {
   const LAT = 37.55, LON = 127.0, MERIDIAN = 135; // 서울, 한국 표준시 기준 경도
   const RAD = Math.PI / 180;
@@ -73,15 +67,11 @@ const DatemateSky = (() => {
     const root = document.documentElement, m = minutesOf(start), stage = stageAt(date, m);
     if (root.dataset.sky !== stage) root.dataset.sky = stage;
     const line = document.getElementById('hero-when'), text = meetLine(date, m);
-    if (line && line.textContent !== text) line.textContent = text;
-    // 해: 뜬 때 왼쪽 → 진 때 오른쪽, 한낮에 가장 높다. 달: 해 진 뒤 떠오른다. 값은 하늘 상자 대비 비율(home-stage.css 가 cqw·cqh 로 옮긴다).
-    const sky = document.querySelector('.home-sky');
-    if (sky) {
-      const [up, down] = sunTimes(date), f = (m - up) / (down - up), clamp = v => Math.max(0, Math.min(1, v));
-      sky.style.setProperty('--sun-x', (0.08 + clamp(f) * 0.84).toFixed(3));
-      sky.style.setProperty('--sun-y', (0.62 - Math.sin(clamp(f) * Math.PI) * 0.42 + (f > 1 ? 0.5 : 0)).toFixed(3));
-      sky.style.setProperty('--moon-y', (0.5 - clamp((m - down - 20) / 200) * 0.3).toFixed(3));
-    }
+    // 부제 길이가 바뀌면 빈 칸·별 자리를 다시 잰다.
+    const changed = !!line && line.textContent !== text;
+    if (changed) line.textContent = text;
+    last = { date, m };
+    if (changed) relayout(); else placeOrbs();
     // 예시 일정 줄: 그 줄 시각의 단계(레일 색). route-scene.js 가 같은 이벤트에서 시각을 다시 쓴 뒤에 읽는다.
     requestAnimationFrame(() => {
       for (const row of document.querySelectorAll('.hero-preview-stop')) {
@@ -93,11 +83,91 @@ const DatemateSky = (() => {
     const color = getComputedStyle(root).getPropertyValue(`--sky-${stage}-top`).trim();
     if (meta && color && !document.body?.classList.contains('show-date-plan')) meta.content = color;
   }
+  // 해·달 빈 칸: 휴대폰은 제목 오른쪽, 넓은 화면은 제목 글자와 예시 카드 사이(칩 위). 좁으면 작게, 너무 좁으면 숨김. 별은 글자 상자 8px 밖에만.
+  let last = null, zone = null;
+  const boxOf = el => {
+    if (!el || !el.getClientRects().length) return null;
+    if (el.matches('h1,p')) { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect(); }
+    return el.getBoundingClientRect();
+  };
+  function obstacles() {
+    const list = [];
+    for (const el of document.querySelectorAll('body > header, .home-stage .romance-hero h1, #hero-when, .home-stage .hero-description, .home-stage .hero-quick button, .home-stage .hero-preview-head, .home-stage .hero-preview, #planner-section')) {
+      const box = boxOf(el);
+      if (box && box.width && box.height) list.push(box);
+    }
+    return list;
+  }
+  function measure() {
+    const sky = document.querySelector('.home-sky');
+    if (!sky || !sky.getClientRects().length) return null;
+    const at = sky.getBoundingClientRect(), wide = innerWidth >= 1000;
+    const head = boxOf(document.querySelector('body > header')), title = boxOf(document.querySelector('.home-stage .romance-hero h1'));
+    if (!title) return null;
+    const texts = ['.home-stage .romance-hero h1', '#hero-when', '.home-stage .hero-description'].map(q => boxOf(document.querySelector(q))).filter(Boolean);
+    const top = Math.max(head && head.bottom < title.top ? head.bottom : 0, 0) + 10;
+    let left, right, bottom;
+    if (wide) {
+      const card = boxOf(document.querySelector('.home-stage .hero-preview')), chips = boxOf(document.querySelector('.home-stage .hero-quick'));
+      left = Math.max(...texts.map(b => b.right)) + 24;
+      right = (card ? card.left : at.right) - 24;
+      bottom = (chips ? chips.top : title.bottom + 160) - 14;
+    } else {
+      left = title.right + 14; right = Math.min(at.right, innerWidth) - 10; bottom = title.bottom - 2;
+    }
+    return { sky, at, left, right, top, bottom, list: obstacles(), wide };
+  }
+  function placeOrbs() {
+    if (!last) return;
+    zone = zone || measure();
+    if (!zone) return;
+    const { sky, at, left, right, top, bottom } = zone, w = right - left, h = bottom - top;
+    const size = Math.min(72, w, h);
+    sky.dataset.orb = size < 30 ? 'none' : 'shown';
+    if (size < 30) { for (const name of ['--sun-l', '--moon-l']) sky.style.removeProperty(name); return; }
+    const r = size / 2, [up, down] = sunTimes(last.date), clamp = v => Math.max(0, Math.min(1, v));
+    const f = clamp((last.m - up) / (down - up)), g = clamp((last.m - down - 20) / 200);
+    const x = t => (left - at.left + r + t * (w - size)).toFixed(1) + 'px';
+    const y = t => (top - at.top + r + (1 - t) * (h - size)).toFixed(1) + 'px';
+    sky.style.setProperty('--orb', size.toFixed(1) + 'px');
+    sky.style.setProperty('--sun-l', x(f)); sky.style.setProperty('--sun-t', y(Math.sin(f * Math.PI)));
+    sky.style.setProperty('--moon-l', x(0.35 + g * 0.5)); sky.style.setProperty('--moon-t', y(0.4 + g * 0.6));
+  }
+  function drawStars() {
+    const box = measure(), svg = document.querySelector('.home-sky .sky-stars');
+    if (!box || !svg) return;
+    const { at, list } = box, city = document.querySelector('.home-sky .sky-city');
+    const floor = Math.min(at.height, (city ? city.getBoundingClientRect().top : at.bottom) - at.top - 10);
+    let seed = 7, dots = '';
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const count = Math.round(at.width * Math.max(0, floor) / 9000);
+    for (let i = 0; i < count; i++) {
+      const cx = rand() * at.width, cy = rand() * floor, rr = 0.7 + rand() * 1.1, X = cx + at.left, Y = cy + at.top;
+      if (list.some(b => X > b.left - 8 && X < b.right + 8 && Y > b.top - 8 && Y < b.bottom + 8)) continue;
+      dots += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rr.toFixed(2)}"/>`;
+    }
+    svg.innerHTML = dots;
+  }
+  function relayout() { zone = null; placeOrbs(); drawStars(); }
   if (typeof document !== 'undefined') {
     document.addEventListener('datemate:plan-draft', event => {
       const detail = event.detail || {};
       paint(detail.date, detail.start);
     });
+    // 자리가 바뀌면(창 크기·글꼴·칩) 다시 잰다. 별·해·달은 무대와 함께 움직여 스크롤에는 재지 않는다.
+    let frame = 0;
+    const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; relayout(); }); };
+    const start = () => {
+      const stage = document.querySelector('.home-stage');
+      if (stage && typeof ResizeObserver === 'function') {
+        const watch = new ResizeObserver(later);
+        for (const el of document.querySelectorAll('.home-stage .hero-copy, .home-stage .hero-preview')) watch.observe(el);
+      }
+      addEventListener('resize', later);
+      document.fonts?.ready?.then(later);
+      later();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
   }
   return { sunTimes, stageAt, meetLine, railStops, railGradient, minutesOf, NAMES };
 })();

@@ -6,10 +6,9 @@
       화면 읽기 프로그램에는 링크·단추 모두 aria-current="true" 로 알린다(QA-11). app.js setTab 이 끝에 syncHeaderNav() 를 부른다.
    2) 예전 데이트/여행 스위치는 2026-12-25 사용자 요청('필요성이 안 느껴져 하나로 합쳐')으로 없앴다. 서버 추천은 원래 같았고 차이는 화면(색·문구·칩·기본값)뿐이었다.
       그때 여행을 고른 브라우저에 남은 localStorage 'datemate-mode' 는 이 파일 끝에서 한 번 지운다(화면은 처음부터 하나라 읽지 않는다).
-   3) 2026-12-28 iOS 느낌 개편 1차: 스크롤 상태를 html 클래스로 알린다(모양은 CSS — redesign.css 2-1)·3), home-stage.css 1)).
-      - is-scrolled: 조금이라도 내렸다(머리글 유리가 진해진다).  title-tucked: 첫 화면 큰 제목이 머리글 뒤로 들어갔다(머리글 가운데 작은 제목이 나온다).
-      - dock-mini(720px 이하, 첫 화면 폼의 추천 줄이 화면에 있을 때만): 손가락·휠로 내리면 아래 메뉴가 지금 칸 동그라미로 줄고 추천 줄이 그 옆 같은 줄로 온다.
-        올리면 다시 펼친다. 줄어든 동그라미를 누르면 그 칸으로 가지 않고 메뉴를 펼친다. 스크립트가 옮기는 스크롤(scrollTo·scrollIntoView)로는 줄이지 않는다.
+   3) 스크롤 상태(2026-12-28, 모양은 redesign.css 2-1)·3), home-stage.css): is-scrolled(내렸다), title-tucked(큰 제목이 머리글 뒤로),
+      plan-bar-stuck(추천 줄이 아래에 붙음), dock-mini(720px 이하, 줄이 붙어 있을 때 손가락·휠로 내리면 메뉴가 지금 칸 동그라미로 준다 —
+      올리거나 줄이 제자리면 편다. 동그라미를 누르면 펼치기만. 스크립트 스크롤로는 줄이지 않는다).
    바꿀 때 함께 볼 곳: index.html 머리글, redesign.css 2), tests/test_redesign_mockup_ui.py·test_one_mode_ui.py. */
 (() => {
   const body = document.body;
@@ -137,7 +136,17 @@
     if (down || up) lastY = y;
     const bar = document.querySelector('#conditions .plan-submit-bar');
     const barShown = !!bar && bar.getClientRects().length > 0 && !body.classList.contains('show-date-plan') && !body.classList.contains('show-explore');
-    if (!phone.matches || !barShown || y < 60) setMini(false);
+    // 붙어 있으면(sticky) 줄이 바로 뒤 글보다 위에 떠 있다.
+    let stuck = false;
+    if (barShown) {
+      let next = bar.nextElementSibling;
+      while (next && !next.getClientRects().length) next = next.nextElementSibling;
+      const end = next ? next.getBoundingClientRect().top : bar.parentElement.getBoundingClientRect().bottom - 12;
+      stuck = end - bar.getBoundingClientRect().bottom > 2;
+    }
+    if (root.classList.contains('plan-bar-stuck') !== stuck) root.classList.toggle('plan-bar-stuck', stuck);
+    // 메뉴는 줄이 붙어 있는 동안에만 줄인다(제자리면 편다).
+    if (!phone.matches || !barShown || !stuck || y < 60) setMini(false);
     else if (down && performance.now() - gesture < 400) setMini(true);
     else if (up) setMini(false);
   }

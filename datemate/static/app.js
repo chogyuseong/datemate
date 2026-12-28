@@ -318,8 +318,7 @@ function toast(text, options = {}) {
     el.replaceChildren(label, go);
   } else el.textContent = text;
   $('#toast').style.display = action ? 'flex' : 'block';
-  // 추천 줄이 화면 아래쪽 흐름 안에 있을 때(고정되기 전, 예: 768×1024 첫 화면) CSS 의 --plan-clear 만으로는 알림이 줄을 덮는다(2026-12-28 iOS 개편 뒤).
-  // 그때만 알림을 줄 위로 올린다. 줄이 고정돼 있거나 화면 밖이면 CSS 위치 그대로.
+  // 추천 줄이 고정 전 화면 아래에 있으면(768×1024) 알림을 줄 위로 올린다.
   el.style.bottom = '';
   const bar = host === document.body && $('#conditions .plan-submit-bar');
   if (bar && bar.getClientRects().length) {

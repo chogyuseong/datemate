@@ -1,7 +1,7 @@
 /* 디자인 토큰: 색 '해 질 녘'(2026-12-25, docs/superpowers/specs/2026-12-25-living-ui-design.md 의 '색' 절). 모든 화면이 style.css 다음에 읽는다.
    2026-12-28 iOS 느낌 개편 1차: 바탕을 크림색에서 iOS 식 옅은 회색(#F2F2F7)으로, 하늘 단계(--sky-*)·유리(--glass-*)·모서리 단계·스프링(--spring)을 더했다.
    하늘 단계는 sky.js 가 방문일·시각으로 고른다(morning·day·golden·dusk·night). *-top·*-mid 는 첫 화면 하늘의 위·가운데(글자가 놓이는 곳),
-   *-low 는 지평선(도시 그림 뒤, 글자 없음), *-flat 은 평면 바탕(다음 차수 결과 화면 머리), *-rail 은 시각 막대·일정 레일 색.
+   *-low 는 지평선(도시 그림 뒤, 글자 없음), *-city-*·*-ground 는 도시·지면, *-rail 은 시각 막대·일정 레일 색.
    하늘 위 글자는 --sky-ink(밝은 하늘)·--sky-ink-night(노을·밤). 검사: tests/test_palette.py 의 하늘 단계 대비.
    값은 여기에만 둔다. 다른 CSS 의 예전 이름(--hong·--ink·--coral 등)은 이 이름을 가리키는 별칭이다(style.css :root, redesign.css 15)).
 
@@ -66,12 +66,19 @@
   --cat-festival: #6D3562;   --cat-festival-bg: #FEE9F8;   --cat-festival-ink: #763269;
 
   /* 하늘 단계(sky.js). 위·가운데에는 글자가 놓인다(--sky-ink 4.5:1 이상), 아래(low)는 지평선. */
-  --sky-morning-top: #A9D0F2; --sky-morning-mid: #FFE3CF; --sky-morning-low: #FFF3E8; --sky-morning-flat: #FFEEDF; --sky-morning-rail: #F2B48F;
-  --sky-day-top: #83BFF4;     --sky-day-mid: #BFE0FA;     --sky-day-low: #EDF7FE;     --sky-day-flat: #E4F2FD;     --sky-day-rail: #4C9FE6;
-  --sky-golden-top: #A9BFE6;  --sky-golden-mid: #FFD2A3;  --sky-golden-low: #FFE9CB;  --sky-golden-flat: #FFEBD3;  --sky-golden-rail: #FF9F4A;
-  --sky-dusk-top: #22255A;    --sky-dusk-mid: #5B3570;    --sky-dusk-low: #E0707A;    --sky-dusk-flat: #3B2B60;    --sky-dusk-rail: #E5566F;
-  --sky-night-top: #0C0E2C;   --sky-night-mid: #1D2050;   --sky-night-low: #3B4084;   --sky-night-flat: #1D2050;   --sky-night-rail: #2B2E65;
+  --sky-morning-top: #A9D0F2; --sky-morning-mid: #FFE3CF; --sky-morning-low: #FFF3E8; --sky-morning-rail: #F2B48F;
+  --sky-day-top: #83BFF4;     --sky-day-mid: #BFE0FA;     --sky-day-low: #EDF7FE;     --sky-day-rail: #4C9FE6;
+  --sky-golden-top: #A9BFE6;  --sky-golden-mid: #FFD2A3;  --sky-golden-low: #FFE9CB;  --sky-golden-rail: #FF9F4A;
+  --sky-dusk-top: #22255A;    --sky-dusk-mid: #5B3570;    --sky-dusk-low: #E0707A;    --sky-dusk-rail: #E5566F;
+  --sky-night-top: #0C0E2C;   --sky-night-mid: #1D2050;   --sky-night-low: #3B4084;   --sky-night-rail: #2B2E65;
+  /* 도시(먼·가운데·가까운 건물)와 지면: 단계마다 하늘 색 계열(2026-12-28 2차 보완 — 낮·아침의 회색 도시가 칙칙했다). */
+  --sky-morning-city-far: #E3CFCB; --sky-morning-city-mid: #C3B3BF; --sky-morning-city-near: #9D9AB4; --sky-morning-ground: #DDE7CC;
+  --sky-day-city-far: #B4D5EE;     --sky-day-city-mid: #8DB7D8;     --sky-day-city-near: #6A9CC4;     --sky-day-ground: #CBE5CF;
+  --sky-golden-city-far: #E7B79B;  --sky-golden-city-mid: #C98F85;  --sky-golden-city-near: #9F6F7C;  --sky-golden-ground: #EED7A6;
+  --sky-dusk-city-far: #A4486C;    --sky-dusk-city-mid: #6B3767;    --sky-dusk-city-near: #44295A;    --sky-dusk-ground: #2F2550;
+  --sky-night-city-far: #2F3473;   --sky-night-city-mid: #232659;   --sky-night-city-near: #181A44;   --sky-night-ground: #14163A;
   --sky-ink: #171928; --sky-ink-soft: #3A3D52; --sky-ink-night: #FFFFFF; --sky-ink-night-soft: #E4E2F0;
+  --map-me: #0A7AFF; /* 지도 위 내 위치 파란 점·오차 원(location-picker.js showMe) */
   --sky-sun: #FFE9B8; --sky-sun-low: #FF9D6B; --sky-moon: #F6F1DF; --sky-moon-shade: #D9D3C2; --sky-window: #FFE3A1;
 
   /* 유리: 떠 있는 것(머리글·아래 막대·시트)에만. 바탕은 ::before 에 둔다(material.css). 투명도 줄이기 설정이면 --bg-surface. */

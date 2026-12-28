@@ -247,12 +247,13 @@ html body > header nav > button.nav-results { display:none; }
 .plan-rail-summary .rail-share button { min-height:44px; padding:8px 10px; font-size:14px; line-height:1.35; white-space:normal; }
 /* ---------- 9) 코스 만들기 폼(2026-11-25 HTML 시안 — 사용자가 대화에 붙인 Gemini 디자인, simple-form.js) ---------- */
 /* 머리말: '코스 만들기' + 오른쪽 한 줄 안내. 칩 색은 여기서만 정한다(home.css 의 .quick-chip 규칙은 2026-11-25 에 !important 를 뺐다).
-   2026-12-28 iOS 느낌 개편: 폼은 옅은 회색 판(--bg-canvas) 위 흰 묶음들 — 넓은 화면은 하늘 위에 뜬 판(그림자), 휴대폰은 겹쳐 올라오는 판(home-stage.css 1))이 판이다. */
+   2026-12-28 iOS 느낌 개편: 폼은 흰 카드 하나 — 한 줄 입력·세 단계·'모두 펼치기'·상세 조건·추천 줄·안내가 그 안에서 얇은 선으로 나뉜 줄이다
+   (예전 회색 판 안 흰 묶음들 '상자 속 상자'를 없앴다). 넓은 화면은 하늘 위에 뜬 카드(그림자), 휴대폰은 겹쳐 올라오는 판(home-stage.css 1)) 위 카드. */
 .conditions.panel { border:0; background:none; padding:0; box-shadow:none; }
 .planner-heading { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:4px 24px; margin:0 0 20px; }
 .planner-heading h2 { margin:0; font-size:30px; font-weight:800; }
 .planner-heading .planner-lede { margin:0; font-size:15px; color:var(--muted); }
-#conditions.simple-plan-form { display:grid; gap:14px; padding:14px; border:0; border-radius:var(--radius-sheet); background:var(--bg-canvas); box-shadow:0 24px 60px color-mix(in srgb,var(--ink-primary) 18%,transparent); }
+#conditions.simple-plan-form { display:grid; gap:0; padding:0 0 10px; border:0; border-radius:var(--radius-group); background:var(--bg-surface); box-shadow:0 24px 60px color-mix(in srgb,var(--ink-primary) 18%,transparent); }
 #conditions.simple-plan-form>* { margin:0; }
 #conditions .simple-form-group { position:relative; margin:0; padding:0; border:0; background:none; }
 #conditions .simple-form-group>legend { float:none; display:flex; align-items:center; gap:6px; width:auto; min-height:32px; height:32px; margin:0 0 10px; padding:0; font-size:16px; font-weight:800; color:var(--ink); }
@@ -311,7 +312,8 @@ html body > header nav > button.nav-results { display:none; }
 }
 #conditions .budget-note { margin:8px 0 0; }
 /* 한 줄 요청·상세 조건 접힘. */
-#conditions details.simple-dream,#conditions .simple-extra-options { margin:0; padding:0; border:0; border-radius:var(--radius-group); background:var(--bg-surface); overflow:hidden; }
+#conditions details.simple-dream,#conditions .simple-extra-options { margin:0; padding:0; border:0; border-radius:0; background:none; }
+#conditions :is(.plan-steps,.simple-extra-options) { border-top:1px solid var(--line); }
 #conditions details.simple-dream>summary,#conditions .simple-extra-options>summary { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; min-height:52px; margin:0; padding:14px 20px; font-size:15px; font-weight:800; color:var(--ink); }
 #conditions details[open].simple-dream>summary,#conditions .simple-extra-options[open]>summary { border-bottom:1px solid var(--line); }
 #conditions details.simple-dream[open],#conditions .simple-extra-options[open] { padding-bottom:20px; }
@@ -347,9 +349,9 @@ html body > header nav > button.nav-results { display:none; }
 /* 넓은 화면의 간격(2026-12-22 3차 QA-25): '내 데이터 관리' 카드(privacy-controls.js)가 코스 만들기 카드에 붙어 있었다(0px) → 코스 만들기 칸(.conditions) 아래 28px.
    결과 화면에서는 .conditions 가 hidden 이라(app.js) 아래 여백이 생기지 않는다. ('지도에서 고르기'는 2026-12-28 에 '어디서' 맨 위 .locate-row 로 옮겼다.) */
 #planner-section .conditions.panel { margin-bottom:28px; }
-#conditions .saved-decisions { justify-self:start; min-height:44px; padding:8px 14px; border:0; background:none; color:var(--muted); text-decoration:underline; text-underline-offset:4px; }
+#conditions .saved-decisions { justify-self:start; min-height:44px; margin:0 6px; padding:8px 14px; border:0; background:none; color:var(--muted); text-decoration:underline; text-underline-offset:4px; }
 @media(max-width:800px) {
-  #conditions.simple-plan-form { padding:0; border-radius:0; background:none; box-shadow:none; }
+  #conditions.simple-plan-form { box-shadow:0 1px 3px color-mix(in srgb,var(--ink-primary) 8%,transparent); }
   .planner-heading h2 { font-size:25px; }
   #conditions .area-group>legend { padding-right:0; }
   #conditions .region-pick { position:static; margin:0 0 10px; }
@@ -685,7 +687,7 @@ button.condition-chip[aria-expanded="true"] { box-shadow:0 0 0 3px var(--night-r
 @media print { .return-home-switch { display:none; } }
 
 /* ---------- 15) 처음 화면 — 2026-11-26 Gemini Canvas 시안(Downloads\datemate-시안-2026-11-26 01·11번) ----------
-   index.html .romance-hero: 왼쪽 .hero-copy(안내 알약 .hero-eyebrow · 제목 · 설명 · 아이콘 칩 #hero-quick), 오른쪽 .hero-preview(추천 동선 예시 카드).
+   index.html .romance-hero: 왼쪽 .hero-copy(제목 · 설명 · 아이콘 칩 #hero-quick), 오른쪽 .hero-preview(추천 동선 예시 카드).
    예전 규칙(home.css 의 .hero-copy 격자 'title photo' 등, 720px 이하 .hero p 11px)을 이 칸이 덮는다 — 선택자 앞에 main .romance-hero 를 붙여 명시도로 이긴다
    (이 파일은 !important 를 쓰지 않는다 — tests/test_css_structure.py IMPORTANT_LIMITS 'redesign.css': 0).
    글자는 모두 14px 이상·명암비 4.5 이상(tests/test_readability_ui.py). 그래서 시안의 작은 태그(10~11px)와 코랄 글자(#FF385C, 흰 바탕 3:1)는 쓰지 않고,
@@ -701,8 +703,6 @@ button.condition-chip[aria-expanded="true"] { box-shadow:0 0 0 3px var(--night-r
 }
 /* 2026-12-28 iOS 느낌 개편: 첫 화면 글은 하늘 위에 놓인다. 무대 배치·하늘·휴대폰 크기는 home-stage.css 1), 글자색 --sky-text 는 하늘 단계를 따른다(home-stage.css). */
 .romance-hero .hero-copy { display:block; padding:0; }
-main .romance-hero p.hero-eyebrow { display:inline-flex; align-items:center; gap:8px; margin:0 0 18px; padding:6px 14px; border:0; border-radius:999px; background:var(--glass-fill); color:var(--ink-primary); font-size:14px; font-weight:600; line-height:1.4; }
-.hero-eyebrow-dot { width:8px; height:8px; flex:0 0 auto; border-radius:50%; background:var(--coral); }
 main .romance-hero h1 { margin:0; font-size:clamp(52px,4.6vw,72px); line-height:1.08; letter-spacing:-.04em; font-weight:800; color:var(--sky-text); word-break:keep-all; }
 /* 부제: 고른 날짜·시각(sky.js meetLine). 스크립트 전에는 빈 줄 높이만 잡는다(밀림 없음). */
 main .romance-hero p.hero-when { margin:10px 0 0; min-height:1.5em; font-size:21px; font-weight:600; line-height:1.5; color:var(--sky-text); }

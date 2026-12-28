@@ -11,9 +11,7 @@
    끝없이 도는 걷는 점은 transform·opacity 만 바꾼다(2026-12-25 측정: offset-path/offset-distance 로 걸리던 때는 매 프레임 메인 스레드에서
    다시 그려 CPU 6배 느린 조건에서 가만히 둬도 27~43% — 길 위 자리를 getPointAtLength 로 미리 뽑아 translate 키프레임으로 바꾼 뒤 3% 안팎).
    tests/test_living_motion_ui.py 가 끝없는 애니메이션의 키프레임 속성과 점이 세 핀 위를 지나는지 본다.
-   2026-12-28 iOS 느낌 개편 1차: 그림은 첫 화면 하늘 장면(.home-sky)의 지면 위 길이 됐다(예시 카드 밖, 화면 폭 전체). 그래서 viewBox 높이는 120 으로 두고
-   폭은 그림 상자의 가로세로 비율에 맞춰(fitWidth) 핀의 가로 자리만 늘린다 — 넓은 화면에서도 핀 모양이 일그러지지 않고 길이 화면 끝까지 이어진다.
-   지면과 도시는 CSS·장식 그림(home-stage.css 1))이 그린다. 걷는 점은 예전처럼 translate 키프레임이다(offset-path 로 바꾸지 않는다). */
+   2026-12-28: 그림은 하늘 장면(.home-sky)의 지면 위 길. viewBox 높이 120, 폭은 상자 비율에 맞춘다(fitWidth). 걷는 점은 translate 키프레임. */
 (() => {
   const preview = document.querySelector('.hero-preview');
   const scene = preview && document.querySelector('.home-sky .route-scene');

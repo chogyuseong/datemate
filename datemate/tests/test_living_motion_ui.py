@@ -113,12 +113,12 @@ def test_reduced_motion_shows_everything_finished(server):
         page.wait_for_timeout(300)
         assert page.evaluate("document.getAnimations().filter(a=>a.playState==='running').length") == 0
         assert "부산 해운대" in page.locator(".hero-preview-pill").inner_text()
-        # 폼·테마 카드도 완성된 모습. 하늘 장식층(.sky-deco, 2026-12-28)은 지금 단계가 아닌 하늘 층·해·달이 투명도 0 으로 겹쳐 있어 뺀다
+        # 폼·테마 카드도 완성된 모습. 하늘 장면(.home-sky — 장식층·별·해·달, 2026-12-28)은 지금 단계가 아닌 하늘 층·해·달이 투명도 0 으로 겹쳐 있어 뺀다
         # (움직임 줄이기에서는 그 층의 전환도 끈다 — motion.css 5)). 땅 위 예시 길(svg.route-scene)은 그대로 본다.
         page.evaluate("document.querySelector('#curation').scrollIntoView({block:'start'})")
         page.wait_for_function("document.querySelectorAll('#curation .curation-card').length>0")
         page.wait_for_timeout(300)
-        faded = page.evaluate("""[...document.querySelectorAll('.home-stage *, #curation *')].filter(e=>e.getClientRects().length&&!e.closest('[hidden],[inert],.visually-hidden,.sky-deco')&&!e.matches('input[type=checkbox],input[type=radio]')&&
+        faded = page.evaluate("""[...document.querySelectorAll('.home-stage *, #curation *')].filter(e=>e.getClientRects().length&&!e.closest('[hidden],[inert],.visually-hidden')&&(!e.closest('.home-sky')||e.closest('.route-scene'))&&!e.matches('input[type=checkbox],input[type=radio]')&&
           (getComputedStyle(e).opacity!=='1'||(e.matches('.curation-card,.curation-heading,.plan-step-body,.hero-preview-stop,.scene-pin,.scene-route')&&!['none','matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(e).transform))))
           .map(e=>e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className).slice(0,10)""")
         assert faded == [], faded

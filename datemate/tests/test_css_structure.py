@@ -37,8 +37,8 @@ ALLOWED_PRINT_SHARED = {'#festival-origin-note', '#festival-section', '#plan-det
 # 2026-11-19 5-7 기준 파일별 !important 개수 상한(주석 안 글자는 세지 않음). 합계 318, 정리 전 326. 늘리지 말 것.
 IMPORTANT_LIMITS = {
     # 2026-12-28 iOS 느낌 개편 1차: 어느 JS·HTML 에도 없는 클래스(.hero-photo·.quick-summary*·.photo-choices·.leisure-choices·.option-heading 등)의
-    # 죽은 규칙을 지워 shell 32 → 31, home 76 → 49, results 112 → 101, place-photos 27 → 22.
-    'style.css': 4, 'shell.css': 31, 'readability.css': 1, 'line.css': 36, 'home.css': 49, 'results.css': 101,
+    # 죽은 규칙을 지워 shell 32 → 31, home 76 → 49(2차 보완에서 상세 조건 흰 상자 규칙 9개를 지워 → 40), results 112 → 101, place-photos 27 → 22.
+    'style.css': 4, 'shell.css': 31, 'readability.css': 1, 'line.css': 36, 'home.css': 40, 'results.css': 101,
     'place-photos.css': 22, 'plan-map.css': 9, 'shared.css': 3, 'location-picker.css': 0, 'feedback.css': 0,
     'server-wake.css': 0,
     # 리디자인 층(2026-11-24): !important 없이 뒤에 읽어 덮는다. line.css 는 휴대폰 메뉴 규칙 3개를 지워 39 → 36.

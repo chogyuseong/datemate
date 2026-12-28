@@ -14,7 +14,9 @@ def test_hero_follows_the_mockup(audit_page):
     page, _, _ = audit_page
     page.set_viewport_size({'width': 1440, 'height': 900})
     hero = page.locator('.romance-hero')
-    assert hero.locator('.hero-eyebrow').inner_text() == '함께 보내는 시간에, 조금 더 다정한 계획'
+    # 2026-12-28 iOS 느낌 개편 2차 보완: 제목 위 안내 알약은 폼을 첫 화면 위쪽(350px 안)으로 올리려고 뺐다. 같은 문구는 바닥글에 남는다.
+    assert hero.locator('.hero-eyebrow').count() == 0
+    assert '함께 보내는 시간에, 조금 더 다정한 계획' in page.locator('footer').inner_text()
     assert hero.locator('h1').inner_text() == '어디서 만날까요?'
     # 예전 히어로 입력 막대와 사진은 없다.
     assert page.locator('#hero-command, .hero-photo').count() == 0
