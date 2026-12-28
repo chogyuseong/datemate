@@ -25,7 +25,8 @@ PAGE_STYLESHEETS = {
                    # 2026-12-25 화면 개편 Task 3: 결과 흐름 층(코스 탭 줄·장소 카드 '더보기'·등장 효과·기다리는 장면). redesign.css 뒤에 읽어 덮는다.
                    'results-flow.css',
                    'home-stage.css', 'motion.css'],
-    'feedback.html': ['style.css', 'tokens.css', 'shell.css', 'readability.css', 'feedback.css', 'line.css', 'redesign.css'],
+    # 2026-12-28 iOS 느낌 개편(창·피드백 머리글): 피드백 화면 머리글도 첫 화면과 같은 유리(header.glass)라 material.css 를 tokens.css 바로 뒤에 읽는다.
+    'feedback.html': ['style.css', 'tokens.css', 'material.css', 'shell.css', 'readability.css', 'feedback.css', 'line.css', 'redesign.css'],
     'feedback-admin.html': ['style.css', 'tokens.css', 'readability.css', 'feedback.css', 'line.css'],
     # 2026-12-28 iOS 느낌 개편(공유 화면): material.css(진행 고리·안내 말풍선의 유리)를 첫 화면처럼 tokens.css 바로 뒤에 읽는다.
     'shared.html': ['style.css', 'tokens.css', 'material.css', 'readability.css', 'line.css', 'shared.css', 'server-wake.css'],
