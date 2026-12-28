@@ -36,6 +36,9 @@ async function openLocationPicker(kind){
   const title=kind==='origin'?'데이트할 지역':'귀가지';
   const root=openDialog(title+' 선택');
   $('#dialog').classList.add('location-dialog');
+  // 2026-12-28 iOS 느낌 개편: 휴대폰(720px 이하)은 화면 높이 대부분을 쓰는 아래 시트. 손잡이(.location-grab)에서만 끌어 내려 닫는다 —
+  // 지도 위에서 끄는 것은 지도 이동이고 시트 닫기가 아니다. 닫기 단추·Esc 는 그대로(키보드는 손잡이를 쓰지 않는다). 넓은 화면은 큰 창(손잡이 숨김).
+  addSheetGrab($('#dialog'));
   const content=node('div',undefined,'location-body');
   const footer=node('div',undefined,'location-footer');
   const searchForm=node('form',undefined,'location-search');
@@ -68,13 +71,17 @@ async function openLocationPicker(kind){
     candidate={...candidate,name:regionSelect.value+' · 지도에서 선택',region:regionSelect.value};
     picked.textContent='선택한 위치: '+candidate.name;confirm.disabled=false;
   };
-  // 「내 위치 찾기」(2026-12-26 사용자 요청): 지도 영역 오른쪽 위에 겹쳐 둔다(확대 단추는 왼쪽 위, 저작권 표시는 아래).
+  // 「내 위치 찾기」(2026-12-26 사용자 요청): 지도 위 오른쪽 아래(엄지가 닿는 곳)의 동그란 단추(2026-12-28 — 전에는 오른쪽 위 글자 단추).
+  // 확대 단추(왼쪽 위)·저작권 표시(맨 아래)와 겹치지 않는다. 이름은 단추 안 글(.location-locate-text, 동그라미일 때는 화면에서만 숨김)이다.
   // 지도 상자(canvas) 밖의 형제라 지도 라이브러리가 상자 안을 바꿔도 남고, 누름이 지도 누름(지도에서 선택)으로 가지 않는다.
-  const mapBox=node('div',undefined,'location-map-box'),locate=button('내 위치 찾기',()=>findMe(),'secondary location-locate');
+  const mapBox=node('div',undefined,'location-map-box'),locate=button('',()=>findMe(),'location-locate');
+  locate.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>';
+  locate.append(node('span','내 위치 찾기','location-locate-text'));locate.title='내 위치 찾기';
+  // 안내(찾는 중·거부·시간 초과·오차·성공)는 아래 고정 줄 맨 위에 둔다 — 지도 아래(스크롤 영역)에 두면 휴대폰에서 고정 줄에 가려졌다(QA-43).
   const locateStatus=node('p','','hint location-locate-status');locateStatus.setAttribute('role','status');
   mapBox.append(canvas,locate);
-  content.append(searchForm,message,results,mapBox,locateStatus);
-  footer.append(picked,regionBox,confirm);
+  content.append(searchForm,message,results,mapBox);
+  footer.append(locateStatus,picked,regionBox,confirm);
   let candidate=null,marker=null,map=null,naverMap=null,naverMarker=null,regionCheck=0;
   const previous=locationState[kind]||locationState.origin||{lat:37.5665,lon:126.978};
   function choose(point,recenter=true){
@@ -192,7 +199,23 @@ async function openLocationPicker(kind){
   if(statusData&&!statusData.geocoding_available)message.textContent='주소 검색은 네이버 Maps 키 설정 후 사용할 수 있습니다. 지금은 지도에서 선택해 주세요.';
 }
 
+// 아래 시트 손잡이(휴대폰): 끌어 내린 만큼 시트가 따라 내려가고, 110px 넘게 내리면 닫는다. 덜 내리면 제자리로 돌아간다.
+function addSheetGrab(dialog){
+  if(dialog.querySelector(':scope > .location-grab'))return;
+  const grab=node('div',undefined,'location-grab');grab.setAttribute('aria-hidden','true');
+  let from=null;
+  grab.addEventListener('pointerdown',event=>{from=event.clientY;grab.setPointerCapture(event.pointerId);dialog.classList.add('is-dragging');});
+  grab.addEventListener('pointermove',event=>{if(from!==null)dialog.style.transform=`translateY(${Math.max(0,event.clientY-from)}px)`;});
+  const end=event=>{
+    if(from===null)return;
+    const moved=event.clientY-from;from=null;dialog.classList.remove('is-dragging');dialog.style.transform='';
+    if(event.type==='pointerup'&&moved>110)dialog.close();
+  };
+  grab.addEventListener('pointerup',end);grab.addEventListener('pointercancel',end);
+  dialog.prepend(grab);
+}
 document.getElementById('dialog').addEventListener('close',()=>{
+  document.getElementById('dialog').querySelector(':scope > .location-grab')?.remove();
   document.getElementById('dialog').classList.remove('location-dialog');
   if(locationMap){locationMap.remove();locationMap=null;}
 });

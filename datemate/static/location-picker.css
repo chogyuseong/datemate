@@ -1,17 +1,42 @@
-/* 지도 확정 버튼은 스크롤 영역 밖에 두어 작은 화면에서도 바로 누를 수 있다. */
-#dialog.location-dialog[open]{display:flex;flex-direction:column;max-height:90vh;max-height:90dvh;overflow:hidden}
-#dialog.location-dialog .dialog-top{flex-shrink:0}
-#dialog.location-dialog #dialog-content{display:flex;flex-direction:column;min-height:0;overflow:hidden}
-#dialog.location-dialog #dialog-content>h2{flex-shrink:0;margin:12px 0 4px}
-.location-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding-right:3px}
-.location-body .location-search{margin-top:10px}
-.location-body .location-map{height:290px;min-height:200px}
-.location-footer{flex-shrink:0;background:white;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
-.location-footer .location-picked{margin:0 0 8px;padding:8px 10px;font-size:12px}
-.location-footer .primary{min-height:44px}
-.location-footer .location-region{display:grid;gap:4px;margin:0 0 8px;font-size:12px}
-@media(max-width:520px){#dialog.location-dialog{padding:18px}.location-body .location-map{height:235px}.location-body .location-search{margin-top:4px}}
-.location-search{display:flex;gap:10px;align-items:flex-end;margin-top:18px}.location-search label{flex:1;margin:0}.location-search button{flex-shrink:0}.location-map{height:340px;width:100%;border-radius:12px;border:1px solid var(--line);margin:14px 0;background:var(--platform);z-index:0}.location-results{display:grid;gap:8px;max-height:220px;overflow:auto}.location-result{display:flex;flex-direction:column;text-align:left;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}.location-result:hover,.location-result:focus-visible{border-color:var(--night)}.location-result .hint{margin:4px 0 0}.location-picked{padding:12px;background:var(--soft);border-radius:8px;font-size:13px;overflow-wrap:anywhere}.location-map .leaflet-control-attribution{font-size:10px}.location-map .leaflet-control-zoom a{color:var(--ink)}#origin-location input{background:var(--soft);cursor:default}#origin-location{margin-bottom:14px}@media(max-width:520px){.location-search{display:block}.location-search button{width:100%;margin-top:9px}.location-map{height:285px}}
-/* 「내 위치 찾기」(2026-12-26, location-picker.js findMe): 지도 상자(.location-map-box) 오른쪽 위에 겹친다. 확대 단추(왼쪽 위)·저작권 표시(아래)와 떨어져 있다.
-   지도를 그리지 못하면 '지도 중심을 선택' 위 줄(.is-inline)로 내려온다. */
-.location-map-box{position:relative}.location-map-box .location-map{margin:14px 0 6px}.location-locate{position:absolute;top:24px;right:10px;z-index:1;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:var(--radius-pill);background:var(--bg-surface);color:var(--ink-primary);font-size:14px;font-weight:700;box-shadow:0 2px 8px color-mix(in srgb,var(--ink-primary) 16%,transparent)}.location-locate:disabled{cursor:wait}.location-locate.is-inline{position:static;width:100%;margin:8px 0;box-shadow:none}.location-locate-status{margin:0 0 8px}.location-locate-status:empty{display:none}
+/* 지도에서 고르기 창(location-picker.js openLocationPicker, #dialog.location-dialog).
+   2026-12-28 iOS 느낌 개편 1차: 지도를 가장 크게 둔다. 위에서부터 주소 검색 → 지도(남는 높이를 다 쓴다) → '지도 중심을 선택'.
+   아래 고정 줄(.location-footer): 내 위치 안내(QA-43 — 스크롤 영역 밖이라 가려지지 않는다) · 고른 위치 · 확정 단추. 확정 단추는 스크롤 영역 밖이라 작은 화면에서도 바로 누른다.
+   넓은 화면: 가운데 큰 창(폭 920px 까지). 720px 이하: 화면 높이 대부분을 쓰는 아래 시트, 손잡이(.location-grab)에서만 끌어 닫는다. */
+#dialog.location-dialog[open]{display:flex;flex-direction:column;width:min(920px,calc(100vw - 48px));max-width:none;height:min(860px,calc(100dvh - 48px));max-height:none;padding:6px 22px 18px;overflow:hidden;border:0;border-radius:var(--radius-sheet);box-shadow:0 30px 80px color-mix(in srgb,var(--ink-primary) 35%,transparent)}
+#dialog.location-dialog .dialog-top{flex-shrink:0;border-bottom:0;padding-bottom:0}
+#dialog.location-dialog #dialog-content{display:flex;flex:1;flex-direction:column;min-height:0;overflow:hidden}
+#dialog.location-dialog #dialog-content>h2{flex-shrink:0;margin:0 0 4px;font-size:22px}
+.location-grab{display:none}
+.location-body{display:flex;flex:1;flex-direction:column;min-height:0;overflow:auto;overscroll-behavior:contain;padding-right:3px}
+.location-body>*{flex-shrink:0}
+.location-body .location-search{margin-top:8px}
+.location-search{display:flex;gap:10px;align-items:flex-end}.location-search label{flex:1;margin:0}.location-search button{flex-shrink:0;min-height:48px}
+.location-results{display:grid;gap:8px;max-height:220px;overflow:auto}
+.location-result{display:flex;flex-direction:column;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}.location-result:hover,.location-result:focus-visible{border-color:var(--night)}.location-result .hint{margin:4px 0 0}
+.location-map-box{position:relative;display:flex;flex:1 0 auto;flex-direction:column;min-height:280px}
+.location-map{flex:1;width:100%;min-height:260px;margin:12px 0 6px;border:0;border-radius:22px;background:var(--platform);z-index:0}
+.location-map .leaflet-control-attribution{font-size:10px}.location-map .leaflet-control-zoom a{color:var(--ink)}
+/* 「내 위치 찾기」: 지도 오른쪽 아래 동그라미(52px). 아래 44px 은 저작권 표시 줄을 비킨다. 지도를 그리지 못하면 '지도 중심을 선택' 위 줄(.is-inline)로 내려와 글이 보인다. */
+.location-locate{position:absolute;right:12px;bottom:44px;z-index:2;display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:var(--bg-surface);color:var(--brand-ink);box-shadow:0 0 0 .5px var(--border-strong),0 4px 14px color-mix(in srgb,var(--ink-primary) 22%,transparent)}
+.location-locate:disabled{cursor:wait;opacity:.7}
+.location-locate:focus-visible{outline:3px solid var(--night);outline-offset:2px}
+.location-locate-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.location-locate.is-inline{position:static;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:auto;min-height:48px;margin:8px 0;border-radius:var(--radius-pill);background:var(--night-soft);color:var(--night);font-weight:700;box-shadow:none}
+.location-locate.is-inline .location-locate-text{position:static;width:auto;height:auto;clip-path:none}
+.location-footer{flex-shrink:0;display:grid;gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line);background:var(--bg-surface)}
+.location-locate-status{margin:0;padding:8px 12px;border-radius:12px;background:var(--night-soft);color:var(--night);font-size:14px;font-weight:600;line-height:1.5}.location-locate-status:empty{display:none}
+.location-footer .location-picked{margin:0;padding:8px 12px;border-radius:12px;background:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.location-footer .primary{min-height:52px;border-radius:var(--radius-pill)}
+.location-footer .location-region{display:grid;gap:4px;margin:0;font-size:14px}
+#origin-location input{background:var(--soft);cursor:default}#origin-location{margin-bottom:14px}
+@media(max-width:720px){
+  #dialog.location-dialog[open]{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-width:100%;height:calc(100dvh - 20px);padding:0 14px calc(12px + env(safe-area-inset-bottom));border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;transition:transform .45s var(--spring)}
+  #dialog.location-dialog.is-dragging{transition:none}
+  .location-grab{display:grid;flex-shrink:0;place-items:center;height:22px;margin:0 -14px;touch-action:none;cursor:grab}
+  .location-grab::before{content:'';width:40px;height:5px;border-radius:3px;background:var(--border-strong)}
+  #dialog.location-dialog #dialog-content>h2{font-size:19px}
+  .location-search{display:flex}.location-search button{padding-inline:14px}
+  .location-map-box,.location-map{min-height:220px}
+}
+@media(max-width:380px){.location-search{display:block}.location-search button{width:100%;margin-top:8px}}
+@media(prefers-reduced-motion:reduce){#dialog.location-dialog[open]{transition:none}}
