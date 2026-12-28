@@ -317,7 +317,8 @@ function toast(text, options = {}) {
     el.replaceChildren(label, go);
   } else el.textContent = text;
   // 자리(redesign.css 20): 머리글 바로 아래. 창 안에서는 아래쪽, 화면 키보드가 있으면 그 위.
-  const head = host === document.body && $('body > header')?.getBoundingClientRect(), vv = window.visualViewport;
+  const head = host === document.body && $('body > header')?.getBoundingClientRect(),
+    vv = window.visualViewport;
   const kb = host !== document.body && vv ? innerHeight - vv.height - vv.offsetTop : 0;
   el.style.top = head && head.bottom > 0 ? `${Math.round(head.bottom + 12)}px` : '';
   el.style.bottom = kb > 0 ? `${Math.round(kb + 16)}px` : '';
