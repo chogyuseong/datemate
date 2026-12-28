@@ -61,6 +61,7 @@
 .photo-viewer .photo-viewer-status { margin:0; padding:16px; }
 .photo-viewer .photo-viewer-status:empty { display:none; }
 .photo-viewer .place-photo figcaption { margin-top:8px; }
+@media(max-width:720px) { .photo-viewer { width:calc(100vw - 16px); } .photo-viewer .photo-viewer-figure { padding-inline:0; } .photo-viewer .place-photo figcaption { padding-inline:12px; } } /* 휴대폰: 사진을 창 끝까지(카드 사진보다 크게) */
 .photo-viewer .photo-arrow { width:44px; height:44px; min-height:44px; font-size:28px; line-height:1; }
 /* 사진 자리 미리 잡기(CLS): 사진은 받아질 때까지 숨겨져(hidden) 높이 0 이었다가 195px 로 나타나 아래 일정을 밀었다.
    사진 칸과 불러오는 중인 패널에 화면별 사진 높이(위 규칙과 같은 값)만큼 자리를 먼저 둔다. 사진이 없으면 그 자리에 안내가 들어간다. */

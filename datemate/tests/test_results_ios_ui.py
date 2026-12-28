@@ -164,3 +164,14 @@ def test_naver_marks_the_picked_name_and_tucks_start_and_home(audit_page, scale,
     names = page.evaluate("selected.places.map(p=>p.name)")
     assert len(tags) == 1 and tags[0][1] and all(n not in tags[0][0] for n in names), tags
     assert tags[0][1] in (' / '.join(names[i:j]) for i in range(len(names)) for j in range(i + 1, len(names) + 1)), (tags, names)
+
+
+def test_phone_opens_on_the_title_and_the_chosen_course(audit_page):
+    """휴대폰: 추천이 끝나면 결과 화면 맨 위(하늘·제목)에서 시작하고 고른 코스 카드까지 첫 화면에 보인다(예전에는 346px 내려가 제목이 가려졌다)."""
+    page, _, _ = audit_page
+    page.set_viewport_size({'width': 390, 'height': 844})
+    generate_at(page, '11:00', '19:00')
+    page.wait_for_timeout(900)
+    seen = page.evaluate("""(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();
+      return {title:r('#results-title').top,header:r('body>header').bottom,card:r('#results .plan-option-tabs > button[aria-pressed=true]').bottom,bar:r('#results-actionbar').top}})()""")
+    assert seen['title'] >= seen['header'] and seen['card'] <= seen['bar'], seen

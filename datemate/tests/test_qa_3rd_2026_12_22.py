@@ -253,7 +253,8 @@ def test_small_links_and_chips_have_44px_tap_height(server, viewport, touch):
         home = tap_box(page, "document.querySelector('.feedback-back a')")
         assert home and home["h"] >= 44 and home["font"] == "16px", home
         page.goto(server + "/shared#token-for-test", wait_until="networkidle")
-        back = tap_box(page, "document.querySelector('main > a[href=\"/\"]')")
+        # 2026-12-28 iOS 느낌 개편: 열리지 않는 링크 화면은 안내 카드 안의 '처음 화면으로' 단추가 홈 링크다(아래 '나의 코스 만들기'는 겹쳐서 숨긴다).
+        back = tap_box(page, "[...document.querySelectorAll('main a[href=\"/\"]')].find(a=>a.getClientRects().length)")
         assert back and back["h"] >= 44, back
         open_home(page, server)
         page.evaluate("document.querySelector('#conditions .simple-extra-options').open=true")
@@ -265,11 +266,11 @@ def test_small_links_and_chips_have_44px_tap_height(server, viewport, touch):
 
 
 def test_desktop_mouse_keeps_link_line_height(server):
-    """넓은 화면 마우스에서는 바닥 링크의 줄 높이를 바꾸지 않는다(QA-17 과 같은 기준)."""
+    """넓은 화면 마우스에서도 홈 링크가 필요 이상 커지지 않는다(QA-17). 2026-12-28 iOS 느낌 개편: 글 링크가 아니라 44px 알약 단추다(예전 기준 30px 미만)."""
     with browser_page(server, DESKTOP) as (page, _):
         page.goto(server + "/feedback", wait_until="networkidle")
         home = tap_box(page, "document.querySelector('.feedback-back a')")
-        assert home and home["h"] < 30, home
+        assert home and 44 <= home["h"] <= 48, home
 
 
 # ── QA-25 ─────────────────────────────────────────────────────────────────────────────

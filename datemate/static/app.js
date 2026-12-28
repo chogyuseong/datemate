@@ -777,8 +777,6 @@ form.addEventListener('submit', async e => {
     renderResults(result);
     renderDetail();
     $('#progress').textContent = (plans.length ? `추천 완료 · ${plans.length}개의 일정` : (result.reasons?.[0] || '추천 조건을 확인해 주세요.')) + PlanPreview.summary();
-    // behavior 를 넘기지 않아 html 의 scroll-behavior 를 따른다(동작 줄이기 설정이면 바로 이동).
-    if (window.innerWidth < 720) $('#results').scrollIntoView();
   } catch (error) {
     // 이어보기·취소로 대체된 조회는 화면을 건드리지 않는다(늦게 끝난 앞 조회가 실패 안내를 덮어쓰지 않게).
     if (error.searchKind !== 'superseded') {

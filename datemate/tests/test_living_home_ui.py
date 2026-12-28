@@ -243,7 +243,8 @@ def test_desktop_two_columns_and_results_keep_full_width(server):
         # 무대(.home-stage) 배치가 결과 화면을 좁히지 않는다: 무대 클래스를 뗀 화면과 폭이 같다.
         page.evaluate("document.querySelector('.home-stage').classList.replace('home-stage','home-stage-off')")
         plain = page.evaluate(measure)
-        assert res == plain and res["w"] >= 900, (res, plain)
+        # 2026-12-28 iOS 느낌 개편: 오른쪽 지도 칸을 약 40% 로 키워 일정 칸은 결과 화면의 55% 이상(예전 900px 이상)이다.
+        assert res == plain and res["w"] >= res["planner"] * .55, (res, plain)
 
 
 def test_phone_order_title_scene_form(server):
