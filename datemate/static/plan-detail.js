@@ -120,6 +120,19 @@ function stayStepper(p, i, stay, place) {
   return box;
 }
 
+// 일정 레일 색(2026-12-28 iOS 느낌 개편): 공유 화면(shared.js placeCard)처럼 그 시각 하늘 단계의 레일 색(tokens.css --sky-*-rail).
+// 장소 칸은 도착 → 떠나는 시각, 구간 줄은 앞에서 떠나는 시각 → 이 장소 도착, 주차·식당 칸은 떠나는 시각. 시각을 모르면 낮.
+// 그리는 것은 results.css 의 일정 레일 규칙(::before 띠, 장소 칸 ::after 점) — 여기서는 변수 두 개만 붙인다.
+function railStage(p, clock) {
+  return typeof DatemateSky === 'object' && /^\d{1,2}:\d{2}$/.test(String(clock || '')) ? DatemateSky.stageAt(p.conditions.visit_date, clock) : 'day';
+}
+function paintRail(el, p, from, to = from) {
+  if (!(el instanceof Element)) return el;
+  el.style.setProperty('--rail-from', `var(--sky-${railStage(p, from)}-rail)`);
+  el.style.setProperty('--rail-to', `var(--sky-${railStage(p, to)}-rail)`);
+  return el;
+}
+
 function renderDetail() {
   const root = $('#plan-detail'),
     extras = $('#plan-extras');
@@ -213,11 +226,15 @@ function renderDetail() {
   if (p.id && typeof delaySimBar === 'function') box.append(delaySimBar(p));
   // 운영 시간에 맞춰 맨 앞에 고정한 축제 방문(app/festival_time.py). 첫 구간 줄(행사장 → 첫 장소) 바로 앞에 둔다.
   const middle = festivalMiddleAfter(p);
-  if (p.festival_visit && p.festival_visit.position !== 'last' && middle === null) box.append(festivalVisitBlock(p, p.festival_visit));
+  const visit = p.festival_visit,
+    visitBlock = () => festivalVisitBlock(p, visit); // 축제 칸의 레일은 축제 색(results.css, 공유 화면과 같다)
+  if (visit && visit.position !== 'last' && middle === null) box.append(visitBlock());
   p.places.forEach((place, i) => {
     // 코스 중간에 둔 축제: 앞 장소 칸(과 주차·식사 칸) 뒤, 행사장 → 다음 장소 구간 줄 앞.
-    if (middle !== null && i === middle + 1) box.append(festivalVisitBlock(p, p.festival_visit));
-    box.append(routeLine(p, i, `${p.legs[i].origin} → ${place.name}`));
+    if (middle !== null && i === middle + 1) box.append(visitBlock());
+    const arrive = p.timeline[i]?.arrival,
+      leave = p.timeline[i]?.departure;
+    box.append(paintRail(routeLine(p, i, `${p.legs[i].origin} → ${place.name}`), p, i ? p.timeline[i - 1]?.departure : p.conditions.start, arrive));
     // 2026-11-25 상세 결과 시안(Downloads screencapture-gemini-…-09_51_31·09_51_44.png)의 장소 카드. 카드 하나(.timeline-card) 안에
     //   ① 위 줄(.stop-head): 번호 동그라미 · 빨간 시각 '도착 – 떠남' · (머무는 분) · 오른쪽 태그(분류·실내/실외·예약 권장)
     //   ② 아이콘 타일(.stop-kind) | 이름(h4) · 주소 · 한 줄 요약 | 오른쪽 가격(.stop-price)  ← redesign.css 10) 의 grid 로 배치
@@ -225,7 +242,7 @@ function renderDetail() {
     // 예전에는 시각·번호가 카드 왼쪽 세로줄(.timeline-stamp 가 .stop 의 첫 칸)에 있었다. 지금은 그 도장을 카드 안 위 줄로 옮겼다.
     // 꼭 남길 것: .timeline-card>h4(지도·대화상자·지각 표시가 찾음, maps.js focusPlanStop·place-dialog.js·delay-check.js)와
     // .timeline-stamp(지각 미리 보기가 밀린 시각을 붙임, delay-check.js delaySimRefresh). 둘 다 이름·위치(카드 안)를 바꾸면 그 파일도 고친다.
-    const stop = node('article', undefined, 'stop');
+    const stop = paintRail(node('article', undefined, 'stop'), p, arrive, leave);
     // 등장 효과(새 코스를 처음 보일 때·코스를 바꿀 때만, 아래 entrance): 장소 카드가 차례로 들어온다. 순번은 results-flow.css 가 지연으로 쓴다.
     if (entrance) markEntering(stop, i);
     const body = node('div', undefined, 'timeline-card');
@@ -338,13 +355,13 @@ function renderDetail() {
     body.append(placePhotoPanel(place, p.conditions.mode, false, true), tips, buttons, more);
     stop.append(body);
     // 자동차로 도착하는 장소는 바로 아래에 근처 주차장을 둔다(일정·비용에는 넣지 않음).
-    box.append(stop, parkingPanel(p, i), mealSuggestionPanel(p, i));
+    box.append(stop, paintRail(parkingPanel(p, i), p, leave), paintRail(mealSuggestionPanel(p, i), p, leave));
   });
   // 코스 끝에 둔 저녁 축제: 마지막 장소 뒤, 귀가 구간(행사장 → 귀가지) 앞.
-  if (p.festival_visit?.position === 'last') box.append(festivalVisitBlock(p, p.festival_visit));
+  if (visit?.position === 'last') box.append(visitBlock());
   if (p.conditions.return_home && p.legs.length > p.places.length) {
     const r = p.legs.at(-1);
-    box.append(routeLine(p, p.legs.length - 1, `귀가: ${r.origin} → ${r.destination}`));
+    box.append(paintRail(routeLine(p, p.legs.length - 1, `귀가: ${r.origin} → ${r.destination}`), p, p.timeline.at(-1)?.departure));
   }
   // 일정 끝 '귀가 동선 포함' 카드(2026-11-25 Gemini Canvas 시안). 공유 화면·보관 기한 지난 코스는 조건을 바꿀 수 없어 두지 않는다.
   if (p.can_edit !== false && !expired) box.append(returnHomeCard(p));

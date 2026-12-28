@@ -109,6 +109,8 @@ function renderResults(result={}){
   if(title)title.textContent=c&&plans.length?`${resultsArea(c)} 맞춤 데이트 코스 ${plans.length}가지를 찾았어요`:'맞춤 코스 비교';
   // 조건 칩 줄(#results-meta)은 누르면 그 항목만 고치는 단추다(condition-edit.js). 검색 중·결과가 없을 때는 보낸 조건(searchConditions)으로 그린다.
   syncConditionChips();
+  // 제목 뒤 하늘: 고른 코스의 첫 장소 도착 시각(코스 탭을 바꾸면 그 코스의 시각, ResultsSky).
+  ResultsSky.paint(selected||plans[0]);
   // 탭을 누르면 탭 표시만 바로 바꿔 화면에 내보내고(INP), 결과 전체·상세·지도는 다음 화면 갱신 뒤에 그린다.
   // 전에는 누른 순간 결과 전체와 지도를 다시 만들고 장소마다 패널을 붙여, 중급 휴대폰에서 누른 뒤 화면이 멈춰 보였다.
   // 상세가 어느 코스를 그린 것인지는 #plan-detail 의 data-plan-id 로 알 수 있다(renderDetail).
@@ -176,6 +178,47 @@ function renderResults(result={}){
   // 7~9. 일정 · 확인 · 결정과 공유
   root.append(detail);
 }
+
+/* 결과 화면 하늘(2026-12-28 iOS 느낌 개편). 첫 장소 도착 시각의 하늘(sky.js DatemateSky.stageAt — 시각만, 날씨 없음)이 머리글·고정 윗줄·제목
+   뒤에 깔리고 아래로 가며 바탕(--bg-canvas)으로 녹는다. 그리는 것은 redesign.css 12-1) 의 .results-sky(단계마다 한 층, 투명도만 바뀐다).
+   단계는 #planner-section[data-sky] — 코스가 없을 때(기다림·실패·0개)는 코스 만들기에서 고른 시각의 단계(html[data-sky]) 그대로.
+   높이: 맨 위(머리글 뒤)부터 제목·완료 안내(#progress) 아래까지 하늘 그대로, 그 아래 220px 에서 바탕으로 녹는다(코스 카드가 그 위에 놓인다).
+   하늘은 글 흐름 밖(absolute)이라 높이를 바꿔도 화면이 밀리지 않는다. 머리말 크기가 바뀌면(ResizeObserver) 다시 잰다. */
+const ResultsSky={
+  el:null,
+  ensure(){
+    if(this.el?.isConnected)return this.el;
+    const area=document.querySelector('.results-area');if(!area)return null;
+    const sky=node('div',undefined,'results-sky');sky.setAttribute('aria-hidden','true');
+    for(const stage of ['morning','day','golden','dusk','night']){const layer=node('i');layer.dataset.stage=stage;sky.append(layer);}
+    area.prepend(sky);this.el=sky;
+    // 고정 윗줄·휴대폰 아래 막대는 떠 있는 유리(material.css .glass — 흐림은 ::before). 머리글 유리와 함께 한 화면에 흐림 셋까지.
+    for(const id of ['results-bar','results-actionbar'])document.getElementById(id)?.classList.add('glass');
+    if('ResizeObserver' in window){const watch=new ResizeObserver(()=>this.place());for(const id of ['results-bar','progress'])document.getElementById(id)&&watch.observe(document.getElementById(id));const head=area.querySelector('.results-heading');if(head)watch.observe(head);}
+    return sky;
+  },
+  stageOf(p){
+    const first=p?.timeline?.[0]?.arrival||p?.conditions?.start;
+    return p&&typeof DatemateSky==='object'&&first?DatemateSky.stageAt(p.conditions?.visit_date,first):null;
+  },
+  paint(p){
+    const section=document.getElementById('planner-section');
+    if(!section||!this.ensure())return;
+    section.dataset.sky=this.stageOf(p)||document.documentElement.dataset.sky||'day';
+    this.place();
+  },
+  place(){
+    const sky=this.el,area=sky?.parentElement;
+    if(!sky||!area||area.hidden)return;
+    if(!plans.length)document.getElementById('planner-section').dataset.sky=document.documentElement.dataset.sky||'day';
+    const top=area.getBoundingClientRect().top,ends=[area.querySelector('.results-heading'),document.getElementById('progress')].map(el=>el?.getBoundingClientRect().bottom||top);
+    const offset=top+scrollY,solid=Math.max(...ends)-top+24;
+    sky.style.top=`${-offset}px`;sky.style.height=`${Math.round(offset+solid+220)}px`;
+  }
+};
+addEventListener('resize',()=>ResultsSky.place());
+// 검색을 시작하면 결과 칸이 보이며 머리말·#progress 크기가 바뀌어 위 ResizeObserver 가 자리를 잰다 — 그 전에 하늘을 붙여 둔다.
+ResultsSky.ensure();
 
 /* 달라진 조건 안내(2026-12-25 화면 개편). 상자와 문구는 recommendation-feedback.js conditionDifferences 가 만든 그대로 쓰고, 세부만 접는다.
    늘 보이는 것: 제목(‘이렇게 조건을 조정해 찾았어요’·‘조건 차이와 방문 준비’) · 요약 한 줄(.condition-summary) · 경고(.warning, 예: 출발 전 하나만 확인한다면)
@@ -304,6 +347,12 @@ function planRailSummary(p){
   const box=node('section',undefined,'plan-rail-summary');
   box.setAttribute('aria-label',`코스 ${number} 요약과 공유`);
   // 2026-11-25 상세 결과 시안: '실시간 예산 · 도보 피로도' 카드 — 막대 두 개(예산 대비 비용 상한, 도보 제한 대비 총 도보)와 항목별 예상 지출.
+  // 2026-12-28 iOS 느낌 개편: 공유 두 단추가 맨 앞(지도 바로 아래 — 큰 지도와 함께 첫 화면에 보인다), 예산·도보 요약은 그 아래(지도를 가리지 않는다).
+  if(p.id){
+    const share=node('div',undefined,'rail-share'),label=(text,cls,action)=>{const b=button(text,action,cls);b.setAttribute('aria-label',`${text} · 코스 ${number}`);return b;};
+    share.append(label('공유 티켓 보기','primary rail-ticket',()=>showPlanTicket(p)),linkCopyHint(label('카톡용 일정·링크 복사','secondary rail-kakao-copy',()=>copyKakaoItinerary(p))));
+    box.append(node('p','이 코스가 마음에 드셨나요?','rail-share-title'),share);
+  }
   const head=node('div',undefined,'rail-head');head.append(node('h3','실시간 예산 · 도보 피로도'),node('span',`코스 ${number}${p.option_purpose?' · '+p.option_purpose:''}`,'rail-badge'));
   box.append(head,railBars(p));
   // 영수증처럼 [이름 · 덧말 | 값] 세 줄. 덧말: 인원(또는 합계에서 빠진 미확인 항목 수), 도보를 모르는 구간, 출발–끝 시각.
@@ -316,12 +365,6 @@ function planRailSummary(p){
   stat('총 소요',p.conditions?.start&&p.finish?`${p.conditions.start}–${p.finish}`:'',durationText(p.minutes)||'모름','time');
   box.append(stats);
   const spend=railSpend(p);if(spend)box.append(spend);
-  if(p.id){
-    const share=node('div',undefined,'rail-share'),label=(text,cls,action)=>{const b=button(text,action,cls);b.setAttribute('aria-label',`${text} · 코스 ${number}`);return b;};
-    share.append(label('공유 티켓 보기','primary rail-ticket',()=>showPlanTicket(p)),linkCopyHint(label('카톡용 일정·링크 복사','secondary rail-kakao-copy',()=>copyKakaoItinerary(p))));
-    // 한 줄로 둔다: 1440×900 에서 패널 아래 지도가 첫 화면에 다 들어와야 한다(tests/test_redesign_results_ui.py scrollTop 0).
-    box.append(node('p','이 코스가 마음에 드셨나요?','rail-share-title'),share);
-  }
   return box;
 }
 

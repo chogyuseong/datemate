@@ -215,7 +215,7 @@ body:not(.show-date-plan) .hero-copy { max-width:800px; }
 }
 body:not(.show-date-plan) .plan-map-rail { display:none; }
 @media(min-width:801px) {
-  body.show-date-plan #planner-section.workspace.has-plan-map { grid-template-columns:minmax(0,1fr) 340px; max-width:1400px; }
+  body.show-date-plan #planner-section.workspace.has-plan-map { grid-template-columns:minmax(0,1fr) clamp(340px,40%,640px); max-width:1400px; }
   body.show-date-plan .has-plan-map>.results-area { grid-column:1; grid-row:1; }
   body.show-date-plan .has-plan-map>.plan-map-rail { grid-column:2; grid-row:1; }
 }
@@ -254,8 +254,6 @@ body.show-explore .curation { display:none; }
   .simple-plan-form .field-grid { grid-template-columns:minmax(0,1fr); }
 }
 #progress:not(:empty) { padding:14px 20px; font-weight:700; }
-.search-progress-copy strong { color:var(--hong)!important; }
-.search-progress-copy p { color:var(--hong)!important; }
 .quick-chips { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
 .quick-chip { min-height:44px; padding:8px 16px; font-size:15px; word-break:keep-all; }
 .quick-chip:hover { background-color:#fff; }
@@ -344,8 +342,14 @@ main .hero .hero-description { font-size:18px; line-height:1.9; color:var(--mute
 .origin-search-option[aria-disabled=true]:hover { border-left-color:var(--line); }
 .origin-search-option[aria-disabled=true][aria-selected=true] { border-left-color:var(--line); }
 #parse-notice:not(:empty) { background:var(--platform); color:var(--ink); border-left:4px solid var(--ink); border-radius:0; }
-#progress:not(:empty) { background:var(--platform)!important; color:var(--ink)!important; border:0!important; border-left:8px solid var(--hong)!important; border-radius:0; box-shadow:none!important; }
-#progress.is-searching { background:var(--platform)!important; color:var(--ink)!important; border:0!important; border-left:8px solid var(--hong)!important; border-radius:0; box-shadow:none!important; }
+/* 기다림·실패 안내(2026-12-28 iOS 느낌 개편): 결과 하늘 위 흰 둥근 카드 한 장(예전 왼쪽 굵은 선 상자). 끝난 뒤 글 한 줄(자식 요소 없음 —
+   '추천 완료 · n개의 일정')은 상자 없이 하늘 위 가벼운 한 줄 + 앞 체크 표시(그림, 낭독하지 않는다). 글자색은 하늘 단계(--sky-text, redesign.css 12-1)). */
+#progress:not(:empty) { background:var(--bg-surface)!important; color:var(--ink)!important; border:0!important; border-radius:var(--radius-group); box-shadow:var(--shadow-float)!important; }
+#progress:not(:empty):not(.is-searching):not(:has(> *)) { display:flex; align-items:center; gap:8px; padding:0; background:none!important; color:var(--sky-text)!important; box-shadow:none!important; font-size:15px; }
+#progress:not(:empty):not(.is-searching):not(:has(> *))::before { content:''; flex:none; width:6px; height:11px; margin:0 4px 4px; border:solid currentColor; border-width:0 2.5px 2.5px 0; transform:rotate(45deg); }
+#progress:not(.is-searching):has(> strong) { padding:22px 24px; }
+#progress:not(.is-searching):has(> strong) > strong { display:block; font-family:var(--font-head); font-size:20px; letter-spacing:-.02em; }
+#progress:not(.is-searching):has(> strong) > button { min-height:44px; margin:8px 8px 0 0; border-radius:var(--radius-pill); }
 .search-progress-copy :is(strong,p) { color:var(--ink)!important; }
 .search-progress-copy small { color:var(--muted)!important; }
 
