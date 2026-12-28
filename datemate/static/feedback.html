@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>피드백 · 데이트메이트</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FFFFFF"><meta name="referrer" content="no-referrer"><title>피드백 · 데이트메이트</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/tokens.css">
 <link rel="stylesheet" href="/static/shell.css">
@@ -17,7 +17,6 @@
      칸으로 따로 모아 세고 싶어지면 app/user_feedback.py FeedbackInput·feedback_entries 에 칸을 더하고(마이그레이션) 여기 name=kind·mood 를 그대로 보내면 된다. -->
 <div class="feedback-layout">
 <section class="feedback-card" aria-labelledby="feedback-title">
-<p class="feedback-eyebrow" aria-hidden="true">Feedback</p>
 <h1 id="feedback-title">피드백 보내기</h1>
 <p class="feedback-lead">불편했던 동선이나 추가됐으면 하는 테마를 편하게 남겨 주세요. 보내 주신 글은 관리자만 읽어요.</p>
 <form id="feedback-form" class="feedback-form" novalidate>
@@ -40,7 +39,6 @@
 </form>
 </section>
 <aside class="feedback-card feedback-faq" aria-labelledby="faq-title">
-<p class="feedback-eyebrow is-trust" aria-hidden="true">Trust center</p>
 <h2 id="faq-title">데이터 및 이용 안내</h2>
 <p class="feedback-lead">데이트메이트가 정보를 다루는 기준이에요.</p>
 <details open><summary>장소와 축제 정보는 어디서 가져오나요?</summary><p>한국관광공사 관광정보와 소상공인 상가정보 같은 공공 자료, 그리고 직접 확인한 자료에서 장소를 찾아요. 축제·행사는 한국관광공사 행사 정보예요. 인기·별점 순위가 아니라 고른 지역·시간·예산·동선에 맞춰 코스를 짜요.</p></details>

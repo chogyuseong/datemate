@@ -27,7 +27,8 @@ PAGE_STYLESHEETS = {
                    'home-stage.css', 'motion.css'],
     'feedback.html': ['style.css', 'tokens.css', 'shell.css', 'readability.css', 'feedback.css', 'line.css', 'redesign.css'],
     'feedback-admin.html': ['style.css', 'tokens.css', 'readability.css', 'feedback.css', 'line.css'],
-    'shared.html': ['style.css', 'tokens.css', 'readability.css', 'line.css', 'shared.css', 'server-wake.css'],
+    # 2026-12-28 iOS 느낌 개편(공유 화면): material.css(진행 고리·안내 말풍선의 유리)를 첫 화면처럼 tokens.css 바로 뒤에 읽는다.
+    'shared.html': ['style.css', 'tokens.css', 'material.css', 'readability.css', 'line.css', 'shared.css', 'server-wake.css'],
 }
 COMPONENT_FILES = ('results.css', 'home.css', 'place-photos.css', 'plan-map.css')
 THEME_FILES = ('style.css', 'shell.css', 'readability.css', 'line.css')
@@ -39,8 +40,9 @@ IMPORTANT_LIMITS = {
     # 2026-12-28 iOS 느낌 개편 1차: 어느 JS·HTML 에도 없는 클래스(.hero-photo·.quick-summary*·.photo-choices·.leisure-choices·.option-heading 등)의
     # 죽은 규칙을 지워 shell 32 → 31, home 76 → 49, results 112 → 101, place-photos 27 → 22.
     'style.css': 4, 'shell.css': 31, 'readability.css': 1, 'line.css': 36, 'home.css': 49, 'results.css': 101,
-    'place-photos.css': 22, 'plan-map.css': 9, 'shared.css': 3, 'location-picker.css': 0, 'feedback.css': 0,
+    'place-photos.css': 22, 'plan-map.css': 9, 'shared.css': 1, 'location-picker.css': 0, 'feedback.css': 0,
     'server-wake.css': 0,
+    # 2026-12-28 공유 화면 iOS 느낌 개편: 공유 화면에 없는 #festival-origin-note(축제 기준 안내) 규칙의 !important 2개를 지워 shared 3 → 1.
     # 리디자인 층(2026-11-24): !important 없이 뒤에 읽어 덮는다. line.css 는 휴대폰 메뉴 규칙 3개를 지워 39 → 36.
     # 2026-11-25 시안 결과 화면: results.css 장소 번호 동그라미의 !important 2개를 빼 112(색은 redesign.css 10)).
     # 2026-11-25 시안 코스 만들기 폼: home.css 의 빠른 칩(.quick-chip) 규칙 12개를 !important 없이 고쳐(칩 색은 redesign.css 9) 88 → 76.

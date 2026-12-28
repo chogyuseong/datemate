@@ -369,7 +369,8 @@ def test_shared_page_shows_korean_text_when_the_connection_drops(audit_page):
     page.goto(base + url, wait_until='networkidle')
     page.locator('#shared-form').wait_for()
     page.route('**/api/shared-plan/vote', lambda route: route.abort('failed'))
-    page.locator('#shared-places select').first.select_option('yes')
+    # 2026-12-28 공유 화면 iOS 느낌 개편: 의견 고르기 칸(select)이 장소마다 단추 넷(role=group, aria-pressed)으로 바뀌어 단추를 누른다(값은 숨은 칸 input[name=장소 id]).
+    page.locator('#shared-places [role=group]').first.get_by_role('button', name='좋아요').click()
     page.get_by_role('button', name='내 의견 전달하기').click()
     page.wait_for_function(f"document.querySelector('#shared-status').textContent==={json.dumps(NETWORK_TEXT)}")
     assert 'Failed to fetch' not in page.locator('body').inner_text()
