@@ -6,6 +6,10 @@
       화면 읽기 프로그램에는 링크·단추 모두 aria-current="true" 로 알린다(QA-11). app.js setTab 이 끝에 syncHeaderNav() 를 부른다.
    2) 예전 데이트/여행 스위치는 2026-12-25 사용자 요청('필요성이 안 느껴져 하나로 합쳐')으로 없앴다. 서버 추천은 원래 같았고 차이는 화면(색·문구·칩·기본값)뿐이었다.
       그때 여행을 고른 브라우저에 남은 localStorage 'datemate-mode' 는 이 파일 끝에서 한 번 지운다(화면은 처음부터 하나라 읽지 않는다).
+   3) 2026-12-28 iOS 느낌 개편 1차: 스크롤 상태를 html 클래스로 알린다(모양은 CSS — redesign.css 2-1)·3), home-stage.css 1)).
+      - is-scrolled: 조금이라도 내렸다(머리글 유리가 진해진다).  title-tucked: 첫 화면 큰 제목이 머리글 뒤로 들어갔다(머리글 가운데 작은 제목이 나온다).
+      - dock-mini(720px 이하, 첫 화면 폼의 추천 줄이 화면에 있을 때만): 손가락·휠로 내리면 아래 메뉴가 지금 칸 동그라미로 줄고 추천 줄이 그 옆 같은 줄로 온다.
+        올리면 다시 펼친다. 줄어든 동그라미를 누르면 그 칸으로 가지 않고 메뉴를 펼친다. 스크립트가 옮기는 스크롤(scrollTo·scrollIntoView)로는 줄이지 않는다.
    바꿀 때 함께 볼 곳: index.html 머리글, redesign.css 2), tests/test_redesign_mockup_ui.py·test_one_mode_ui.py. */
 (() => {
   const body = document.body;
@@ -120,6 +124,36 @@
     if (typeof plans !== 'undefined' && plans.length) { setTab(false); showPlannerPage(true); }
     else { navigateHomeSection('#planner-section'); if (typeof toast === 'function') toast('아직 만든 코스가 없어요. 조건을 고르고 3가지 코스를 비교해 보세요.'); }
   });
+
+  // 3) 스크롤 상태(머리말 3)). 사용자가 직접 움직인 때(휠·터치 뒤 0.4초 안)만 아래 메뉴를 줄인다.
+  const root = document.documentElement, phone = matchMedia('(max-width:720px)');
+  let gesture = 0, lastY = scrollY, scrollFrame = 0;
+  for (const type of ['wheel', 'touchmove']) addEventListener(type, () => { gesture = performance.now(); }, { passive: true });
+  function setMini(on) { if (root.classList.contains('dock-mini') !== on) root.classList.toggle('dock-mini', on); }
+  function syncScroll() {
+    scrollFrame = 0;
+    const y = scrollY, down = y > lastY + 2, up = y < lastY - 2;
+    root.classList.toggle('is-scrolled', y > 4);
+    if (down || up) lastY = y;
+    const bar = document.querySelector('#conditions .plan-submit-bar');
+    const barShown = !!bar && bar.getClientRects().length > 0 && !body.classList.contains('show-date-plan') && !body.classList.contains('show-explore');
+    if (!phone.matches || !barShown || y < 60) setMini(false);
+    else if (down && performance.now() - gesture < 400) setMini(true);
+    else if (up) setMini(false);
+  }
+  addEventListener('scroll', () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(syncScroll); }, { passive: true });
+  phone.addEventListener?.('change', () => setMini(false));
+  // 줄어든 메뉴의 동그라미(지금 칸)를 누르면 펼치기만 한다.
+  document.querySelector('body > header nav')?.addEventListener('click', event => {
+    if (!root.classList.contains('dock-mini')) return;
+    event.preventDefault(); event.stopImmediatePropagation(); setMini(false);
+  }, true);
+  const bigTitle = document.querySelector('.romance-hero h1');
+  if (bigTitle && typeof IntersectionObserver === 'function') {
+    new IntersectionObserver(([entry]) => root.classList.toggle('title-tucked', !entry.isIntersecting && entry.boundingClientRect.top < 80),
+      { rootMargin: '-72px 0px 0px 0px' }).observe(bigTitle);
+  }
+  syncScroll();
 
   // 예전 스위치가 남긴 값(2026-12-25 스위치 삭제). 저장소를 못 쓰는 브라우저(접근만 해도 오류)에서는 그냥 넘어간다.
   try { if (localStorage.getItem('datemate-mode') !== null) localStorage.removeItem('datemate-mode'); } catch { /* 저장소 없음 */ }

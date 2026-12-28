@@ -60,6 +60,13 @@ def test_phone_menu_is_a_bottom_bar(audit_page, width):
     page.wait_for_timeout(300)
     assert abs(visible[0].bounding_box()['y'] - boxes[0]['y']) < 2
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    # 2026-12-28 iOS 느낌 개편: 코스 만들기 폼(추천 줄)이 보이는 동안 손가락·휠로 내리면 아래 메뉴가 지금 칸 동그라미 하나로 준다(header-mode.js 3)).
+    # 지금 칸은 위에서 본 대로 같은 자리·크기다. 동그라미를 누르면 네 칸으로 다시 펼쳐지고(그 칸으로 가지 않는다), 메뉴는 예전처럼 동작한다.
+    if page.evaluate("document.documentElement.classList.contains('dock-mini')"):
+        assert [item.is_visible() for item in visible] == [True, False, False, False]
+        visible[0].click()
+        page.wait_for_function("!document.documentElement.classList.contains('dock-mini')")
+        assert all(item.is_visible() for item in visible) and not page.evaluate("document.body.classList.contains('show-explore')")
     # 메뉴가 바에서도 동작한다.
     page.get_by_role('button', name='장소 둘러보기', exact=True).click()
     page.wait_for_function("document.body.classList.contains('show-explore')")
@@ -104,9 +111,10 @@ def test_theme_cards_are_rounded_cards(audit_page):
     page, _, _ = audit_page
     page.set_viewport_size({'width': 1280, 'height': 900})
     card = page.locator('#curation-do .curation-card').first
-    # 2026-11-25 시안: 진한 그라데이션 카드(흰 글자). ::before 는 글자 대비용 어두운 막(예전 노선 동그라미 크기·테두리는 지움).
-    style = card.evaluate("e=>{const s=getComputedStyle(e),b=getComputedStyle(e,'::before');return [s.borderTopLeftRadius,s.color,s.backgroundImage.includes('gradient'),b.borderTopWidth,b.width===s.width]}")
-    assert style == ['20px', 'rgb(255, 255, 255)', True, '0px', True], style
+    # 2026-12-28 iOS 느낌 개편: 진한 그라데이션 카드(흰 글자) → 분류별 옅은 바탕(그라데이션 없음) + 진한 분류 글자 + 크게 잘린 선 그림.
+    # 모서리는 묶음 목록과 같은 --radius-group(26px). 예전 노선 동그라미(::before)는 그리지 않는다(content:none). 글자 대비는 tests/test_palette.py.
+    style = card.evaluate("e=>{const s=getComputedStyle(e),b=getComputedStyle(e,'::before');return [s.borderTopLeftRadius,s.color!=='rgb(255, 255, 255)',s.backgroundImage.includes('gradient'),b.content,getComputedStyle(e.querySelector('.curation-icon')).position]}")
+    assert style == ['26px', True, False, 'none', 'absolute'], style
 
 
 @pytest.mark.parametrize('width', [375, 1280])

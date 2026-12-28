@@ -19,7 +19,8 @@ STATIC = ROOT / 'static'
 # 화면별 CSS 순서(5-5 기준). 홈·피드백은 shell.css(예전 selle·calm·editorial·clarity)를 읽고, 공유·관리 화면은 읽지 않는다.
 # 2026-11-26: tokens.css(디자인 토큰, 변수만)를 style.css 바로 뒤에 모든 화면이 읽는다.
 PAGE_STYLESHEETS = {
-    'index.html': ['style.css', 'tokens.css', 'location-picker.css', 'shell.css', 'readability.css', 'line.css',
+    # 2026-12-28 iOS 느낌 개편 1차: material.css(유리·묶음 목록·세그먼트·겹쳐 올라오는 판, 토큰 바로 뒤 — 부품보다 먼저 읽어 부품이 덮는다).
+    'index.html': ['style.css', 'tokens.css', 'material.css', 'location-picker.css', 'shell.css', 'readability.css', 'line.css',
                    'home.css', 'results.css', 'place-photos.css', 'plan-map.css', 'server-wake.css', 'redesign.css',
                    # 2026-12-25 화면 개편 Task 3: 결과 흐름 층(코스 탭 줄·장소 카드 '더보기'·등장 효과·기다리는 장면). redesign.css 뒤에 읽어 덮는다.
                    'results-flow.css',
@@ -35,8 +36,10 @@ ALLOWED_PRINT_SHARED = {'#festival-origin-note', '#festival-section', '#plan-det
                         '.parking-panel', '.plan-card .stats'}
 # 2026-11-19 5-7 기준 파일별 !important 개수 상한(주석 안 글자는 세지 않음). 합계 318, 정리 전 326. 늘리지 말 것.
 IMPORTANT_LIMITS = {
-    'style.css': 4, 'shell.css': 32, 'readability.css': 1, 'line.css': 36, 'home.css': 76, 'results.css': 112,
-    'place-photos.css': 27, 'plan-map.css': 9, 'shared.css': 3, 'location-picker.css': 0, 'feedback.css': 0,
+    # 2026-12-28 iOS 느낌 개편 1차: 어느 JS·HTML 에도 없는 클래스(.hero-photo·.quick-summary*·.photo-choices·.leisure-choices·.option-heading 등)의
+    # 죽은 규칙을 지워 shell 32 → 31, home 76 → 49, results 112 → 101, place-photos 27 → 22.
+    'style.css': 4, 'shell.css': 31, 'readability.css': 1, 'line.css': 36, 'home.css': 49, 'results.css': 101,
+    'place-photos.css': 22, 'plan-map.css': 9, 'shared.css': 3, 'location-picker.css': 0, 'feedback.css': 0,
     'server-wake.css': 0,
     # 리디자인 층(2026-11-24): !important 없이 뒤에 읽어 덮는다. line.css 는 휴대폰 메뉴 규칙 3개를 지워 39 → 36.
     # 2026-11-25 시안 결과 화면: results.css 장소 번호 동그라미의 !important 2개를 빼 112(색은 redesign.css 10)).
@@ -45,9 +48,11 @@ IMPORTANT_LIMITS = {
     'results-flow.css': 0,
     # 2026-12-25 화면 개편(첫 화면 무대·3단계 폼 home-stage.css, 움직임 motion.css): redesign.css 뒤에 읽어 !important 없이 덮는다.
     'home-stage.css': 0, 'motion.css': 0,
+    # 2026-12-28 iOS 느낌 개편 1차(유리·묶음 목록 등 재료 material.css): !important 없음.
+    'material.css': 0,
 }
 NEW_FILES = ('results.css', 'home.css', 'place-photos.css', 'plan-map.css', 'shell.css', 'shared.css', 'redesign.css',
-             'results-flow.css', 'home-stage.css', 'motion.css')
+             'results-flow.css', 'home-stage.css', 'motion.css', 'material.css')
 
 
 def _without_comments(text):

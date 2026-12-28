@@ -275,9 +275,10 @@ def test_desktop_mouse_keeps_link_line_height(server):
 # ── QA-25 ─────────────────────────────────────────────────────────────────────────────
 
 
+# 2026-12-28 iOS 느낌 개편: '지도에서 고르기'는 '어디서' 맨 위 두 단추 줄(.locate-row)로 옮겼다. QA-25(단추가 붙어 있음)는 그 줄과 아래 동네 칩 사이로 본다.
 GAPS = """()=>{
-  const pick=document.querySelector('#conditions #origin-location > button');
-  const search=document.querySelector('#conditions #origin-location .origin-search');
+  const pick=document.querySelector('#conditions .area-group .quick-chips');
+  const search=document.querySelector('#conditions .locate-row');
   const form=document.querySelector('#planner-section form');
   const next=document.querySelector('#curation');
   return {pick:Math.round(pick.getBoundingClientRect().top-search.getBoundingClientRect().bottom),
@@ -288,7 +289,9 @@ GAPS = """()=>{
     ("viewport", "pick", "after"),
     # 2026-12-25 화면 개편: '내 데이터 관리' 카드는 바닥글 대화상자로 옮겨, 코스 만들기 카드 바로 아래는 테마 구역(#curation)이다.
     # 그 사이도 붙지 않는다(데스크톱은 첫 화면 무대 아래 여백 56px, 휴대폰은 예전과 같은 28px).
-    [(DESKTOP, (10, 14), (48, 64)), (PHONE, (10, 10), (28, 28))],
+    # 2026-12-28 iOS 느낌 개편: 넓은 화면은 폼 판 아래에 하늘 장면의 도시·길 자리(무대 아래 여백 220px)를 두고 테마 판이 44px 겹쳐 올라와 176px,
+    # 휴대폰은 폼이 겹쳐 올라오는 판(아래 안쪽 여백 8px) 안에 있어 28 + 8 = 36px. 붙지 않는다는 기준은 그대로다.
+    [(DESKTOP, (10, 14), (160, 190)), (PHONE, (10, 10), (36, 36))],
     ids=["1366", "390"],
 )
 def test_course_builder_spacing(server, viewport, pick, after):

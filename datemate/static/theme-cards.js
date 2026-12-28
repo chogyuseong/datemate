@@ -31,8 +31,8 @@ function applyPresetArea(name){
    잔여 조건 막기: 처음 테마를 고를 때 THEME_FIELDS 의 값을 저장(baseline)해 두고, 다른 테마로 바꾸거나 [테마 해제]를 누르면
    저장한 값으로 되돌린 뒤 새 테마를 덮는다. 새 테마가 새 입력 이름을 쓰면 THEME_FIELDS 에도 더한다(안 더하면 다음 테마에 남는다). */
 const THEME_FIELDS=['budget','budget_unlimited','setting','max_walk','max_leg','start','end','count','stay_minutes','reservation','theme_mode','meeting_type','priority','include_meal','transport'];
-/* 카드 모양(2026-11-25 사용자 시안): 진한 그라데이션 카드. badge = 왼쪽 위 알약, icon = 오른쪽 위 동그라미 안 그림(THEME_ICONS),
-   tone = 그라데이션(redesign.css 5) [data-tone]). 배지·제목·문구·태그는 같은 말을 되풀이하지 않는다.
+/* 카드 모양(2026-12-28 iOS 느낌 개편): 분류별 옅은 바탕 카드. badge = 왼쪽 위 알약, icon = 오른쪽 아래로 크게 잘린 선 그림(THEME_ICONS),
+   tone = 분류 색 이름(cafe·food·exhibition·walk·activity·festival·night, redesign.css 5) [data-tone] — 예전 그라데이션 이름은 2026-12-28 에 바꿨다). 배지·제목·문구·태그는 같은 말을 되풀이하지 않는다.
    태그(#…)는 홍보 문구가 아니라 values 가 실제로 채우는 조건과 맞아야 한다 — 태그를 바꾸면 values 도 같이 본다
    (예: '#도보 10분 이하' ↔ max_walk:10, '#1인 3만 원까지' ↔ budget_per_person:30000, '#예약 필요한 곳 포함' ↔ reservation:true).
    서버가 보장하지 못하는 것(실제 예약 가능 여부, 특정 가게)은 적지 않는다.
@@ -40,31 +40,31 @@ const THEME_FIELDS=['budget','budget_unlimited','setting','max_walk','max_leg','
    카페·미식을 함께 넣으면 카페·음식점만 있는 코스가 나온다(2026-12-25 운영 자료 성수: 산책 테마 3안 모두 카페·음식점 3곳).
    key 가운데 indoor·after-work·first-date 는 바로 시작 칩(HERO_QUICK_STARTS)이 쓴다. */
 const DO_THEMES=[
-  {key:'meal-cafe',badge:'먹고 마시기',icon:'cup',tone:'amber',title:'맛있는 한 끼와 카페',copy:'든든하게 먹고 디저트까지 천천히',tags:['#식사 포함','#음식 우선'],
+  {key:'meal-cafe',badge:'먹고 마시기',icon:'cup',tone:'cafe',title:'맛있는 한 끼와 카페',copy:'든든하게 먹고 디저트까지 천천히',tags:['#식사 포함','#음식 우선'],
     values:{include_meal:true,priority:'food',themes:['카페·미식']}},
-  {key:'culture',badge:'보고 이야기하기',icon:'ticket',tone:'aurora',title:'전시·공연 보기',copy:'함께 본 것을 두고 나누는 대화',tags:['#문화·예술','#식사 포함'],
+  {key:'culture',badge:'보고 이야기하기',icon:'ticket',tone:'exhibition',title:'전시·공연 보기',copy:'함께 본 것을 두고 나누는 대화',tags:['#문화·예술','#식사 포함'],
     values:{include_meal:true,themes:['문화·예술']}},
-  {key:'craft',badge:'공방',icon:'brush',tone:'forest',title:'함께 만들기',copy:'둘이 하나씩 손으로 만들어 가져가는 시간',tags:['#체험·제작','#예약 필요한 곳 포함'],
+  {key:'craft',badge:'공방',icon:'brush',tone:'activity',title:'함께 만들기',copy:'둘이 하나씩 손으로 만들어 가져가는 시간',tags:['#체험·제작','#예약 필요한 곳 포함'],
     values:{theme_mode:'mix',priority:'activity',include_meal:true,reservation:true,themes:['체험·제작','카페·미식']}},
-  {key:'play',badge:'보드게임·볼링',icon:'dice',tone:'arcade',title:'함께 놀기',copy:'웃고 떠들며 겨루는 놀이',tags:['#오락·놀이','#레저·활동'],
+  {key:'play',badge:'보드게임·볼링',icon:'dice',tone:'festival',title:'함께 놀기',copy:'웃고 떠들며 겨루는 놀이',tags:['#오락·놀이','#레저·활동'],
     values:{theme_mode:'mix',priority:'activity',include_meal:true,themes:['오락·놀이','레저·활동','카페·미식']}},
-  {key:'walk',badge:'걷기',icon:'leaf',tone:'lagoon',title:'천천히 산책하기',copy:'공원과 거리를 걸으며 이야기하는 코스',tags:['#산책·풍경','#식사 포함'],
+  {key:'walk',badge:'걷기',icon:'leaf',tone:'walk',title:'천천히 산책하기',copy:'공원과 거리를 걸으며 이야기하는 코스',tags:['#산책·풍경','#식사 포함'],
     values:{include_meal:true,themes:['산책·풍경']}},
-  {key:'rest',badge:'쉬기',icon:'clock',tone:'ocean',title:'푹 쉬기',copy:'한곳에 오래 머무르며 느긋하게',tags:['#장소당 120분','#카페·휴식'],
+  {key:'rest',badge:'쉬기',icon:'clock',tone:'night',title:'푹 쉬기',copy:'한곳에 오래 머무르며 느긋하게',tags:['#장소당 120분','#카페·휴식'],
     values:{stay_minutes:120,count:2,themes:['휴식·힐링','카페·미식']}}
 ];
 const MEET_THEMES=[
-  {key:'first-date',badge:'첫 만남',icon:'heart',tone:'sunset',title:'처음 만나는 날',copy:'어색하지 않게 대화하기 편한 곳으로',tags:['#14:00~17:00','#도보 15분 이하'],
+  {key:'first-date',badge:'첫 만남',icon:'heart',tone:'food',title:'처음 만나는 날',copy:'어색하지 않게 대화하기 편한 곳으로',tags:['#14:00~17:00','#도보 15분 이하'],
     values:{start:'14:00',end:'17:00',count:2,max_walk:15,meeting_type:'first',priority:'talk',themes:['문화·예술','카페·미식']}},
-  {key:'anniversary',badge:'특별한 날',icon:'star',tone:'berry',title:'기념일',copy:'식사와 전시로 근사하게 채우는 하루',tags:['#1인 10만 원까지','#예약 필요한 곳 포함'],
+  {key:'anniversary',badge:'특별한 날',icon:'star',tone:'festival',title:'기념일',copy:'식사와 전시로 근사하게 채우는 하루',tags:['#1인 10만 원까지','#예약 필요한 곳 포함'],
     values:{reservation:true,count:3,meeting_type:'anniversary',budget_per_person:100000,include_meal:true,themes:['문화·예술']}},
-  {key:'after-work',badge:'퇴근 후',icon:'moon',tone:'dusk',title:'평일 저녁 3시간',copy:'저녁을 먹고 가볍게 걷는 짧은 코스',tags:['#18:30~21:30','#2곳'],
+  {key:'after-work',badge:'퇴근 후',icon:'moon',tone:'night',title:'평일 저녁 3시간',copy:'저녁을 먹고 가볍게 걷는 짧은 코스',tags:['#18:30~21:30','#2곳'],
     values:{start:'18:30',end:'21:30',count:2,include_meal:true,themes:['산책·풍경']}},
-  {key:'indoor',badge:'바깥 걱정 없이',icon:'home',tone:'rain',title:'실내에서만',copy:'전시·공방·카페를 안에서만 이어요',tags:['#실내만','#도보 15분 이하'],
+  {key:'indoor',badge:'바깥 걱정 없이',icon:'home',tone:'exhibition',title:'실내에서만',copy:'전시·공방·카페를 안에서만 이어요',tags:['#실내만','#도보 15분 이하'],
     values:{setting:'indoor',max_walk:15,max_leg:15,themes:['문화·예술','체험·제작','카페·미식']}},
-  {key:'short-walk',badge:'편한 동선',icon:'steps',tone:'frost',title:'적게 걷기',copy:'구두를 신어도 괜찮은 짧은 이동',tags:['#도보 10분 이하','#구간 이동 10분까지'],
+  {key:'short-walk',badge:'편한 동선',icon:'steps',tone:'walk',title:'적게 걷기',copy:'구두를 신어도 괜찮은 짧은 이동',tags:['#도보 10분 이하','#구간 이동 10분까지'],
     values:{max_walk:10,max_leg:10}},
-  {key:'light-budget',badge:'알뜰하게',icon:'wallet',tone:'bloom',title:'예산 가볍게',copy:'부담 없이 즐기는 실속 코스',tags:['#1인 3만 원까지'],
+  {key:'light-budget',badge:'알뜰하게',icon:'wallet',tone:'cafe',title:'예산 가볍게',copy:'부담 없이 즐기는 실속 코스',tags:['#1인 3만 원까지'],
     values:{budget_per_person:30000}}
 ];
 const ALL_THEMES=[...DO_THEMES,...MEET_THEMES];

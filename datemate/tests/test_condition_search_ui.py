@@ -16,6 +16,8 @@ GWANGAN = {'name': '부산광역시 수영구 광안해변로 219', 'road_addres
            'jibun_address': '부산광역시 수영구 광안동 192-20', 'lat': 35.1532, 'lon': 129.1187}
 UNKNOWN = {'name': '광안 어딘가', 'road_address': None, 'jibun_address': None, 'lat': 35.15, 'lon': 129.11}
 
+# 2026-12-28 iOS 느낌 개편: '지도에서 고르기'는 '어디서' 맨 위 두 단추 줄(.locate-row)로, 칩 '현재 위치'는 같은 줄의 '내 위치 찾기' 단추로 바뀌었다.
+
 
 def search_reply(page, reply, status=200):
     seen = []
@@ -45,7 +47,7 @@ def test_search_in_area_field_with_keyboard(server, width):
         field = origin(page)
         assert field.get_attribute('placeholder') == '동네·역·주소로 검색'
         assert field.get_attribute('role') == 'combobox' and field.get_attribute('aria-expanded') == 'false'
-        assert page.locator('#origin-location').get_by_role('button', name='지도에서 고르기', exact=True).is_visible()
+        assert page.locator('#conditions .locate-row').get_by_role('button', name='지도에서 고르기', exact=True).is_visible()
         # 입력 중에는 검색하지 않는다.
         field.click()
         field.press_sequentially('광안리', delay=40)
@@ -300,7 +302,7 @@ def test_current_location_precise_applies_with_high_accuracy_request(server):
         region_reply(page, {'status': 'ok', 'region': '서울', 'label': '서울특별시 성동구 성수동1가', 'message': ''})
         page.evaluate("""()=>{const original=navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);window.__geoCalls=[];
           navigator.geolocation.getCurrentPosition=(ok,fail,options)=>{window.__geoCalls.push(options);original(ok,fail,options);};}""")
-        page.get_by_role('button', name='현재 위치', exact=True).click()
+        page.get_by_role('button', name='내 위치 찾기', exact=True).click()
         page.wait_for_function('form.elements.origin_name.value.endsWith("· 현재 위치")')
         calls = page.evaluate('__geoCalls')
         assert calls[0]['enableHighAccuracy'] is True and calls[0]['maximumAge'] == 0
@@ -312,7 +314,7 @@ def test_current_location_precise_applies_with_high_accuracy_request(server):
 def test_current_location_rough_asks_before_applying(server):
     with opened(server, permissions=['geolocation'], geolocation={'latitude': 37.5446, 'longitude': 127.0559, 'accuracy': 3000}) as (page, errors):
         region_reply(page, {'status': 'ok', 'region': '서울', 'label': '서울특별시 성동구 성수동1가', 'message': ''})
-        here = page.get_by_role('button', name='현재 위치', exact=True)
+        here = page.get_by_role('button', name='내 위치 찾기', exact=True)
         here.click()
         choose = page.get_by_role('button', name='이 위치로 정하기', exact=True)
         choose.wait_for()
@@ -341,7 +343,7 @@ def test_current_location_rough_asks_before_applying(server):
 def test_current_location_errors_and_timeout_retry(server):
     with opened(server) as (page, errors):
         region_reply(page, {'status': 'ok', 'region': '부산', 'label': '부산광역시 수영구 광안동', 'message': ''})
-        here = page.get_by_role('button', name='현재 위치', exact=True)
+        here = page.get_by_role('button', name='내 위치 찾기', exact=True)
         status = page.locator('.area-status')
         # 위치를 알 수 없음(code 2): 위치 서비스를 켜라고 안내, 다시 시도하지 않음.
         fake_geolocation(page, [{'error': 2}])

@@ -21,6 +21,8 @@ from app.models import Conditions
 DAY = '2026-11-13'
 STORE_KEY = 'datemate-last-conditions'
 
+# 2026-12-28 iOS 느낌 개편: '지도에서 고르기'는 '어디서' 맨 위 두 단추 줄(.locate-row)로, 칩 '현재 위치'는 같은 줄의 '내 위치 찾기' 단추로 바뀌었다.
+
 
 @pytest.fixture
 def server():
@@ -153,7 +155,9 @@ def test_area_chip_is_one_tap_and_map_choice_clears_it(server):
         assert form_chip(page, '1인 예상 예산', '6만원').get_attribute('aria-pressed') == 'true'
         assert page.locator('.budget-note').inner_text() == '1인 6만 원까지 · 2명 합계 12만 원으로 찾아요.'
         chips = page.get_by_role('group', name='인기 동네').get_by_role('button')
-        assert chips.all_inner_texts() == ['서울 성수', '서울 연남·홍대', '서울 서촌·안국', '부산 해운대', '강릉 안목', '경주 황리단길', '제주 애월', '현재 위치']
+        # '현재 위치' 칩은 2026-12-28 에 '어디서' 맨 위 '내 위치 찾기' 단추(.locate-row)가 됐다 — 인기 동네 묶음에는 동네만 남는다.
+        assert chips.all_inner_texts() == ['서울 성수', '서울 연남·홍대', '서울 서촌·안국', '부산 해운대', '강릉 안목', '경주 황리단길', '제주 애월']
+        assert page.locator('#conditions .locate-row').get_by_role('button').all_inner_texts() == ['내 위치 찾기', '지도에서 고르기']
         for chip in chips.all():
             box = chip.bounding_box()
             assert box['height'] >= 44
@@ -176,7 +180,7 @@ def test_area_chip_is_one_tap_and_map_choice_clears_it(server):
         # 지도 창(다른 곳 찾기)으로 다른 곳을 고르면 칩 선택 표시가 풀린다.
         back_to_conditions(page)
         region_reply(page, {'status': 'ok', 'region': '부산', 'label': '부산광역시 수영구 광안동', 'message': ''})
-        page.locator('#origin-location').get_by_role('button', name='지도에서 고르기', exact=True).click()
+        page.locator('#conditions .locate-row').get_by_role('button', name='지도에서 고르기', exact=True).click()
         page.wait_for_function('!!locationMap', timeout=25000)
         page.evaluate('locationMap.setView([35.153,129.118],15,{animate:false})')
         page.locator('#dialog').get_by_role('button', name='지도 중심을 선택', exact=True).click()
@@ -191,7 +195,7 @@ def test_current_location_allowed(server):
     with opened(server, permissions=['geolocation'], geolocation={'latitude': 37.5446, 'longitude': 127.0559}) as (page, errors):
         seen = region_reply(page, {'status': 'ok', 'region': '서울', 'label': '서울특별시 성동구 성수동1가', 'message': ''})
         bodies = intercept_jobs(page)
-        here = page.get_by_role('group', name='인기 동네').get_by_role('button', name='현재 위치', exact=True)
+        here = page.locator('#conditions .locate-row').get_by_role('button', name='내 위치 찾기', exact=True)
         here.click()
         page.wait_for_function('form.elements.origin_name.value.endsWith("· 현재 위치")')
         assert seen == [{'lat': 37.5446, 'lon': 127.0559}]
@@ -215,7 +219,7 @@ def test_current_location_denied_points_to_search(server):
     # 권한을 주지 않은 브라우저: 위치 요청이 거부된다. 권한을 켜는 방법을 알리고 검색 칸으로 이어 준다.
     with opened(server) as (page, errors):
         seen = region_reply(page, {'status': 'ok', 'region': '서울', 'label': '서울특별시 중구', 'message': ''})
-        page.get_by_role('group', name='인기 동네').get_by_role('button', name='현재 위치', exact=True).click()
+        page.locator('#conditions .locate-row').get_by_role('button', name='내 위치 찾기', exact=True).click()
         page.wait_for_function('document.querySelector(".area-status").textContent.includes("위치 권한이 허용되지 않았어요")', timeout=20000)
         assert '‘허용’' in page.locator('.area-status').inner_text()
         assert not page.locator('#dialog').evaluate('dialog=>dialog.open')
