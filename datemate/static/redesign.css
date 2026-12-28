@@ -183,7 +183,6 @@ html body > header nav > button.nav-results { display:none; }
 .primary,.secondary { border-radius:var(--radius-control); }
 :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) { border-radius:var(--radius-control); }
 .quick-chip,.chips span,.tag { border-radius:var(--radius-pill); }
-.preset-tags { border-radius:var(--radius-card); }
 
 /* ---------- 7) 결과 화면(3단계) ---------- */
 /* 글자색 대비(흰 바탕 기준 4.5:1 이상, tests/test_redesign_results_ui.py 가 잰다): 줄어듦 초록 #047857(--accent-safe) · 문제 #9F1239 · 휴게 #6B4B00 ·
@@ -272,6 +271,8 @@ html body > header nav > button.nav-results { display:none; }
 #conditions .locate-button:hover { background:var(--bg-hover); }
 #conditions .locate-button:disabled { opacity:.6; cursor:wait; }
 #conditions .locate-button .ui-icon { display:grid; flex:0 0 auto; }
+/* 좁은 휴대폰(380px 이하): '지도에서 고르기'가 두 줄로 접히지 않게 안쪽 여백·글자를 조금 줄이고 한 줄로. */
+@media(max-width:380px) { #conditions .locate-button { gap:6px; padding-inline:8px; font-size:15px; white-space:nowrap; } }
 #conditions .quick-chip:disabled { background:var(--platform); color:var(--muted); border-color:transparent; text-decoration:none; cursor:not-allowed; opacity:.6; }
 #conditions .activity-group .quick-chip { border-color:var(--line); background:#fff; color:var(--muted); }
 #conditions .activity-group .quick-chip[aria-pressed=true] { border-color:var(--night); background:var(--night-soft); color:var(--night); }
@@ -348,7 +349,7 @@ html body > header nav > button.nav-results { display:none; }
 /* 넓은 화면의 간격(2026-12-22 3차 QA-25): '내 데이터 관리' 카드(privacy-controls.js)가 코스 만들기 카드에 붙어 있었다(0px) → 코스 만들기 칸(.conditions) 아래 28px.
    결과 화면에서는 .conditions 가 hidden 이라(app.js) 아래 여백이 생기지 않는다. ('지도에서 고르기'는 2026-12-28 에 '어디서' 맨 위 .locate-row 로 옮겼다.) */
 #planner-section .conditions.panel { margin-bottom:28px; }
-#conditions .saved-decisions { justify-self:start; min-height:44px; margin:0 6px; padding:8px 14px; border:0; background:none; color:var(--muted); text-decoration:underline; text-underline-offset:4px; }
+#conditions .saved-decisions { justify-self:start; min-height:44px; margin:2px 8px 14px; padding:8px 14px; border:0; background:none; color:var(--muted); text-decoration:underline; text-underline-offset:4px; }
 @media(max-width:800px) {
   #conditions.simple-plan-form { box-shadow:0 1px 3px color-mix(in srgb,var(--ink-primary) 8%,transparent); }
   .planner-heading h2 { font-size:25px; }

@@ -157,3 +157,19 @@ def test_toast_is_a_wide_pill_at_the_top_clear_of_bars_and_dialogs(audit_page, w
     assert box['host'] == 'DIALOG' and box['shown'] and box['inView'] and box['overlap'] == 0, box
     assert box['bottom'] > height * 0.6, box
     assert not errors, errors
+
+
+def test_toast_in_a_dialog_rises_above_the_on_screen_keyboard(audit_page):
+    """창 안 알림은 아래쪽에 뜬다 — 화면 키보드가 올라와 보이는 영역(visualViewport)이 줄면 그 위에 뜬다(app.js toast)."""
+    page, base, errors = audit_page
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.evaluate("DatemateLater.need().then(()=>{const r=openDialog('시험 창');const i=document.createElement('input');i.setAttribute('aria-label','시험 칸');r.append(i);})")
+    page.wait_for_function("document.getElementById('dialog').open")
+    page.wait_for_timeout(600)
+    # 키보드 300px 흉내: 보이는 영역 높이만 줄인다(헤드리스 브라우저에는 화면 키보드가 없다).
+    page.evaluate("Object.defineProperty(window,'visualViewport',{configurable:true,value:{height:innerHeight-300,offsetTop:0,width:innerWidth}})")
+    page.evaluate("toast('창 안 안내예요.')")
+    box = page.evaluate(TOAST)
+    assert box['host'] == 'DIALOG' and box['shown'] and box['overlap'] == 0, box
+    assert box['bottom'] <= 844 - 300 - 8, box
+    assert not errors, errors

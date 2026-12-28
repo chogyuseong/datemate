@@ -150,7 +150,10 @@
     else if (down && performance.now() - gesture < 400) setMini(true);
     else if (up) setMini(false);
   }
-  addEventListener('scroll', () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(syncScroll); }, { passive: true });
+  const later = () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(syncScroll); };
+  addEventListener('scroll', later, { passive: true });
+  // 폼 높이가 바뀌어도('언제' 펼침) 줄이 붙었는지 다시 본다(줄 아래 바탕, home-stage.css).
+  if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(document.getElementById('conditions') || body);
   phone.addEventListener?.('change', () => setMini(false));
   // 줄어든 메뉴의 동그라미(지금 칸)를 누르면 펼치기만 한다.
   document.querySelector('body > header nav')?.addEventListener('click', event => {

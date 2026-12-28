@@ -35,7 +35,7 @@ async function openLocationPicker(kind){
   if(locationMap){locationMap.remove();locationMap=null;}
   const title=kind==='origin'?'데이트할 지역':'귀가지';
   const root=openDialog(title+' 선택');
-  // 휴대폰은 아래 시트, 손잡이(openDialog 가 붙임)에서만 끌어 닫는다(지도 위 끌기는 지도 이동).
+  // 휴대폰 시트는 손잡이(openDialog)로만 끌어 닫는다.
   $('#dialog').classList.add('location-dialog');
   const content=node('div',undefined,'location-body');
   const footer=node('div',undefined,'location-footer');
@@ -221,7 +221,7 @@ async function openLocationPicker(kind){
   if(statusData&&!statusData.geocoding_available)show('주소 검색은 네이버 Maps 키 설정 후 사용할 수 있습니다. 지금은 지도에서 선택해 주세요.');
 }
 
-// 시트 손잡이(대화상자 맨 앞, 한 번만 붙인다): 110px 넘게 끌어 내리면 닫고, 덜 내리면 돌아간다. 보이는지는 CSS(.sheet-grab)가 정한다.
+// 시트 손잡이(한 번만): 110px 넘게 끌어 내리면 닫는다. 보이기는 CSS(.sheet-grab).
 function addSheetGrab(dialog){
   if(dialog.querySelector(':scope > .sheet-grab'))return;
   const grab=node('div',undefined,'sheet-grab');grab.setAttribute('aria-hidden','true');
