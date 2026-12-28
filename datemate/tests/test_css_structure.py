@@ -25,7 +25,8 @@ PAGE_STYLESHEETS = {
                    # 2026-12-25 화면 개편 Task 3: 결과 흐름 층(코스 탭 줄·장소 카드 '더보기'·등장 효과·기다리는 장면). redesign.css 뒤에 읽어 덮는다.
                    'results-flow.css',
                    'home-stage.css', 'motion.css'],
-    'feedback.html': ['style.css', 'tokens.css', 'shell.css', 'readability.css', 'feedback.css', 'line.css', 'redesign.css'],
+    # 2026-12-28 iOS 느낌 개편(창·피드백 머리글): 피드백 화면 머리글도 첫 화면과 같은 유리(header.glass)라 material.css 를 tokens.css 바로 뒤에 읽는다.
+    'feedback.html': ['style.css', 'tokens.css', 'material.css', 'shell.css', 'readability.css', 'feedback.css', 'line.css', 'redesign.css'],
     'feedback-admin.html': ['style.css', 'tokens.css', 'readability.css', 'feedback.css', 'line.css'],
     # 2026-12-28 iOS 느낌 개편(공유 화면): material.css(진행 고리·안내 말풍선의 유리)를 첫 화면처럼 tokens.css 바로 뒤에 읽는다.
     'shared.html': ['style.css', 'tokens.css', 'material.css', 'readability.css', 'line.css', 'shared.css', 'server-wake.css'],
@@ -39,7 +40,8 @@ ALLOWED_PRINT_SHARED = {'#festival-origin-note', '#festival-section', '#plan-det
 IMPORTANT_LIMITS = {
     # 2026-12-28 iOS 느낌 개편 1차: 어느 JS·HTML 에도 없는 클래스(.hero-photo·.quick-summary*·.photo-choices·.leisure-choices·.option-heading 등)의
     # 죽은 규칙을 지워 shell 32 → 31, home 76 → 49(2차 보완에서 상세 조건 흰 상자 규칙 9개를 지워 → 40), results 112 → 101, place-photos 27 → 22.
-    'style.css': 4, 'shell.css': 31, 'readability.css': 1, 'line.css': 36, 'home.css': 40, 'results.css': 101,
+    # 2026-12-28 iOS 느낌 개편(창·알림): 대화상자 닫기 단추의 흰 사각 규칙(!important 3개)을 지우고 shell.css 대화상자 규칙으로 모아 line 36 → 33.
+    'style.css': 4, 'shell.css': 31, 'readability.css': 1, 'line.css': 33, 'home.css': 40, 'results.css': 101,
     'place-photos.css': 22, 'plan-map.css': 9, 'shared.css': 1, 'location-picker.css': 0, 'feedback.css': 0,
     'server-wake.css': 0,
     # 2026-12-28 공유 화면 iOS 느낌 개편: 공유 화면에 없는 #festival-origin-note(축제 기준 안내) 규칙의 !important 2개를 지워 shared 3 → 1.

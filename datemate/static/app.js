@@ -294,8 +294,7 @@ function toast(text, options = {}) {
   const el = $('#toast');
   const action = options.action || toast.pendingUndo || null;
   toast.pendingUndo = null;
-  // showModal() 로 연 대화상자는 최상위 층이고 바깥은 비활성(inert)이라 body 의 토스트가 그 뒤에 가려지고 읽히지도 않는다.
-  // 열린 모달이 있으면 토스트를 그 안으로 옮기고, 대화상자가 닫히면 body 로 되돌린다.
+  // 모달 창이 열려 있으면 그 안으로 옮긴다(바깥은 inert). 닫히면 body 로.
   let host = document.body;
   for (const dialog of document.querySelectorAll('dialog[open]')) {
     try {
@@ -317,14 +316,12 @@ function toast(text, options = {}) {
     }, 'toast-action');
     el.replaceChildren(label, go);
   } else el.textContent = text;
+  // 자리(redesign.css 20): 머리글 바로 아래. 창 안에서는 아래쪽, 화면 키보드가 있으면 그 위.
+  const head = host === document.body && $('body > header')?.getBoundingClientRect(), vv = window.visualViewport;
+  const kb = host !== document.body && vv ? innerHeight - vv.height - vv.offsetTop : 0;
+  el.style.top = head && head.bottom > 0 ? `${Math.round(head.bottom + 12)}px` : '';
+  el.style.bottom = kb > 0 ? `${Math.round(kb + 16)}px` : '';
   $('#toast').style.display = action ? 'flex' : 'block';
-  // 추천 줄이 고정 전 화면 아래에 있으면(768×1024) 알림을 줄 위로 올린다.
-  el.style.bottom = '';
-  const bar = host === document.body && $('#conditions .plan-submit-bar');
-  if (bar && bar.getClientRects().length) {
-    const b = bar.getBoundingClientRect(), t = el.getBoundingClientRect();
-    if (b.top < innerHeight && b.bottom > 0 && t.bottom > b.top && t.top < b.bottom) el.style.bottom = `${innerHeight - b.top + 12}px`;
-  }
   // 읽을 시간: 글 길이에 맞춰 6.5~15초(한 글자 약 0.15초). 마우스를 올리거나 포커스가 있는 동안은 닫지 않는다(WCAG 2.2.1, 2026-11-17).
   // 되돌리기 단추가 있으면 누를 시간을 넉넉히(최소 10초).
   toast.wait = Math.min(15000, Math.max(action ? 10000 : 6500, String(text).length * 150));

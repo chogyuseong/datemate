@@ -1,8 +1,7 @@
-/* 하늘 단계(2026-12-28 iOS 느낌 개편). 전역 DatemateSky. 방문일·만나는 시각으로 단계(morning·day·golden·dusk·night)를 고른다.
-   해 뜨고 지는 시각은 서울 위경도로 계산한 어림값(외부 API 없음)이라 화면에는 단계 이름으로만 쓴다. 날씨는 그리지 않는다.
-   1) 순수 함수(tests/test_sky.py): sunTimes · stageAt · meetLine · railStops · railGradient · minutesOf. 잘못된 값은 오늘·11:00.
-   2) 화면: 'datemate:plan-draft' 를 듣고 html[data-sky], 부제 #hero-when, 해·달·별 자리(글자를 피한 빈 칸, tests/test_sky_scene_ui.py),
-      예시 일정 줄 단계, meta theme-color 를 바꾼다. 색은 CSS(home-stage.css 1), tokens.css --sky-*). 첫 묶음 — simple-form.js 보다 먼저 읽힌다. */
+/* 하늘 단계(2026-12-28). 전역 DatemateSky. 방문일·시각으로 단계(morning·day·golden·dusk·night)를 고른다. 해 뜨고 지는 시각은 서울 기준 어림값(외부 API 없음).
+   1) 순수 함수(tests/test_sky.py). 잘못된 값은 오늘·11:00.
+   2) 'datemate:plan-draft' 로 html[data-sky], #hero-when, 해·달·별 자리(tests/test_sky_scene_ui.py), 예시 줄 단계, theme-color 를 바꾼다.
+      색은 home-stage.css 1)·tokens.css --sky-*. 첫 묶음, simple-form.js 보다 먼저. */
 const DatemateSky = (() => {
   const LAT = 37.55, LON = 127.0, MERIDIAN = 135; // 서울, 한국 표준시 기준 경도
   const RAD = Math.PI / 180;
@@ -31,7 +30,7 @@ const DatemateSky = (() => {
     const noon = 720 + (MERIDIAN - LON) * 4 - eq;
     return [Math.round(noon - half), Math.round(noon + half)];
   }
-  // 단계 경계: 해 뜨기 30분 전까지 밤, 뜬 뒤 75분까지 아침, 지기 95분 전까지 한낮, 지기 15분 전까지 해가 기울 때, 진 뒤 45분까지 노을, 그 뒤 밤.
+  // 단계 경계(분): 일출 -30 밤, +75 아침, 일몰 -95 한낮, -15 기울 때, +45 노을, 그 뒤 밤.
   function stageAt(date, minutes) {
     const m = minutesOf(minutes), [up, down] = sunTimes(date);
     if (m < up - 30) return 'night';
@@ -71,9 +70,18 @@ const DatemateSky = (() => {
     const changed = !!line && line.textContent !== text;
     if (changed) line.textContent = text;
     last = { date, m };
-    if (changed) relayout(); else placeOrbs();
-    // 예시 일정 줄: 그 줄 시각의 단계(레일 색). route-scene.js 가 같은 이벤트에서 시각을 다시 쓴 뒤에 읽는다.
-    requestAnimationFrame(() => {
+    // 재는 일은 누른 칩이 그려진 뒤로 미루고 모은다(칩 반응 속도).
+    full ||= changed;
+    if (!pending) pending = requestAnimationFrame(() => setTimeout(remeasure));
+  }
+  let pending = 0, full = false;
+  function remeasure() {
+    const date = last.date, stage = document.documentElement.dataset.sky, root = document.documentElement;
+    pending = 0;
+    if (full) relayout(); else placeOrbs();
+    full = false;
+    // 예시 일정 줄의 단계(레일 색): route-scene.js 가 미뤄 그린 시각을 읽으려고 한 번 더 뒤에.
+    setTimeout(() => {
       for (const row of document.querySelectorAll('.hero-preview-stop')) {
         const clock = row.querySelector('.hero-preview-clock')?.textContent;
         if (clock) row.dataset.sky = stageAt(date, minutesOf(clock));

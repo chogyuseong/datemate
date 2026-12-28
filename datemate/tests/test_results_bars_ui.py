@@ -33,6 +33,28 @@ def test_desktop_bar_sticks_under_the_header_with_share_and_copy(audit_page):
     assert page.evaluate(SHOWN, '#results-actionbar') == 0
 
 
+def test_middle_widths_keep_the_bar_to_one_row_and_the_chips_beside_the_editor(audit_page):
+    """801~1399px: 윗줄은 한 줄이고 공유 두 단추는 지도 아래에만 있다. 조건 고치기를 열면 창은 칩 아래 줄에 놓이고 칩은 그대로 보인다(칩 폭이 0 이 되던 문제)."""
+    page, base, errors = audit_page
+    page.set_viewport_size({'width': 1280, 'height': 800})
+    generate(page)
+    wait_for_selected_detail(page)
+    box = "s=>{const r=document.querySelector(s).getBoundingClientRect();return {top:r.top,bottom:r.bottom,width:r.width,height:r.height}}"
+    for width in (1280, 1024, 820):
+        page.set_viewport_size({'width': width, 'height': 800})
+        page.wait_for_timeout(200)
+        assert page.evaluate(box, '#results-bar')['height'] <= 72, width
+        assert page.evaluate(SHOWN, '#results-bar-actions button') == 0
+        assert page.evaluate(SHOWN, '.rail-share button') == 2, width
+        page.locator('#results-meta button').nth(1).click()
+        page.wait_for_selector('#condition-editor:not([hidden])')
+        chips, editor = page.evaluate(box, '#results-meta'), page.evaluate(box, '#condition-editor')
+        assert chips['width'] > 120, (width, chips)
+        assert editor['top'] >= chips['bottom'], (width, chips, editor)
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#condition-editor', state='hidden')
+
+
 @pytest.mark.parametrize('width', [390, 320])
 def test_phone_shows_map_copy_ticket_bar_instead_of_the_menu_on_results(audit_page, width):
     page, base, errors = audit_page

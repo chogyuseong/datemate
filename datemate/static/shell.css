@@ -108,7 +108,6 @@ summary { font-size:15px; }
 .step-category { font-size:13px; }
 footer small { font-size:14px; }
 .stop p { font-size:15px; line-height:1.75; }
-.facts { font-size:15px; line-height:1.75; }
 @media(max-width:800px) {
   .nav { font-size:13px; }
 }
@@ -148,14 +147,29 @@ select:focus { background-color:#fff; border-color:var(--night); }
 #search-info { line-height:1.8; }
 footer { max-width:1360px; padding:32px 28px 44px; font-size:14px; color:var(--muted); border-top:1px solid var(--line); }
 footer strong { color:var(--hong); }
-#toast { background-color:var(--hong); border:1px solid var(--hong); color:#fff; border-radius:999px; padding:14px 24px; font-size:15px; font-weight:650; z-index:100; }
-dialog { border-radius:26px; border:1px solid var(--line); background-color:#fff; color:var(--ink); max-width:calc(100vw - 24px); max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain; }
-dialog::backdrop { background-color:var(--ink); }
-.dialog-top { display:flex; align-items:center; gap:12px; color:var(--hong); font-weight:800; }
-.dialog-top>span { min-width:0; overflow-wrap:anywhere; }
-.dialog-top>button { flex:0 0 44px; width:44px; height:44px; background-color:#fff; color:var(--hong); }
+/* 대화상자 — 2026-12-28 iOS 느낌 개편. 옅은 회색 판(--bg-canvas) 위에 흰 묶음(.group)·알약 단추. 테두리 없이 그림자, 모서리 --radius-sheet.
+   #dialog(place-dialog.js openDialog — 조건·교체·제보·지도·장소 상세가 같은 상자): 닫기는 오른쪽 위 둥근 단추(브랜드 줄은 숨김 — 이름은 제목 h2#dialog-title),
+   내용(#dialog-content)만 스크롤한다. 720px 이하는 아래 시트(손잡이 .sheet-grab 로 끌어 닫기, location-picker.js addSheetGrab). 장소 상세는 redesign.css 27), 지도는 location-picker.css. */
+dialog { border:0; border-radius:var(--radius-sheet); background-color:var(--bg-canvas); color:var(--ink-primary); max-width:calc(100vw - 24px); max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain; box-shadow:0 30px 80px color-mix(in srgb,var(--ink-primary) 30%,transparent); }
+dialog::backdrop { background-color:color-mix(in srgb,var(--ink-primary) 45%,transparent); }
+#dialog[open] { display:flex; flex-direction:column; width:min(640px,calc(100vw - 48px)); padding:0; overflow:hidden; }
+.dialog-top { position:absolute; top:12px; right:14px; z-index:3; }
+.dialog-top>span { display:none; }
+.dialog-top>button { width:44px; height:44px; padding:0; border:0; border-radius:50%; background-color:var(--bg-hover); color:var(--ink-primary); font-size:16px; }
+#dialog-content { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:18px 20px calc(24px + env(safe-area-inset-bottom)); }
+#dialog-content>h2:first-child { margin:4px 58px 16px 0; font-size:22px; line-height:1.35; }
 dialog .actions { display:flex; flex-wrap:wrap; gap:8px; }
-dialog .actions button { white-space:normal; min-height:44px; border-radius:999px; }
+dialog .actions :is(button,a) { white-space:normal; min-height:44px; border-radius:var(--radius-pill); }
+.sheet-grab { display:none; flex-shrink:0; place-items:center; height:22px; touch-action:none; cursor:grab; }
+.sheet-grab::before { content:''; width:40px; height:5px; border-radius:3px; background:var(--border-strong); }
+#dialog.is-dragging { transition:none; }
+@media(max-width:720px) {
+  #dialog[open] { position:fixed; inset:auto 0 0 0; margin:0; width:100%; max-width:100%; max-height:calc(100dvh - 20px); border-radius:var(--radius-sheet) var(--radius-sheet) 0 0; box-shadow:0 60px 0 var(--bg-canvas),0 -10px 40px color-mix(in srgb,var(--ink-primary) 18%,transparent); transition:transform .45s var(--spring); }
+  .sheet-grab { display:grid; }
+  .dialog-top { top:16px; }
+}
+@media(max-width:720px) and (prefers-reduced-motion:no-preference) { #dialog:not(.location-dialog)[open] { animation:sheet-up .5s var(--spring); } }
+@keyframes sheet-up { from { transform:translateY(100%); } }
 .share-canvas { border-radius:16px; }
 #dialog.location-dialog .location-search input:focus { outline:3px solid var(--night)!important; outline-offset:-3px!important; border-color:var(--night); background-color:#fff; }
 #dialog.location-dialog .location-search input:focus-visible { outline:3px solid var(--night)!important; outline-offset:-3px!important; border-color:var(--night); background-color:#fff; }
@@ -182,9 +196,6 @@ textarea { max-width:100%; min-width:0; }
 
   nav .nav { font-size:14px; }
   main { padding:0 20px; }
-}
-@media(max-width:600px) {
-  dialog { padding:18px 14px; }
 }
 @media(max-width:420px) {
   header { padding:12px 16px; }

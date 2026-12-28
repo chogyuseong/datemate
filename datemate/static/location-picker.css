@@ -2,14 +2,10 @@
    2026-12-28 iOS 느낌 개편: 지도를 가장 크게 둔다(390×844·1280×800 에서 창 높이의 절반 이상). 위에서부터 제목 줄(닫기) → 주소 검색 한 줄 → 지도(남는 높이를 다 쓴다).
    지도 오른쪽 아래 '내 위치 찾기' 알약(그림 + 글). 찾으면 파란 점과 오차 원(--map-me).
    아래 고정 줄(.location-footer): 내 위치 안내(QA-43 — 스크롤 영역 밖이라 가려지지 않는다) · '지도 중심을 선택' 작은 보조 단추와 안내 한 줄 · 고른 위치 · 확정 단추.
-   넓은 화면: 가운데 큰 창(폭 920px 까지). 720px 이하: 화면 높이 대부분을 쓰는 아래 시트, 손잡이(.location-grab)에서만 끌어 닫는다. */
-#dialog.location-dialog[open]{display:flex;flex-direction:column;width:min(920px,calc(100vw - 48px));max-width:none;height:min(860px,calc(100dvh - 48px));max-height:none;padding:6px 22px 18px;overflow:hidden;border:0;border-radius:var(--radius-sheet);box-shadow:0 30px 80px color-mix(in srgb,var(--ink-primary) 35%,transparent)}
-/* 이 창에서는 '데이트메이트' 줄을 빼고 닫기 단추만 제목 줄 오른쪽에 둔다. */
-#dialog.location-dialog .dialog-top{position:absolute;top:10px;right:14px;z-index:3;margin:0;padding:0;border:0}
-#dialog.location-dialog .dialog-top>span{display:none}
-#dialog.location-dialog #dialog-content{display:flex;flex:1;flex-direction:column;min-height:0;overflow:hidden}
+   넓은 화면: 가운데 큰 창(폭 920px 까지). 720px 이하: 화면 높이 대부분을 쓰는 아래 시트, 손잡이(.sheet-grab, shell.css)에서만 끌어 닫는다. 닫기 단추 자리·손잡이 모양은 모든 대화상자와 같다(shell.css). */
+#dialog.location-dialog[open]{display:flex;flex-direction:column;width:min(920px,calc(100vw - 48px));max-width:none;background:var(--bg-surface);height:min(860px,calc(100dvh - 48px));max-height:none;padding:6px 22px 18px;overflow:hidden;border:0;border-radius:var(--radius-sheet);box-shadow:0 30px 80px color-mix(in srgb,var(--ink-primary) 35%,transparent)}
+#dialog.location-dialog #dialog-content{display:flex;flex:1;flex-direction:column;min-height:0;padding:0;overflow:hidden}
 #dialog.location-dialog #dialog-content>h2{flex-shrink:0;min-height:44px;margin:4px 56px 2px 0;font-size:22px;line-height:44px}
-.location-grab{display:none}
 .location-body{display:flex;flex:1;flex-direction:column;min-height:0;overflow:auto;overscroll-behavior:contain;padding-right:3px}
 .location-body>*{flex-shrink:0}
 .location-body .location-search{margin-top:4px}
@@ -41,9 +37,6 @@
 @media(min-width:721px){.location-footer{grid-template-columns:minmax(0,1fr) auto;align-items:center}.location-footer>:not(.location-picked,.primary){grid-column:1 / -1}.location-footer .primary{min-width:260px}}
 @media(max-width:720px){
   #dialog.location-dialog[open]{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-width:100%;height:calc(100dvh - 20px);padding:0 14px calc(12px + env(safe-area-inset-bottom));border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;transition:transform .45s var(--spring)}
-  #dialog.location-dialog.is-dragging{transition:none}
-  .location-grab{display:grid;flex-shrink:0;place-items:center;height:22px;margin:0 -14px;touch-action:none;cursor:grab}
-  .location-grab::before{content:'';width:40px;height:5px;border-radius:3px;background:var(--border-strong)}
   #dialog.location-dialog #dialog-content>h2{font-size:19px}
   .location-search{display:flex}.location-search button{padding-inline:14px}
   .location-map-box,.location-map{min-height:220px}

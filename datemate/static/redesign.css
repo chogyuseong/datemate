@@ -92,7 +92,7 @@ html body > header nav > button.nav-results { display:none; }
 
 /* ---------- 3) 휴대폰 하단 바(720px 이하) ---------- */
 /* 머리글에는 브랜드만 남기고, 메뉴 네 개는 화면 아래 떠 있는 반투명 바로(엄지가 닿는 곳). 칸 높이 52px(터치 44px 이상).
-   본문 끝·알림(#toast)이 바에 가리지 않도록 body 아래 여백과 알림 위치를 함께 올린다. 바 높이를 바꾸면 --bottom-bar 를 고친다. */
+   본문 끝이 바에 가리지 않도록 body 아래 여백을 함께 올린다(알림은 화면 위에 뜬다, 20)). 바 높이를 바꾸면 --bottom-bar 를 고친다. */
 @media(max-width:720px) {
   :root { --bottom-bar:76px; }
   /* 흐림(backdrop-filter)이 있는 요소는 그 안의 position:fixed 기준이 된다 — 머리글에 흐림을 두면 바가 화면 아래가 아니라 머리글에 붙었다.
@@ -125,7 +125,6 @@ html body > header nav > button.nav-results { display:none; }
     :root { --bottom-bar:92px; }
     body > header nav { align-items:stretch; }
   }
-  #toast { bottom:calc(var(--bottom-bar) + 16px + env(safe-area-inset-bottom)); }
 }
 @media print { body > header nav { display:none; } }
 
@@ -184,7 +183,6 @@ html body > header nav > button.nav-results { display:none; }
 .primary,.secondary { border-radius:var(--radius-control); }
 :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) { border-radius:var(--radius-control); }
 .quick-chip,.chips span,.tag { border-radius:var(--radius-pill); }
-.preset-tags { border-radius:var(--radius-card); }
 
 /* ---------- 7) 결과 화면(3단계) ---------- */
 /* 글자색 대비(흰 바탕 기준 4.5:1 이상, tests/test_redesign_results_ui.py 가 잰다): 줄어듦 초록 #047857(--accent-safe) · 문제 #9F1239 · 휴게 #6B4B00 ·
@@ -273,6 +271,8 @@ html body > header nav > button.nav-results { display:none; }
 #conditions .locate-button:hover { background:var(--bg-hover); }
 #conditions .locate-button:disabled { opacity:.6; cursor:wait; }
 #conditions .locate-button .ui-icon { display:grid; flex:0 0 auto; }
+/* 좁은 휴대폰(380px 이하): '지도에서 고르기'가 두 줄로 접히지 않게 안쪽 여백·글자를 조금 줄이고 한 줄로. */
+@media(max-width:380px) { #conditions .locate-button { gap:6px; padding-inline:8px; font-size:15px; white-space:nowrap; } }
 #conditions .quick-chip:disabled { background:var(--platform); color:var(--muted); border-color:transparent; text-decoration:none; cursor:not-allowed; opacity:.6; }
 #conditions .activity-group .quick-chip { border-color:var(--line); background:#fff; color:var(--muted); }
 #conditions .activity-group .quick-chip[aria-pressed=true] { border-color:var(--night); background:var(--night-soft); color:var(--night); }
@@ -349,7 +349,7 @@ html body > header nav > button.nav-results { display:none; }
 /* 넓은 화면의 간격(2026-12-22 3차 QA-25): '내 데이터 관리' 카드(privacy-controls.js)가 코스 만들기 카드에 붙어 있었다(0px) → 코스 만들기 칸(.conditions) 아래 28px.
    결과 화면에서는 .conditions 가 hidden 이라(app.js) 아래 여백이 생기지 않는다. ('지도에서 고르기'는 2026-12-28 에 '어디서' 맨 위 .locate-row 로 옮겼다.) */
 #planner-section .conditions.panel { margin-bottom:28px; }
-#conditions .saved-decisions { justify-self:start; min-height:44px; margin:0 6px; padding:8px 14px; border:0; background:none; color:var(--muted); text-decoration:underline; text-underline-offset:4px; }
+#conditions .saved-decisions { justify-self:start; min-height:44px; margin:2px 8px 14px; padding:8px 14px; border:0; background:none; color:var(--muted); text-decoration:underline; text-underline-offset:4px; }
 @media(max-width:800px) {
   #conditions.simple-plan-form { box-shadow:0 1px 3px color-mix(in srgb,var(--ink-primary) 8%,transparent); }
   .planner-heading h2 { font-size:25px; }
@@ -457,24 +457,38 @@ html body > header nav > button.nav-results { display:none; }
 .festival-heading h3 { margin:0; font-size:21px; font-weight:800; }
 .festival-heading .festival-strip-hint { margin:0; }
 #festival-section #festival-results { grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr)); gap:16px; }
-#festival-section .festival-card { align-content:start; padding:18px; border:1px solid var(--line); border-radius:var(--radius-card); background:#fff; box-shadow:0 1px 2px color-mix(in srgb,var(--ink-primary) 4%,transparent),0 6px 20px -6px color-mix(in srgb,var(--ink-primary) 6%,transparent); }
+/* 2026-12-28 iOS 느낌 개편: 카드는 테두리 없는 흰 한 덩어리(--radius-group), 단추는 알약. 고른 카드는 밤색 고리. 결과 없음·상태 글도 흰 덩어리 안에(빈 칸 대신). */
+#festival-section .festival-card { align-content:start; padding:18px; border:0; border-radius:var(--radius-group); background:var(--bg-surface); box-shadow:var(--shadow-card); }
+#festival-section .festival-card.festival-chosen { box-shadow:0 0 0 2px var(--night),var(--shadow-card); }
+#festival-section #festival-results > p { grid-column:1 / -1; margin:0; padding:24px; border-radius:var(--radius-group); background:var(--bg-surface); text-align:center; }
+#festival-status:empty { display:none; }
 #festival-section .festival-card .festival-photo-frame { border-radius:14px; overflow:hidden; background:var(--platform); }
 #festival-section .festival-card>strong { font-size:17px; }
-#festival-section .festival-card>button { justify-self:stretch; min-height:44px; border-radius:var(--radius-control); }
+#festival-section .festival-card :is(button,.festival-add>button) { justify-self:stretch; min-height:44px; border-radius:var(--radius-pill); }
+#festival-more { border-radius:var(--radius-pill); }
 
 /* ---------- 12) 장소 둘러보기(2026-11-25 HTML 시안 'Curated Directory') ---------- */
 /* 영문 라벨 + 제목, 검색 줄은 회색 상자 대신 둥근 칸들(시·도·활동 고르기는 select 그대로 — 17개 시·도·15개 활동이라 칩으로 펴면 너무 길다).
    장소 카드는 흰 둥근 카드(20px, 그림자). 실제 사진·공공 자료 출처는 그대로 둔다(시안의 종류 그림 대신 실제 사진). */
 .explore-heading { display:flex; flex-wrap:wrap; align-items:flex-end; gap:2px 16px; }
 .explore-heading h2 { margin:0; font-size:30px; font-weight:800; }
-#explore-places .searchbar { padding:0; border:0; background:none; box-shadow:none; gap:12px; }
-#explore-places .searchbar :is(select,input) { min-height:48px; border-color:var(--line); border-radius:var(--radius-pill); background:#fff; padding-inline:18px; }
+/* 2026-12-28 iOS 느낌 개편: 검색 조건은 흰 묶음 한 덩어리(칸은 옅은 회색 알약), 카드는 테두리 없는 흰 한 덩어리 — 사진은 카드 위 가장자리까지,
+   사진이 없을 때의 회색 이름표(이름·분류·주소가 카드 글과 겹쳤다)는 빼고 안내·지도 링크·네이버 이미지 접기만 옅은 띠로. 찾는 중·결과 없음·오류 글도 흰 덩어리 안에. */
+#explore-places .searchbar { padding:14px 16px; border:0; border-radius:var(--radius-group); background:var(--bg-surface); box-shadow:var(--shadow-card); gap:10px 12px; }
+#explore-places .searchbar :is(select,input) { min-height:48px; border-color:transparent; border-radius:var(--radius-pill); background:var(--bg-subtle); padding-inline:18px; }
 #explore-places .searchbar select { padding-right:36px; }
 #explore-places .searchbar #search-button { min-height:48px; border-radius:var(--radius-pill); padding-inline:24px; }
-#catalog .place-card { border:1px solid var(--line); border-radius:var(--radius-card); background:#fff; box-shadow:0 1px 2px color-mix(in srgb,var(--ink-primary) 4%,transparent),0 6px 20px -6px color-mix(in srgb,var(--ink-primary) 6%,transparent); transition:box-shadow .2s; }
+#catalog .place-card { border:0; border-radius:var(--radius-group); background:var(--bg-surface); box-shadow:var(--shadow-card); transition:box-shadow .2s; }
 #catalog .place-card:hover { box-shadow:0 4px 10px color-mix(in srgb,var(--ink-primary) 5%,transparent),0 18px 34px -10px color-mix(in srgb,var(--ink-primary) 11%,transparent); }
-#catalog .place-card .place-photo-panel { border-radius:16px; overflow:hidden; }
-#catalog .place-card .include-place { border-radius:var(--radius-control); }
+#catalog .place-card .place-photo-panel { margin:-22px -22px 2px; width:auto; border-radius:0; overflow:hidden; }
+#catalog .place-card .place-photo { border-radius:0; }
+#catalog .place-photo-panel > .photo-empty-card { display:none; }
+#catalog .place-photo-panel > .photo-empty-body { padding:14px 22px 4px; background:var(--bg-subtle); }
+#catalog .place-photo-panel > .naver-images { margin:0; border:0; border-radius:0; background:var(--bg-subtle); }
+#catalog .place-photo-panel > .naver-images > summary { padding:8px 22px 12px; }
+#catalog > :is(p,.hint) { grid-column:1 / -1; margin:0; padding:28px 20px; border-radius:var(--radius-group); background:var(--bg-surface); text-align:center; }
+#catalog > button { grid-column:1 / -1; justify-self:center; min-height:48px; border-radius:var(--radius-pill); }
+#catalog .place-card :is(.include-place,button) { border-radius:var(--radius-pill); }
 #catalog .place-card>.tag { justify-self:start; align-self:flex-start; width:fit-content; }
 @media(max-width:600px) { .explore-heading h2 { font-size:25px; } }
 @media(prefers-reduced-motion:reduce) { #catalog .place-card { transition:none; } }
@@ -649,7 +663,7 @@ html body > header nav > button.nav-results { display:none; }
 /* 1399px 이하: 윗줄 공유 두 단추는 뺀다 — 801px 이상은 오른쪽 지도 바로 아래(.rail-share), 휴대폰은 아래 막대에 같은 단추가 늘 보인다. 윗줄은 한 줄(칩은 옆으로 넘긴다)이라 내려 읽을 때 화면을 덜 가린다. */
 @media(max-width:1399px) { .results-bar-actions { display:none; } }
 @media(min-width:801px) and (max-width:1399px) {
-  .results-bar { flex-wrap:nowrap; }
+  .results-bar:not(:has(> .condition-editor:not([hidden]))) { flex-wrap:nowrap; } /* 조건 고치기 창이 열리면 창은 칩 아래 줄로 */
   .results-bar #edit-conditions { flex:none; }
   .results-bar .results-meta { flex:1 1 0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
   .results-bar .results-meta > * { flex:none; }
@@ -662,12 +676,12 @@ button.condition-chip[aria-expanded="true"]::after { transform:translateY(1px) r
 button.condition-chip:not(.is-area):not(:disabled):hover { border-color:var(--ink-primary); }
 button.condition-chip[aria-expanded="true"] { box-shadow:0 0 0 3px var(--night-ring); }
 .condition-print { display:none; }
-.condition-editor { flex:1 0 100%; order:10; max-width:640px; max-height:calc(100vh - var(--site-header-height,88px) - 120px); overflow:auto; padding:16px; border:1px solid var(--line); border-radius:16px; background:var(--bg-surface); box-shadow:0 8px 24px color-mix(in srgb,var(--ink-primary) 10%,transparent); }
-.condition-editor-title { margin:0 0 2px; font-size:17px; color:var(--ink-primary); }
+.condition-editor { flex:1 0 100%; order:10; max-width:640px; max-height:calc(100vh - var(--site-header-height,88px) - 120px); overflow:auto; padding:18px; border:0; border-radius:var(--radius-group); background:var(--bg-surface); box-shadow:0 0 0 .5px var(--border-strong),var(--shadow-float); }
+.condition-editor-title { margin:0 0 2px; font-size:19px; color:var(--ink-primary); }
 .condition-editor-hint { margin:0 0 12px; font-size:13px; }
 .condition-editor-row { display:grid; grid-template-columns:minmax(150px,1.4fr) repeat(2,minmax(100px,1fr)); gap:0 10px; }
 .condition-editor-field { margin:0 0 10px; font-size:14px; font-weight:700; color:var(--ink-primary); }
-.condition-editor-field input { min-height:44px; font-size:16px; }
+.condition-editor-field input { min-height:48px; border-radius:14px; font-size:16px; }
 .condition-editor-check { min-height:44px; margin:0 0 4px; gap:8px; font-size:15px; }
 .condition-editor-note { margin:0 0 8px; font-size:14px; color:var(--ink-secondary); }
 .condition-editor-error { margin:0 0 10px; font-size:14px; }
@@ -683,7 +697,7 @@ button.condition-chip[aria-expanded="true"] { box-shadow:0 0 0 3px var(--night-r
 .condition-area-results { display:grid; gap:8px; max-height:260px; overflow:auto; margin-bottom:8px; }
 .condition-area-results:empty { display:none; }
 .condition-area-results .naver-result-body { display:grid; gap:8px; }
-.condition-area-result { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg-surface); color:var(--ink-primary); text-align:left; }
+.condition-area-result { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:44px; padding:10px 14px; border:1px solid var(--line); border-radius:16px; background:var(--bg-surface); color:var(--ink-primary); text-align:left; }
 .condition-area-result:hover,.condition-area-result:focus-visible { border-color:var(--night); }
 .condition-area-result[aria-pressed="true"] { border-color:var(--night); background:var(--night-soft); box-shadow:inset 0 0 0 1px var(--night); }
 .condition-area-result[aria-disabled="true"] { opacity:.55; cursor:not-allowed; }
@@ -813,22 +827,23 @@ main .romance-hero p.hero-preview-time { display:flex; align-items:center; gap:8
 .quick-search-open:hover { border-color:var(--obsidian); color:var(--obsidian); }
 .quick-search-open .quick-search-icon { color:var(--kind-food-ink); }
 .quick-search-open kbd { padding:2px 8px; border:1px solid var(--hairline); border-radius:8px; background:var(--alabaster); color:var(--ink-secondary); font:600 14px/1.3 inherit; font-family:inherit; }
-.quick-search { width:min(640px,calc(100vw - 32px)); max-height:min(70vh,560px); margin:12vh auto auto; padding:0; border:1px solid var(--hairline); border-radius:18px; background:#fff; color:var(--ink); box-shadow:0 24px 64px color-mix(in srgb,var(--ink-primary) 22%,transparent); overflow:hidden; }
+.quick-search { width:min(640px,calc(100vw - 32px)); max-height:min(70vh,560px); margin:12vh auto auto; padding:0; border-radius:var(--radius-group); overflow:hidden; }
 .quick-search[open] { display:flex; flex-direction:column; }
-.quick-search::backdrop { background:color-mix(in srgb,var(--ink-primary) 40%,transparent); }
-.quick-search-bar { display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--hairline); }
+/* 2026-12-28 iOS 느낌 개편: 회색 판 위에 흰 알약 검색 칸(.quick-search-bar)과 흰 묶음 목록. 고른 줄은 옅은 밤색 바탕 + 굵게. */
+.quick-search-bar { display:flex; align-items:center; gap:10px; margin:12px 12px 8px; padding:0 6px 0 16px; border-radius:var(--radius-pill); background:var(--bg-surface); }
 .quick-search-bar .quick-search-icon { flex:0 0 auto; width:20px; height:20px; color:var(--ink-secondary); }
 #quick-search-input { flex:1; min-width:0; min-height:44px; padding:0; border:0; background:none; font-size:17px; color:var(--obsidian); }
 /* 입력칸 공통 테두리·포커스 규칙(line.css 의 :is(input…):focus)을 끈다 — 테두리는 위쪽 막대(.quick-search-bar)의 아래 선이 맡고,
    키보드 위치는 목록의 고른 줄(--night 왼쪽 선)이 보여 준다. */
 html body #quick-search-input, html body #quick-search-input:focus { border:0; box-shadow:none; outline:none; background:none; }
-.quick-search-close { min-height:36px; padding:4px 10px; border:1px solid var(--hairline); border-radius:8px; background:var(--alabaster); color:var(--ink-secondary); font-size:14px; font-weight:600; }
-.quick-search-list { flex:1; margin:0; padding:6px 8px 8px; overflow:auto; list-style:none; }
+.quick-search-close { min-height:44px; padding:4px 14px; border:0; border-radius:var(--radius-pill); background:var(--bg-hover); color:var(--ink-secondary); font-size:14px; font-weight:650; }
+.quick-search-list { flex:1; margin:0 12px 12px; padding:4px 6px 6px; overflow:auto; list-style:none; border-radius:var(--radius-group); background:var(--bg-surface); }
+.quick-search-list:empty { display:none; }
 .quick-search-group { margin:10px 8px 4px; color:var(--ink-secondary); font-size:14px; font-weight:700; }
-.quick-search-option { display:flex; align-items:center; min-height:44px; padding:8px 12px; border-radius:10px; font-size:16px; color:var(--obsidian); cursor:pointer; overflow-wrap:anywhere; }
-.quick-search-option[aria-selected=true] { background:var(--alabaster); box-shadow:inset 3px 0 0 var(--night); font-weight:700; }
+.quick-search-option { display:flex; align-items:center; min-height:48px; padding:8px 12px; border-radius:16px; font-size:16px; color:var(--obsidian); cursor:pointer; overflow-wrap:anywhere; }
+.quick-search-option[aria-selected=true] { background:var(--night-soft); color:var(--night); font-weight:700; }
 .quick-search-empty { padding:20px 12px; color:var(--ink-secondary); font-size:15px; }
-.quick-search-help { margin:0; padding:10px 16px; border-top:1px solid var(--hairline); color:var(--ink-secondary); font-size:14px; }
+.quick-search-help { margin:0; padding:0 22px 14px; color:var(--ink-secondary); font-size:14px; }
 @media(max-width:720px) {
   .quick-search-open { width:44px; padding:0; justify-content:center; margin-left:auto; margin-right:8px; }
   .quick-search-open .quick-search-label, .quick-search-open kbd { display:none; }
@@ -892,12 +907,19 @@ html body #quick-search-input, html body #quick-search-input:focus { border:0; b
 .nav-count[hidden] { display:none; }
 @media(max-width:720px) { .nav-count { position:absolute; top:4px; right:calc(50% - 26px); margin:0; min-width:18px; height:18px; padding:0 5px; font-size:14px; } html body > header nav > button.nav-results { position:relative; } }
 
-/* ---------- 20) 되돌리기 단추가 있는 알림(app.js toast options.action / toast.pendingUndo) ----------
-   알림 바탕(--hong)과 같은 계열 안에서 흰 테두리 단추. 단추 높이 44px. 글이 길면 단추가 아래 줄로 내려간다. */
-#toast:has(.toast-action) { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; border-radius:18px; }
-#toast .toast-action { min-height:44px; padding:0 16px; border:1px solid rgba(255,255,255,.9); border-radius:999px; background:transparent; color:#fff; font-size:15px; font-weight:800; }
-#toast .toast-action:hover { background:rgba(255,255,255,.16); }
-#toast .toast-action:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+/* ---------- 20) 알림(#toast, app.js toast) — 2026-12-28 iOS 느낌 개편 ----------
+   흰 알약(흐림 없음 — 동시에 보이는 흐림 셋 이하)으로 화면 위 가운데, 머리글이 보이면 그 바로 아래(app.js 가 top 을 준다)에 뜬다. 아래 메뉴·추천 줄·고정 단추와 겹치지 않는다.
+   폭은 글 길이만큼, 최대 560px(좁은 화면은 양옆 16px). 예전에는 left:50% 때문에 폭이 화면 절반으로 묶여 짧은 글도 두 줄로 접혔다.
+   열린 모달 안으로 옮긴 알림(app.js toast)은 대화상자 아래쪽에 뜬다(위에는 닫기 단추·손잡이). 읽는 시간·화면 읽기(role=status)는 app.js 그대로.
+   되돌리기 단추(options.action / toast.pendingUndo)는 글 옆 밤색 알약(높이 44px), 글이 길면 아래 줄로 내려간다. */
+#toast { position:fixed; top:calc(16px + env(safe-area-inset-top)); left:0; right:0; z-index:100; display:none; width:fit-content; max-width:min(560px,calc(100vw - 32px)); margin:0 auto; padding:13px 22px; border-radius:26px; background:var(--bg-surface); color:var(--ink-primary); font-size:15px; font-weight:620; line-height:1.5; text-align:center; overflow-wrap:anywhere; box-shadow:0 0 0 .5px var(--border-strong),0 12px 34px color-mix(in srgb,var(--ink-primary) 22%,transparent); }
+dialog > #toast { top:auto; bottom:calc(16px + env(safe-area-inset-bottom)); }
+#toast:has(.toast-action) { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px 14px; padding:8px 8px 8px 20px; text-align:left; }
+#toast .toast-action { min-height:44px; padding:0 18px; border:0; border-radius:var(--radius-pill); background:var(--night); color:#fff; font-size:15px; font-weight:750; }
+#toast .toast-action:hover { background:var(--night-hover); }
+#toast .toast-action:focus-visible { outline:3px solid var(--night); outline-offset:2px; }
+@media(prefers-reduced-motion:no-preference) { #toast { animation:toast-in .5s var(--spring); } @keyframes toast-in { from { transform:translateY(-8px); opacity:0; } } }
+@media(forced-colors:active) { #toast { border:1px solid CanvasText; } }
 
 /* ---------- 21) 방문일 날씨(weather.js) — 2026-11-26 요구 문서 Phase 1. 날짜 줄 아래 칩 3개 + 비·눈일 때 실내 제안 줄 ---------- */
 #conditions .weather-choice { margin:4px 0 0; }
@@ -980,18 +1002,47 @@ html body #quick-search-input, html body #quick-search-input:focus { border:0; b
 @media(max-width:600px) { .naver-image-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media print { .naver-images { display:none; } }
 
-/* ---------- 27) 장소 상세 서랍 · 바텀 시트(place-dialog.js showPlace → #dialog.place-drawer) — 2026-11-26 요구 문서 Phase 4 ----------
-   넓은 화면: 오른쪽에 붙는 서랍(폭 520px, 화면 높이). 720px 이하: 아래에 붙는 시트(높이 최대 88%, 위 모서리만 둥글게).
-   같은 <dialog> 라 키보드 가두기·Esc 닫기·포커스 되돌리기는 그대로. 들어오는 움직임은 '움직임 줄이기' 설정이면 끈다. */
-#dialog.place-drawer { position:fixed; inset:0 0 0 auto; margin:0; width:min(520px,100%); max-width:100%; height:100dvh; max-height:100dvh; border-radius:var(--radius-xl) 0 0 var(--radius-xl); border-right:0; box-shadow:var(--shadow-float); }
-#dialog.place-drawer[open] { animation:drawer-in .26s cubic-bezier(.2,.8,.2,1); }
-@keyframes drawer-in { from { transform:translateX(40px); opacity:.4; } to { transform:none; opacity:1; } }
-@media(max-width:720px) {
-  #dialog.place-drawer { inset:auto 0 0 0; margin:0; width:100%; height:auto; max-height:88dvh; border-radius:var(--radius-xl) var(--radius-xl) 0 0; border-right:1px solid var(--line); border-bottom:0; }
-  #dialog.place-drawer[open] { animation-name:sheet-in; }
-  @keyframes sheet-in { from { transform:translateY(48px); opacity:.4; } to { transform:none; opacity:1; } }
+/* ---------- 27) 장소 상세(place-dialog.js showPlace → #dialog.place-drawer) — 2026-12-28 iOS 느낌 개편(시안 '장소 상세') ----------
+   1000px 이상: 오른쪽에서 나오는 떠 있는 판(위·아래·오른쪽 16px 띄움, 폭 460px). 그보다 좁으면 아래 시트(손잡이로 끌어 닫기 — 대화상자 공통은 shell.css).
+   위에서부터 사진(.place-hero, 있을 때 — 장소 사진 칸이 그린 사진을 출처 줄과 함께 옮겨 온다), 이름 묶음(.place-head: 꼬리표·이름·분류와 코스 시각),
+   설명, 묶음 목록(dl.facts.group: 줄마다 왼쪽 이름·오른쪽 값, '미확인'은 주의 색), 단추 줄(.place-links 흰 알약), 자료 출처 묶음, 사진·영상, 질문.
+   손잡이는 사진 위에 겹친다. 닫기 단추는 흐림 없는 흰 원(동시에 보이는 흐림 셋 이하). 같은 <dialog> 라 키보드 가두기·Esc·포커스 되돌리기는 그대로. */
+#dialog.place-drawer[open] { inset:16px 16px 16px auto; margin:0; width:min(460px,calc(100vw - 32px)); max-width:none; height:auto; max-height:none; border-radius:36px; }
+#dialog.place-drawer .sheet-grab { position:absolute; inset:0 0 auto; z-index:2; }
+#dialog.place-drawer .dialog-top>button { background-color:color-mix(in srgb,var(--bg-surface) 90%,transparent); box-shadow:0 2px 10px color-mix(in srgb,var(--ink-primary) 18%,transparent); }
+#dialog.place-drawer #dialog-content { padding-top:26px; }
+.place-hero { margin:-26px -20px 16px; }
+.place-hero .place-photo .photo-viewport { min-height:230px; }
+.place-hero .place-photo img { height:230px; }
+.place-hero .place-photo figcaption { margin:8px 20px 0; }
+.place-hero[hidden] + .place-head { padding-right:52px; }
+.place-head h2 { margin:10px 0 2px; font-size:26px; line-height:1.25; letter-spacing:-.02em; }
+.place-head .place-sub { margin:0; color:var(--ink-secondary); font-variant-numeric:tabular-nums; }
+.place-head .place-sub:empty { display:none; }
+#dialog .place-desc { margin:12px 0 16px; }
+#dialog .facts.group { margin:0 0 14px; font-size:16px; line-height:1.5; }
+#dialog .fact-row { position:relative; display:flex; justify-content:space-between; align-items:baseline; gap:16px; min-height:52px; padding:13px 16px; }
+#dialog .fact-row + .fact-row::before { content:''; position:absolute; top:0; left:16px; right:0; height:1px; background:var(--line); }
+#dialog .fact-row dt { flex:none; margin:0; color:var(--ink-primary); }
+#dialog .fact-row dd { min-width:0; margin:0; text-align:right; font-weight:620; overflow-wrap:anywhere; }
+#dialog .fact-row .is-unknown { color:var(--status-warn); }
+#dialog .place-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0 0 14px; }
+#dialog .place-links > :first-child { grid-column:1 / -1; }
+#dialog .place-links a { display:flex; align-items:center; justify-content:center; min-height:52px; padding:8px 14px; border-radius:var(--radius-pill); background:var(--bg-surface); color:var(--ink-primary); font-weight:650; text-align:center; text-decoration:none; }
+#dialog .place-links a:hover { background:var(--bg-subtle); }
+#dialog-content > h3 { margin:24px 4px 10px; font-size:18px; }
+#dialog .place-photo-panel { grid-template-columns:minmax(0,1fr); }
+#dialog .place-photo-panel > .photo-empty-card { display:none; }
+@media(max-width:999px) {
+  #dialog.place-drawer[open] { inset:auto 0 0 0; width:100%; max-width:100%; max-height:calc(100dvh - 24px); border-radius:var(--radius-sheet) var(--radius-sheet) 0 0; transition:transform .45s var(--spring); }
+  #dialog.place-drawer .sheet-grab { display:grid; }
+  #dialog.place-drawer .dialog-top { top:16px; }
 }
-@media(prefers-reduced-motion:reduce) { #dialog.place-drawer[open] { animation:none; } }
+@media(prefers-reduced-motion:no-preference) {
+  #dialog.place-drawer[open] { animation:drawer-in .55s var(--spring); }
+  @keyframes drawer-in { from { transform:translateX(calc(100% + 32px)); } }
+}
+@media(max-width:999px) and (prefers-reduced-motion:no-preference) { #dialog.place-drawer[open] { animation-name:sheet-up; } }
 
 /* 작은 휴대폰(2026-11-24 사용자 피드백 '아이폰 SE 기준 글자가 너무 커요'). 900px 이하 첫 화면 제목 38px 은 320~375px 폭에서 줄의 대부분을 차지하고,
    바로 시작 칩이 한 줄에 하나씩 쌓이며, 아래 메뉴 '장소 둘러보기'가 두 줄로 넘어갔다. 389px 이하에서는 제목을 폭에 맞춰(375px ≈ 32px, 320px 28px)

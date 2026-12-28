@@ -216,8 +216,10 @@
     if (nextRegion === region) return;
     region = nextRegion;
     variant = region ? variantOf(region) : 0;
-    draw();
+    // 재는 그리기는 누른 칩이 그려진 뒤로(칩 반응 속도).
+    if (!drawLater) drawLater = requestAnimationFrame(() => setTimeout(() => { drawLater = 0; draw(); }));
   });
+  let drawLater = 0;
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(entries => {
       visible = entries[entries.length - 1].isIntersecting;

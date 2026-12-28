@@ -211,16 +211,13 @@ body:not(.show-date-plan):not(.show-explore) .home-stage .planner-heading { posi
 }
 /* 고정 줄이 가리는 것(2026-12-25 4차 QA-28·31). simple-form.js syncPlanBar 가 줄이 보이는 동안만 html 에 --plan-bar(줄 높이 + 아래 띄움 10px)를 둔다.
    --plan-clear = 화면 아래에서 줄 윗변까지 + 틈 16px. --plan-bar 가 없으면(결과·둘러보기 화면, 줄 숨김) --plan-clear 도 무효라 var() 의 대체값을 쓴다
-   — 그때는 예전 값 그대로다(넓은 화면 scroll-padding-bottom 0, 알림 25px. 휴대폰은 redesign.css 3)의 --bottom-clear·알림 위치).
+   — 그때는 예전 값 그대로다(넓은 화면 scroll-padding-bottom 0. 휴대폰은 redesign.css 3)의 --bottom-clear).
    · scroll-padding-bottom: Tab·포커스로 옮긴 칸이 줄(휴대폰은 아래 메뉴까지) 뒤에 숨지 않게 그만큼 위에 멈춘다. 예전에는 넓은 화면에 이 여백이 없었고,
      휴대폰 여백(--bottom-clear)에는 줄 높이가 빠져 있어 '3 어떻게'·'모두 펼치기'·시·도 선택이 줄 뒤에 완전히 가려졌다.
-   · 알림(body 의 #toast): 줄 위로 올린다. 예전에는 단추 넓이의 69~84%를 6.5초 넘게 덮어 단추 가운데를 누르면 알림이 눌렸다.
-     대화상자 안으로 옮긴 알림(app.js toast)은 body 의 자식이 아니라 이 규칙을 받지 않는다(대화상자가 줄을 덮는다). */
+   (알림은 2026-12-28 부터 화면 위에 떠서 줄과 겹치지 않는다 — redesign.css 20).) */
 :root { --plan-clear:calc(var(--bottom-stack,0px) + var(--plan-bar) + 16px); scroll-padding-bottom:var(--plan-clear,0px); }
-body > #toast { bottom:max(25px,var(--plan-clear,0px)); }
 @media(max-width:720px) {
   :root { --plan-clear:calc(var(--bottom-clear) + var(--plan-bar)); scroll-padding-bottom:var(--plan-clear,var(--bottom-clear)); }
-  body > #toast { bottom:max(calc(var(--bottom-bar) + 16px + env(safe-area-inset-bottom)),var(--plan-clear,0px)); }
 }
 /* 새로고침 뒤 결과를 다시 보이는 동안(QA-29, plan-progress.js PlanRestore.hold): 첫 화면을 그리지 않는다 — 첫 화면이 보였다가 결과로 바뀌는 밀림을 막는다. */
 html.plan-restoring main { visibility:hidden; }
@@ -240,15 +237,24 @@ html.plan-restoring main { visibility:hidden; }
   #conditions .plan-step .when-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
 }
 
-/* ---------- 5) 바닥글 '내 데이터 관리' 대화상자 ---------- */
+/* ---------- 5) 바닥글 '내 데이터 관리' 대화상자 ----------
+   2026-12-28 iOS 느낌 개편: 다른 창(shell.css 대화상자)과 같은 옅은 회색 판·흰 묶음(설명 두 단락이 한 덩어리)·알약 단추. 720px 이하는 아래 시트(손잡이로 끌어 닫기). */
 footer .footer-privacy { min-height:44px; padding:8px 4px; border:0; background:none; color:inherit; font:inherit; font-weight:700; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
 footer .footer-privacy:focus-visible { outline:2px solid var(--brand-ink); outline-offset:2px; }
-.privacy-dialog { width:min(560px,calc(100vw - 32px)); max-height:min(80vh,640px); padding:0; border:1px solid var(--border-strong); border-radius:var(--radius-xl); background:var(--bg-surface); color:var(--ink-primary); box-shadow:var(--shadow-float); }
-.privacy-dialog::backdrop { background:var(--ink-primary); opacity:.4; }
-.privacy-dialog .privacy-controls { margin:0; padding:24px; border:0; box-shadow:none; }
-.privacy-dialog .privacy-controls h2 { margin-top:0; padding-right:48px; }
-.privacy-dialog-close { position:absolute; top:12px; right:12px; width:44px; height:44px; border:0; border-radius:50%; background:var(--bg-subtle); color:var(--ink-primary); font-size:16px; }
+.privacy-dialog { width:min(560px,calc(100vw - 32px)); max-height:min(86dvh,680px); padding:0; }
+.privacy-dialog[open] { display:flex; flex-direction:column; overflow:hidden; }
+.privacy-dialog .privacy-controls { min-height:0; margin:0; padding:20px 20px calc(24px + env(safe-area-inset-bottom)); overflow:auto; border:0; background:none; box-shadow:none; }
+.privacy-dialog .privacy-controls h2 { margin:6px 0 16px; padding-right:52px; font-size:22px; }
+.privacy-dialog .privacy-controls > p:not([role]) { margin:0; padding:14px 18px; background:var(--bg-surface); }
+.privacy-dialog .privacy-controls > p:not([role]):first-of-type { border-radius:var(--radius-group) var(--radius-group) 0 0; }
+.privacy-dialog .privacy-controls > .hint { border-radius:0 0 var(--radius-group) var(--radius-group); box-shadow:inset 0 1px var(--line); }
+.privacy-dialog .privacy-controls > button { width:100%; min-height:52px; margin-top:16px; border-radius:var(--radius-pill); }
+.privacy-dialog-close { position:absolute; top:12px; right:14px; z-index:3; width:44px; height:44px; border:0; border-radius:50%; background:var(--bg-hover); color:var(--ink-primary); font-size:16px; }
 .privacy-dialog-close:focus-visible { outline:2px solid var(--brand-ink); outline-offset:2px; }
+@media(max-width:720px) {
+  .privacy-dialog[open] { position:fixed; inset:auto 0 0 0; margin:0; width:100%; max-width:100%; border-radius:var(--radius-sheet) var(--radius-sheet) 0 0; }
+  .privacy-dialog-close { top:16px; }
+}
 /* 아래 메뉴가 동그라미로 준 때(720px 이하, 내릴 때): 메뉴는 지금 칸 하나(64px 동그라미 — 칸은 펼친 때와 같은 자리·크기, 그림만 — 이름은 화면 읽기에 남는다), 추천 줄은 그 오른쪽 같은 줄.
    줄 아래 띄움은 메뉴와 같은 10px + safe-area. 요약 글은 단계 머리에도 있어 뺀다. */
 @media(max-width:720px) {
@@ -258,9 +264,10 @@ footer .footer-privacy:focus-visible { outline:2px solid var(--brand-ink); outli
   html.dock-mini body > header nav > .active > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   html.dock-mini #conditions .plan-submit-bar { bottom:calc(10px + env(safe-area-inset-bottom)); margin-left:calc(84px - var(--gutter)); padding-left:6px; }
   html.dock-mini #conditions .plan-submit-summary { display:none; }
-  /* 붙어 있는 추천 줄과 아래 메뉴 사이로 뒤 글자가 비치지 않게, 줄 위 24px 부터 화면 아래까지 옅은 바탕 그라데이션(줄의 유리 ::before 아래). */
+  /* 붙어 있는 추천 줄과 아래 메뉴 사이로 뒤 글자가 비치지 않게, 줄 위 24px 부터 화면 아래까지 바탕색 그라데이션(줄의 유리 ::before 아래, 줄 높이 가운데부터 불투명).
+     붙었는지(plan-bar-stuck)는 스크롤뿐 아니라 폼 높이가 바뀔 때도 다시 잰다(header-mode.js 3)). */
   html.plan-bar-stuck #conditions .plan-submit-bar::after { content:''; position:absolute; z-index:-2; left:calc(-1 * var(--gutter) - 8px); right:calc(-1 * var(--gutter) - 8px); top:-24px; bottom:-120px;
-    background:linear-gradient(color-mix(in srgb,var(--bg-canvas) 0%,transparent),color-mix(in srgb,var(--bg-canvas) 94%,transparent) 40%); pointer-events:none; }
+    background:linear-gradient(color-mix(in srgb,var(--bg-canvas) 0%,transparent),var(--bg-canvas) 34%); pointer-events:none; }
   html.dock-mini #conditions .plan-submit-bar #submit-plan { flex:1 1 auto; }
 }
 /* 아주 좁은 휴대폰: 고정 줄의 요약은 단계 머리에도 있어 빼고 추천 단추를 줄 가득 둔다. */
