@@ -294,8 +294,7 @@ function toast(text, options = {}) {
   const el = $('#toast');
   const action = options.action || toast.pendingUndo || null;
   toast.pendingUndo = null;
-  // showModal() 로 연 대화상자는 최상위 층이고 바깥은 비활성(inert)이라 body 의 토스트가 그 뒤에 가려지고 읽히지도 않는다.
-  // 열린 모달이 있으면 토스트를 그 안으로 옮기고, 대화상자가 닫히면 body 로 되돌린다.
+  // 모달 창이 열려 있으면 그 안으로 옮긴다(바깥은 inert). 닫히면 body 로.
   let host = document.body;
   for (const dialog of document.querySelectorAll('dialog[open]')) {
     try {
@@ -317,6 +316,12 @@ function toast(text, options = {}) {
     }, 'toast-action');
     el.replaceChildren(label, go);
   } else el.textContent = text;
+  // 자리(redesign.css 20): 머리글 바로 아래. 창 안에서는 아래쪽, 화면 키보드가 있으면 그 위.
+  const head = host === document.body && $('body > header')?.getBoundingClientRect(),
+    vv = window.visualViewport;
+  const kb = host !== document.body && vv ? innerHeight - vv.height - vv.offsetTop : 0;
+  el.style.top = head && head.bottom > 0 ? `${Math.round(head.bottom + 12)}px` : '';
+  el.style.bottom = kb > 0 ? `${Math.round(kb + 16)}px` : '';
   $('#toast').style.display = action ? 'flex' : 'block';
   // 읽을 시간: 글 길이에 맞춰 6.5~15초(한 글자 약 0.15초). 마우스를 올리거나 포커스가 있는 동안은 닫지 않는다(WCAG 2.2.1, 2026-11-17).
   // 되돌리기 단추가 있으면 누를 시간을 넉넉히(최소 10초).
@@ -773,8 +778,6 @@ form.addEventListener('submit', async e => {
     renderResults(result);
     renderDetail();
     $('#progress').textContent = (plans.length ? `추천 완료 · ${plans.length}개의 일정` : (result.reasons?.[0] || '추천 조건을 확인해 주세요.')) + PlanPreview.summary();
-    // behavior 를 넘기지 않아 html 의 scroll-behavior 를 따른다(동작 줄이기 설정이면 바로 이동).
-    if (window.innerWidth < 720) $('#results').scrollIntoView();
   } catch (error) {
     // 이어보기·취소로 대체된 조회는 화면을 건드리지 않는다(늦게 끝난 앞 조회가 실패 안내를 덮어쓰지 않게).
     if (error.searchKind !== 'superseded') {

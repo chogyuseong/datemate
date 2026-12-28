@@ -79,7 +79,8 @@ def test_input_result_share_and_mobile_flow(tmp_path):
             shared.goto(base+share,wait_until='networkidle')
             assert shared.locator('#shared-form').is_visible()
             # 2026-11-19(개선안 28)부터 고른 곳만 보낸다. 아무것도 고르지 않으면 전달을 막으므로 한 곳을 고른다.
-            shared.locator('#shared-places select').first.select_option('yes')
+            # 2026-12-28 공유 화면 iOS 느낌 개편: 의견 고르기 칸(select)이 장소마다 단추 넷(role=group, aria-pressed)으로 바뀌어 단추를 누른다(값은 숨은 칸 input[name=장소 id]).
+            shared.locator('#shared-places [role=group]').first.get_by_role('button',name='좋아요').click()
             shared.get_by_role('button',name='내 의견 전달하기').click()
             playwright.expect(shared.locator('#shared-status')).to_contain_text('의견을 전달했어요.')
             playwright.expect(shared.locator('#shared-status')).to_contain_text('두 사람의 취향으로 다시 계산')

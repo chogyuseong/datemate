@@ -10,10 +10,11 @@
    움직이는 속성은 transform·opacity·stroke-dashoffset 뿐(배치 이동 없음). 색은 motion.css 가 tokens.css 변수로 칠한다.
    끝없이 도는 걷는 점은 transform·opacity 만 바꾼다(2026-12-25 측정: offset-path/offset-distance 로 걸리던 때는 매 프레임 메인 스레드에서
    다시 그려 CPU 6배 느린 조건에서 가만히 둬도 27~43% — 길 위 자리를 getPointAtLength 로 미리 뽑아 translate 키프레임으로 바꾼 뒤 3% 안팎).
-   tests/test_living_motion_ui.py 가 끝없는 애니메이션의 키프레임 속성과 점이 세 핀 위를 지나는지 본다. */
+   tests/test_living_motion_ui.py 가 끝없는 애니메이션의 키프레임 속성과 점이 세 핀 위를 지나는지 본다.
+   2026-12-28: 그림은 하늘 장면(.home-sky)의 지면 위 길. viewBox 높이 120, 폭은 상자 비율에 맞춘다(fitWidth). 걷는 점은 translate 키프레임. */
 (() => {
   const preview = document.querySelector('.hero-preview');
-  const scene = preview?.querySelector('.route-scene');
+  const scene = preview && document.querySelector('.home-sky .route-scene');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const EASE = 'cubic-bezier(.22,.8,.24,1)', WALK_EASE = 'cubic-bezier(.45,0,.25,1)';
 
@@ -28,12 +29,12 @@
 
   if (!scene) return;
   // ---------- 1) 예시 그림 ----------
-  // 길 네 모양(핀 위치, viewBox 320×150)과 그 길의 예시 장소(일반 명칭). legs 는 구간 이동 시간.
+  // 길 네 모양(핀 위치, 기준 폭 320 × 높이 120 — 지면은 y 40 아래. 가로 자리는 fitWidth 가 그림 폭에 맞춰 늘린다)과 그 길의 예시 장소(일반 명칭). legs 는 구간 이동 시간.
   const VARIANTS = [
-    { pins: [[52, 104], [150, 58], [262, 96]], stops: [['cafe', '카페', '골목 카페', '14,000원'], ['art', '전시', '작은 전시실', '24,000원'], ['walk', '산책', '공원 산책', '무료']], legs: ['도보 8분', '도보 12분'], total: '도보 20분' },
-    { pins: [[58, 52], [160, 108], [266, 50]], stops: [['meal', '식사', '동네 밥집', '32,000원'], ['cafe', '카페', '디저트 카페', '16,000원'], ['walk', '산책', '강변 산책', '무료']], legs: ['도보 10분', '도보 9분'], total: '도보 19분' },
-    { pins: [[46, 88], [142, 40], [256, 116]], stops: [['make', '체험', '작은 공방', '40,000원'], ['meal', '식사', '골목 식당', '28,000원'], ['art', '전시', '동네 서점', '무료']], legs: ['도보 7분', '도보 13분'], total: '도보 20분' },
-    { pins: [[70, 118], [118, 50], [258, 74]], stops: [['walk', '산책', '공원 산책', '무료'], ['cafe', '카페', '창가 카페', '13,000원'], ['meal', '식사', '저녁 식당', '46,000원']], legs: ['도보 11분', '도보 6분'], total: '도보 17분' }
+    { pins: [[52, 86], [150, 66], [262, 82]], stops: [['cafe', '카페', '골목 카페', '14,000원'], ['art', '전시', '작은 전시실', '24,000원'], ['walk', '산책', '공원 산책', '무료']], legs: ['도보 8분', '도보 12분'], total: '도보 20분' },
+    { pins: [[58, 63], [160, 88], [266, 62]], stops: [['meal', '식사', '동네 밥집', '32,000원'], ['cafe', '카페', '디저트 카페', '16,000원'], ['walk', '산책', '강변 산책', '무료']], legs: ['도보 10분', '도보 9분'], total: '도보 19분' },
+    { pins: [[46, 79], [142, 58], [256, 91]], stops: [['make', '체험', '작은 공방', '40,000원'], ['meal', '식사', '골목 식당', '28,000원'], ['art', '전시', '동네 서점', '무료']], legs: ['도보 7분', '도보 13분'], total: '도보 20분' },
+    { pins: [[70, 92], [118, 62], [258, 73]], stops: [['walk', '산책', '공원 산책', '무료'], ['cafe', '카페', '창가 카페', '13,000원'], ['meal', '식사', '저녁 식당', '46,000원']], legs: ['도보 11분', '도보 6분'], total: '도보 17분' }
   ];
   const DURATION = 9000;
   // 걷는 점의 한 바퀴: 핀마다 잠시 멈춘다. [시작 비율, 끝 비율, 밝힐 줄]
@@ -56,6 +57,21 @@
     };
   }
   const walkEase = bezier(0.45, 0, 0.25, 1);
+  // 그림 폭(viewBox 단위). 상자 비율이 320:120 보다 넓으면 그만큼 넓힌다. 핀의 가로 자리는 이 폭에 비례한다.
+  // 넓은 화면에서 예시 카드가 그림 오른쪽 위에 있으면(폼 판이 왼쪽을 덮는다) 핀은 카드 아래 구간(lane)에만 둔다.
+  let width = 320, lane = [0, 320];
+  const at = ([x, y]) => [Math.round(lane[0] + x / 320 * (lane[1] - lane[0])), y];
+  function fitWidth() {
+    const box = scene.getBoundingClientRect();
+    const next = box.width && box.height ? Math.max(320, Math.round(120 * box.width / box.height)) : 320;
+    const card = preview.getBoundingClientRect(), unit = box.width ? next / box.width : 1;
+    const wide = card.width > 0 && card.left > box.left + box.width * 0.4;
+    const nextLane = wide ? [Math.round((card.left - box.left) * unit), Math.round((card.right - box.left) * unit)] : [0, next];
+    if (Math.abs(next - width) < 2 && nextLane[0] === lane[0] && nextLane[1] === lane[1] && scene.getAttribute('viewBox') === `0 0 ${width} 120`) return false;
+    width = next; lane = nextLane;
+    scene.setAttribute('viewBox', `0 0 ${width} 120`);
+    return true;
+  }
   const curve = (a, b) => { const mid = Math.round((a[0] + b[0]) / 2); return `C${mid} ${a[1]} ${mid} ${b[1]} ${b[0]} ${b[1]}`; };
   const pathOf = p => `M${p[0][0]} ${p[0][1]}${curve(p[0], p[1])}${curve(p[1], p[2])}`;
   function lengthOf(d) {
@@ -88,13 +104,13 @@
     pill.textContent = region ? `${region} · 예시 동선` : `예시 동선 · ${v.total}`;
   }
   function placeShape() {
-    const v = VARIANTS[variant], d = pathOf(v.pins);
-    v.pins.forEach(([x, y], i) => pinsAt[i].setAttribute('transform', `translate(${x} ${y})`));
+    const v = VARIANTS[variant], pts = v.pins.map(at), d = pathOf(pts);
+    pts.forEach(([x, y], i) => pinsAt[i].setAttribute('transform', `translate(${x} ${y})`));
     route.setAttribute('d', d);
     // 점은 첫 핀 자리에 둔다(스크립트 없음·움직임 줄이기의 완성 그림과 같다). 걷기는 이 자리에서의 translate 로 움직인다.
-    walker.setAttribute('cx', String(v.pins[0][0]));
-    walker.setAttribute('cy', String(v.pins[0][1]));
-    const first = lengthOf(`M${v.pins[0][0]} ${v.pins[0][1]}${curve(v.pins[0], v.pins[1])}`);
+    walker.setAttribute('cx', String(pts[0][0]));
+    walker.setAttribute('cy', String(pts[0][1]));
+    const first = lengthOf(`M${pts[0][0]} ${pts[0][1]}${curve(pts[0], pts[1])}`);
     return first / lengthOf(d);
   }
   function stopAll() {
@@ -132,7 +148,7 @@
   // 자리는 viewBox 단위라 그림 크기(창 크기·회전)가 바뀌어도 그대로 맞는다.
   const STEPS = 24;
   function walkFrames(firstStop) {
-    const total = route.getTotalLength(), [x0, y0] = VARIANTS[variant].pins[0];
+    const total = route.getTotalLength(), [x0, y0] = at(VARIANTS[variant].pins[0]);
     const spot = share => { const p = route.getPointAtLength(total * share); return `translate(${(p.x - x0).toFixed(2)}px, ${(p.y - y0).toFixed(2)}px)`; };
     const frames = [];
     const hold = (offset, share, opacity, easing = WALK_EASE) => frames.push({ offset, transform: spot(share), opacity, easing });
@@ -156,6 +172,7 @@
   // 다시 그리기: 핀이 60~120ms 간격으로 떨어지고, 길이 이어지고, 목록 줄이 핀과 같은 박자로 들어온 뒤 걷기 시작한다.
   function draw() {
     stopAll();
+    fitWidth();
     const firstStop = placeShape();
     writeList();
     if (reduce.matches) { phase = 'idle'; setState('idle'); return; }
@@ -199,8 +216,10 @@
     if (nextRegion === region) return;
     region = nextRegion;
     variant = region ? variantOf(region) : 0;
-    draw();
+    // 재는 그리기는 누른 칩이 그려진 뒤로(칩 반응 속도).
+    if (!drawLater) drawLater = requestAnimationFrame(() => setTimeout(() => { drawLater = 0; draw(); }));
   });
+  let drawLater = 0;
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(entries => {
       visible = entries[entries.length - 1].isIntersecting;
@@ -209,5 +228,20 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else resume(); });
   reduce.addEventListener?.('change', () => { paused = false; draw(); });
+  // 창 폭이 바뀌면(회전·창 크기) 그림 폭을 다시 맞추고 핀을 옮긴다. 떨어지는 효과 없이 걷기만 다시 시작한다.
+  if (typeof ResizeObserver === 'function') {
+    let wait = 0;
+    new ResizeObserver(() => {
+      clearTimeout(wait);
+      wait = setTimeout(() => {
+        if (!fitWidth() || phase === 'drawing') return;
+        stopAll();
+        const firstStop = placeShape();
+        writeList();
+        if (reduce.matches) return;
+        walk(firstStop);
+      }, 150);
+    }).observe(scene);
+  }
   draw();
 })();

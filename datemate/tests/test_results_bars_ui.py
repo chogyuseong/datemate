@@ -20,16 +20,39 @@ def test_desktop_bar_sticks_under_the_header_with_share_and_copy(audit_page):
     assert bar.locator('#results-meta > *').count() >= 3
     assert [b.inner_text() for b in bar.locator('.results-bar-actions button').all()] == ['공유 티켓', '일정·링크 복사']
     # 내려 읽어도 머리글 바로 아래(같은 자리)에 붙어 있다.
+    # 2026-12-28 iOS 느낌 개편: 윗줄은 머리글에 맞붙은 띠가 아니라 8px 아래 떠 있는 유리 막대다(redesign.css 12)). 같은 자리에 머무는지는 그대로 본다.
     page.locator('#plan-detail .stop').nth(2).evaluate("e=>e.scrollIntoView({block:'center'})")
     page.wait_for_timeout(300)
     top, header = page.evaluate("[document.querySelector('#results-bar').getBoundingClientRect().top,"
                                 "document.querySelector('body>header').getBoundingClientRect().bottom]")
-    assert abs(top - header) <= 2, (top, header)
+    assert abs(top - header - 8) <= 2, (top, header)
     # 공유 티켓은 오른쪽 패널과 같은 대화상자를 연다.
     bar.get_by_role('button', name='공유 티켓').click()
     page.wait_for_function("document.querySelector('#dialog')?.open")
     # 휴대폰 아래 막대는 데스크톱에서 보이지 않는다.
     assert page.evaluate(SHOWN, '#results-actionbar') == 0
+
+
+def test_middle_widths_keep_the_bar_to_one_row_and_the_chips_beside_the_editor(audit_page):
+    """801~1399px: 윗줄은 한 줄이고 공유 두 단추는 지도 아래에만 있다. 조건 고치기를 열면 창은 칩 아래 줄에 놓이고 칩은 그대로 보인다(칩 폭이 0 이 되던 문제)."""
+    page, base, errors = audit_page
+    page.set_viewport_size({'width': 1280, 'height': 800})
+    generate(page)
+    wait_for_selected_detail(page)
+    box = "s=>{const r=document.querySelector(s).getBoundingClientRect();return {top:r.top,bottom:r.bottom,width:r.width,height:r.height}}"
+    for width in (1280, 1024, 820):
+        page.set_viewport_size({'width': width, 'height': 800})
+        page.wait_for_timeout(200)
+        assert page.evaluate(box, '#results-bar')['height'] <= 72, width
+        assert page.evaluate(SHOWN, '#results-bar-actions button') == 0
+        assert page.evaluate(SHOWN, '.rail-share button') == 2, width
+        page.locator('#results-meta button').nth(1).click()
+        page.wait_for_selector('#condition-editor:not([hidden])')
+        chips, editor = page.evaluate(box, '#results-meta'), page.evaluate(box, '#condition-editor')
+        assert chips['width'] > 120, (width, chips)
+        assert editor['top'] >= chips['bottom'], (width, chips, editor)
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#condition-editor', state='hidden')
 
 
 @pytest.mark.parametrize('width', [390, 320])

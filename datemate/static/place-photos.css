@@ -61,6 +61,7 @@
 .photo-viewer .photo-viewer-status { margin:0; padding:16px; }
 .photo-viewer .photo-viewer-status:empty { display:none; }
 .photo-viewer .place-photo figcaption { margin-top:8px; }
+@media(max-width:720px) { .photo-viewer { width:calc(100vw - 16px); } .photo-viewer .photo-viewer-figure { padding-inline:0; } .photo-viewer .place-photo figcaption { padding-inline:12px; } } /* 휴대폰: 사진을 창 끝까지(카드 사진보다 크게) */
 .photo-viewer .photo-arrow { width:44px; height:44px; min-height:44px; font-size:28px; line-height:1; }
 /* 사진 자리 미리 잡기(CLS): 사진은 받아질 때까지 숨겨져(hidden) 높이 0 이었다가 195px 로 나타나 아래 일정을 밀었다.
    사진 칸과 불러오는 중인 패널에 화면별 사진 높이(위 규칙과 같은 값)만큼 자리를 먼저 둔다. 사진이 없으면 그 자리에 안내가 들어간다. */
@@ -118,13 +119,12 @@
 }
 .plan-photo-item>strong { font-size:14px; }
 .plan-card:not(.selected) .plan-photo-preview { display:none; }
-.photo-choices { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-.photo-choices button { font-size:14px; }
+
 .photo-empty-card { padding:24px; }
 .place-photo { border-radius:16px; overflow:hidden; }
 .place-photo-panel { padding:16px; }
 .place-photo img { object-fit:cover; }
-.photo-choices button[aria-pressed=true] { font-weight:750; }
+
 .photo-viewport { position:relative; touch-action:pan-y pinch-zoom; min-width:0; overflow:hidden; }
 .photo-viewport>a { display:block; }
 .photo-viewport img { display:block; width:100%; }
@@ -145,23 +145,20 @@
   .plan-photo-preview { grid-template-columns:1fr; }
   .plan-photo-preview .place-photo img { height:185px; }
   .plan-photo-preview .place-photo-copy { display:none; }
-  .plan-photo-preview .photo-choices { display:none; }
+
   .plan-photo-preview .place-photo-panel { margin-bottom:10px; }
   .plan-photo-name { font-size:16px; }
-  .photo-choices { grid-column:1/-1; }
 }
 @media(max-width:600px) {
   .catalog .place-photo img { height:210px; }
 }
-@media print {
-  .photo-choices { display:none!important; }
-}
 main .photo-arrow { width:44px; height:44px; min-height:44px; font-size:28px; line-height:1; }
 .place-photo-panel .photo-counter { font-size:14px; }
 .plan-photo-details { margin-top:14px; }
-.photo-choices button { border-radius:999px!important; }
-.photo-choices button[aria-pressed=true] { background:var(--night)!important; border-color:var(--night)!important; color:#fff!important; text-decoration:underline; text-underline-offset:4px; box-shadow:none; }
-.place-photo-panel { background:#fff!important; border:1px solid var(--line)!important; border-radius:10px!important; }
+
+/* 일정 장소 카드 안(.timeline-card)에서는 테두리 상자 없이 카드에 그대로 놓는다(2026-12-28 iOS 느낌 개편 — 상자 속 상자를 없앴다). */
+.place-photo-panel:not(.timeline-card *) { background:#fff!important; border:1px solid var(--line)!important; border-radius:10px!important; }
+.timeline-card .place-photo-panel { padding:0; }
 .photo-viewport { background:var(--platform); border-radius:0; }
 .place-photo img { background:var(--platform); border-radius:0; }
 :is(main,dialog) .place-photo figcaption { font-size:14px!important; line-height:1.6; color:var(--muted); }
@@ -170,7 +167,7 @@ main .photo-arrow { width:44px; height:44px; min-height:44px; font-size:28px; li
 .photo-arrow:hover { background:var(--hong); }
 .photo-counter { background:var(--ink); }
 .photo-eyebrow { display:block; font-size:14px; letter-spacing:0; color:var(--muted); }
-.photo-empty-card { background:var(--platform); color:var(--ink); border-radius:0; }
+.photo-empty-card { background:var(--platform); color:var(--ink); border-radius:var(--radius-lg); }
 .detail .photo-copy-fold { grid-column:auto; align-self:start; }
 .detail .place-photo-panel .photo-more { justify-self:start; }
 /* 사진 칸 정렬(2026-11-20, 사용자 스크린샷: 제주 애월 코스의 장소 사진 3칸·식당 카드 '고이정'·일정 카드 '한담해변').
@@ -207,4 +204,3 @@ main .photo-arrow { width:44px; height:44px; min-height:44px; font-size:28px; li
   .detail .stop .photo-empty-body { padding-top:0; }
 }
 @media(max-width:760px) { .detail .stop .place-photo .photo-viewport { min-height:180px; } }
-

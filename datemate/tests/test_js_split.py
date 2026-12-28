@@ -79,7 +79,10 @@ def test_first_bundle_stays_small():
     size = sum((STATIC / name).stat().st_size for name in first)
     # 2026-12-25 4차 QA-26·27·28·30·31(코스 만들기 폼의 지역 안내·포커스·고정 줄 높이, 모두 첫 화면 폼 코드라 나중 묶음에 둘 수 없음)으로
     # 320,000 → 325,000. 새로고침 복원(QA-29)의 결과 그리기는 나중 묶음(plan-results.js restoreShownPlans)에 두었다.
-    assert size < 325_000, size
+    # 2026-12-28 iOS 느낌 개편 1차(첫 화면 하늘 sky.js 6.7KB, '언제' 시각 막대·'내 위치 찾기'·'지도에서 고르기' 단추(simple-form.js),
+    # 스크롤 상태·아래 메뉴 줄이기(header-mode.js), 길 폭 맞춤(route-scene.js), 지도 창 손잡이(location-picker.js) — 모두 첫 화면에서 바로 쓰는 코드)로
+    # 325,000 → 345,000. 원본 크기(주석 포함)이고, 실제로 받는 묶음은 주석을 뺀 bundles/index.js 다.
+    assert size < 345_000, size
     assert sum((STATIC / name).stat().st_size for name in later) > size
 
 

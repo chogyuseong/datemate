@@ -335,7 +335,7 @@ function drawPlanMap(plan,afterCanvas=null){
       const start=points.find(located);
       if(!start){fallback('지도에 표시할 위치가 없어요.');return;}
       const map=new naver.maps.Map(canvas,{center:coord(start),zoom:14,zoomControl:true,scrollWheel:true});activeMap=map;
-      const bounds=new naver.maps.LatLngBounds();
+      const bounds=new naver.maps.LatLngBounds(),ends=[];
       points.forEach((point,i)=>{
         if(!located(point))return;
         bounds.extend(coord(point));
@@ -344,8 +344,9 @@ function drawPlanMap(plan,afterCanvas=null){
         const label=i===0?'출발':'귀가';
         // 장소명은 HTML에 삽입하지 않고 텍스트·title로만 전달한다.
         // 쌓임 순서: 코스 표시(130) < 축제 표시(150·고른 축제 300).
-        new naver.maps.Marker({map,position:coord(point),title:label+' · '+point.name,zIndex:130,
+        const end=new naver.maps.Marker({map,position:coord(point),title:label+' · '+point.name,zIndex:130,
           icon:{content:'<span class="route-marker '+(i===0?'route-start':'')+'">'+label+'</span>',anchor:new naver.maps.Point(19,19)}});
+        ends.push({end,point,label,start:i===0,tucked:false});
       });
       // 장소 번호(1..N) 표시: 눌러서 일정의 그 장소로 간다(role=button·고정 이름·손가락 커서). 묶는 기준·함께 맞출 값은 위 planStopGroups 머리 주석.
       // drawStops 는 지금 확대 수준에서 번호를 묶어 '전부 지우고 다시' 그린다. 부르는 곳은 둘:
@@ -382,7 +383,24 @@ function drawPlanMap(plan,afterCanvas=null){
           // 그래서 이번 누름 처리가 다 끝난 뒤(setTimeout)에 장소 제목으로 옮긴다.
           naver.maps.Event.addListener(marker,'click',()=>setTimeout(()=>focusPlanStop(members[0])));
           stopMarkers.push(marker);
+          // 고른 장소만 번호 오른쪽에 이름 알약(2026-12-28 iOS 느낌 개편 — 공개 지도의 .route-stop-tooltip-focused 와 같다). 다른 번호에는 이름을 보이지 않는다
+          // (이름표끼리 겹치지 않게). 보안: content 는 고정 문구뿐이고 이름은 만든 뒤 textContent 로 넣는다. 화면 읽기는 번호 표시의 aria-label·title 이 말한다.
+          if(lit){
+            const tag=new naver.maps.Marker({map,position:new naver.maps.LatLng(lat,lon),zIndex:141,clickable:false,
+              icon:{content:'<span class="route-stop-name-tag" aria-hidden="true"></span>',anchor:new naver.maps.Point(-width/2-6,13)}});
+            const box=typeof tag.getElement==='function'?tag.getElement()?.querySelector?.('.route-stop-name-tag'):null;
+            if(box)box.textContent=members.map(i=>plan.places[i].name).join(' / ');
+            stopMarkers.push(tag);
+          }
         });
+        // 출발·귀가 표시가 장소 번호와 화면에서 겹치면(번호 표시 지름 안) 글자 없는 작은 점으로 접는다(2026-12-28 iOS 느낌 개편). 이름은 title 그대로.
+        let offset;try{offset=p=>map.getProjection().fromCoordToOffset(coord(p));offset(start);}catch{return;}
+        for(const item of ends){
+          const at=offset(item.point),near=stops.some(({place})=>{const p=offset(place);return Math.hypot(p.x-at.x,p.y-at.y)<STOP_MERGE_PX;});
+          if(near===item.tucked||typeof item.end.setIcon!=='function')continue;item.tucked=near;
+          item.end.setIcon(near?{content:'<span class="route-marker route-tucked'+(item.start?' route-start':'')+'"></span>',anchor:new naver.maps.Point(7,7)}:
+            {content:'<span class="route-marker '+(item.start?'route-start':'')+'">'+item.label+'</span>',anchor:new naver.maps.Point(19,19)});
+        }
       };
       let actual=0;
       for(const {from,to,leg} of planSegments(plan)){
@@ -509,12 +527,16 @@ function drawPlanMap(plan,afterCanvas=null){
           const path=named&&circle.getElement?.();if(path){path.setAttribute('role','button');path.setAttribute('aria-label',stopMarkerLabel(index+1));}};
         const touch=matchMedia('(max-width:720px),(pointer:coarse)').matches;
         if(touch)map.createPane('routeHits').style.zIndex='385';
-        // 출발·귀가 원(누름 동작 없음, 묶지 않음).
+        // 출발·귀가 원(누름 동작 없음, 묶지 않음). 이름표는 '출발'·'귀가' 한 낱말만 보이고 장소 이름은 화면 읽기용(2026-12-28 iOS 느낌 개편 —
+        // 예전에는 '출발 · 서울 성수역 지역 중심' 이 번호 이름표와 겹쳤다). 장소 번호와 화면에서 가까우면(아래 drawLeafletStops) 이름표를 접는다.
+        const endTips=[];
         points.filter(point=>stopIndex(point)<0).forEach(point=>{
           const origin=point===plan.conditions.origin;
           if(touch)L.circleMarker([point.lat,point.lon],{pane:'routeHits',radius:22,stroke:false,fillColor:'#fff',fillOpacity:0,className:'route-hit-area'}).addTo(map);
-          L.circleMarker([point.lat,point.lon],{radius:9,color:origin?mapColor('--ink-primary','#171928'):mapColor('--brand-ink','#C61B49'),fillColor:'#fff',fillOpacity:1,weight:3}).addTo(map)
-            .bindTooltip(node('span',(origin?'출발':'귀가')+' · '+point.name),{permanent:true,direction:'top'});
+          const tip=node('span',origin?'출발':'귀가');tip.append(node('span',' · '+point.name,'visually-hidden'));
+          const end=L.circleMarker([point.lat,point.lon],{radius:7,color:'#fff',fillColor:origin?mapColor('--ink-primary','#171928'):mapColor('--brand-ink','#C61B49'),fillOpacity:1,weight:3}).addTo(map)
+            .bindTooltip(tip,{permanent:true,direction:'top',offset:[0,-6],className:'route-end-tip'});
+          endTips.push(end);
         });
         // 장소 번호 원: 네이버 지도(drawStops)와 같은 planStopGroups 로 화면에서 겹치는 번호를 '2·3' 원 하나로 묶는다(2026-11-18 가독성 8단계).
         // 화면 좌표는 map.latLngToContainerPoint, 확대·축소(zoomend)마다 다시 묶는다. 지도 칸 크기가 0 이면(숨겨진 칸) 모든 점이 한자리로
@@ -529,15 +551,22 @@ function drawPlanMap(plan,afterCanvas=null){
           const size=map.getSize();
           const groups=planStopGroups(stops.map(s=>s.place),place=>{if(!size.x||!size.y)throw Error('지도 크기 없음');return map.latLngToContainerPoint([place.lat,place.lon]);});
           leafletGroups=groups.map(members=>members.map(m=>stops[m].index));
+          // 출발·귀가 이름표: 장소 번호 원과 화면에서 겹치면(이름표 높이를 더해 46px 안) 접는다(점은 그대로, 이름은 화면 읽기에 남는다).
+          if(size.x&&size.y)for(const end of endTips){const at=map.latLngToContainerPoint(end.getLatLng());
+            const near=stops.some(({place})=>{const p=map.latLngToContainerPoint([place.lat,place.lon]);return Math.abs(p.x-at.x)<46&&at.y-p.y<52&&p.y-at.y<24;});
+            end.getTooltip()?.getElement()?.classList.toggle('is-tucked',near);}
           groups.forEach(members=>{
             const indexes=members.map(m=>stops[m].index),numbers=indexes.map(i=>i+1),label=numbers.join('·'),merged=indexes.length>1;
             // 일정 카드에서 고른 장소(focused)가 든 원은 크게, --night 로 칠해 강조하고 맨 위로 올린다(aria-current).
             const lit=focused!==null&&indexes.includes(focused);
             const at=[indexes.reduce((s,i)=>s+plan.places[i].lat,0)/indexes.length,indexes.reduce((s,i)=>s+plan.places[i].lon,0)/indexes.length];
             if(touch)goToStop(L.circleMarker(at,{pane:'routeHits',radius:22,stroke:false,fillColor:'#fff',fillOpacity:0,className:'route-hit-area'}).addTo(stopLayer),indexes[0],false);
-            const circle=L.circleMarker(at,{radius:lit?12:9,color:lit?mapColor('--night','#2B2E65'):mapColor('--brand-ink','#C61B49'),fillColor:lit?mapColor('--night','#2B2E65'):'#fff',fillOpacity:1,weight:lit?4:3,className:'route-stop-circle'+(merged?' route-stop-merged-circle':'')+(lit?' is-focused':'')}).addTo(stopLayer);
+            const circle=L.circleMarker(at,{radius:lit?15:13,color:'#fff',fillColor:lit?mapColor('--night','#2B2E65'):mapColor('--brand-ink','#C61B49'),fillOpacity:1,weight:3,className:'route-stop-circle'+(merged?' route-stop-merged-circle':'')+(lit?' is-focused':'')}).addTo(stopLayer);
             // 툴팁은 글자 노드로만(장소 이름은 외부 검색 결과). 합친 원은 '2·3 · 이름A / 이름B'.
-            circle.bindTooltip(node('span',label+' · '+indexes.map(i=>plan.places[i].name).join(' / ')),{permanent:true,direction:'top',className:lit?'route-stop-tooltip-focused':''});
+            // 2026-12-28 iOS 느낌 개편: 원 위에는 번호만 보이고(이름표끼리·이름표와 원이 겹치지 않게) 이름은 화면 읽기용으로 둔다.
+            // 일정 카드에서 고른 장소(lit)만 원 오른쪽에 번호와 이름을 함께 보인다. 글 내용(textContent)은 예전과 같다.
+            const tip=node('span');tip.append(node('b',label),node('span',' · '+indexes.map(i=>plan.places[i].name).join(' / '),lit?'route-stop-name':'visually-hidden'));
+            circle.bindTooltip(tip,lit?{permanent:true,direction:'right',offset:[14,0],className:'route-stop-tooltip-focused'}:{permanent:true,direction:'center',className:'route-stop-num'});
             goToStop(circle,indexes[0],true);
             // 합친 원의 화면 읽기 이름: 네이버 지도와 같은 문구(앞 번호로 간다는 것).
             if(merged)circle.getElement?.()?.setAttribute('aria-label',label+'번 장소 · 눌러서 일정에서 '+numbers[0]+'번부터 보기');

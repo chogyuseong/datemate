@@ -25,7 +25,7 @@ header { max-width:none; padding:0 max(32px,calc((100vw - 1400px)/2)); border-co
 .nav.active { border:0; }
 .nav.active:before { content:'●'; font-size:8px; margin-right:8px; }
 nav a { text-decoration:none; }
-.nav-cta { white-space:nowrap; }
+
 .primary { border-radius:13px; padding:15px 20px; }
 .notice { background:#fff; border-color:var(--line); }
 .step { border:0; }
@@ -42,11 +42,8 @@ footer { margin-top:30px; border-color:var(--line); }
   nav { margin-left:auto; }
   nav a { display:none; }
   .step-category { margin-bottom:10px; }
-  .option-heading { align-items:start!important; }
 }
 .partner-agreement label { background:white; border-radius:10px; padding:12px; border:1px solid var(--line); }
-body { background:var(--paper); }
-header { background:#fff; }
 .brand-icon { background:var(--hong); border-radius:13px; box-shadow:none; width:40px; height:40px; font-size:29px; }
 nav { gap:24px; }
 .nav { color:var(--muted); }
@@ -85,7 +82,6 @@ summary { min-height:44px; align-content:center; cursor:pointer; }
 .secondary { background:var(--platform)!important; color:var(--hong)!important; border:1px solid var(--line)!important; box-shadow:none!important; }
 @media(max-width:1100px) {
   nav { gap:14px; }
-  .nav-cta { display:none; }
 }
 @media(max-width:800px) {
   header nav { width:100%; justify-content:space-between; }
@@ -112,7 +108,6 @@ summary { font-size:15px; }
 .step-category { font-size:13px; }
 footer small { font-size:14px; }
 .stop p { font-size:15px; line-height:1.75; }
-.facts { font-size:15px; line-height:1.75; }
 @media(max-width:800px) {
   .nav { font-size:13px; }
 }
@@ -122,14 +117,14 @@ footer small { font-size:14px; }
 .source-search-fallback { font-size:.85em; text-decoration:underline; white-space:normal; }
 .share-canvas { display:block; width:100%; max-width:440px; height:auto; margin:16px auto; }
 [hidden] { display:none!important; }
-body { background-color:var(--paper); color:var(--ink); font-size:16px; line-height:1.7; -webkit-font-smoothing:antialiased; }
+body { color:var(--ink); font-size:16px; line-height:1.7; -webkit-font-smoothing:antialiased; }
 header { position:sticky; top:0; z-index:30; height:88px; background-color:#fff; border-bottom:1px solid var(--line); gap:28px; padding-inline:max(28px,calc((100vw - 1360px)/2)); }
 .brand { font-size:21px; color:var(--ink); font-weight:800; }
 .brand-name small { font-size:14px; color:var(--muted); font-weight:500; }
 nav .nav { font-size:15px; color:var(--muted); font-weight:600; padding:8px 12px; }
 nav a { font-size:15px; color:var(--muted); font-weight:600; padding:8px 12px; }
 .nav.active:before { display:none; }
-.nav-cta { font-size:15px; padding:10px 20px; font-weight:700; text-decoration:none; }
+
 main { max-width:1440px; padding:0 40px; }
 button { -webkit-tap-highlight-color:transparent; }
 a { -webkit-tap-highlight-color:transparent; }
@@ -152,14 +147,29 @@ select:focus { background-color:#fff; border-color:var(--night); }
 #search-info { line-height:1.8; }
 footer { max-width:1360px; padding:32px 28px 44px; font-size:14px; color:var(--muted); border-top:1px solid var(--line); }
 footer strong { color:var(--hong); }
-#toast { background-color:var(--hong); border:1px solid var(--hong); color:#fff; border-radius:999px; padding:14px 24px; font-size:15px; font-weight:650; z-index:100; }
-dialog { border-radius:26px; border:1px solid var(--line); background-color:#fff; color:var(--ink); max-width:calc(100vw - 24px); max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain; }
-dialog::backdrop { background-color:var(--ink); }
-.dialog-top { display:flex; align-items:center; gap:12px; color:var(--hong); font-weight:800; }
-.dialog-top>span { min-width:0; overflow-wrap:anywhere; }
-.dialog-top>button { flex:0 0 44px; width:44px; height:44px; background-color:#fff; color:var(--hong); }
+/* 대화상자 — 2026-12-28 iOS 느낌 개편. 옅은 회색 판(--bg-canvas) 위에 흰 묶음(.group)·알약 단추. 테두리 없이 그림자, 모서리 --radius-sheet.
+   #dialog(place-dialog.js openDialog — 조건·교체·제보·지도·장소 상세가 같은 상자): 닫기는 오른쪽 위 둥근 단추(브랜드 줄은 숨김 — 이름은 제목 h2#dialog-title),
+   내용(#dialog-content)만 스크롤한다. 720px 이하는 아래 시트(손잡이 .sheet-grab 로 끌어 닫기, location-picker.js addSheetGrab). 장소 상세는 redesign.css 27), 지도는 location-picker.css. */
+dialog { border:0; border-radius:var(--radius-sheet); background-color:var(--bg-canvas); color:var(--ink-primary); max-width:calc(100vw - 24px); max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain; box-shadow:0 30px 80px color-mix(in srgb,var(--ink-primary) 30%,transparent); }
+dialog::backdrop { background-color:color-mix(in srgb,var(--ink-primary) 45%,transparent); }
+#dialog[open] { display:flex; flex-direction:column; width:min(640px,calc(100vw - 48px)); padding:0; overflow:hidden; }
+.dialog-top { position:absolute; top:12px; right:14px; z-index:3; }
+.dialog-top>span { display:none; }
+.dialog-top>button { width:44px; height:44px; padding:0; border:0; border-radius:50%; background-color:var(--bg-hover); color:var(--ink-primary); font-size:16px; }
+#dialog-content { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:18px 20px calc(24px + env(safe-area-inset-bottom)); }
+#dialog-content>h2:first-child { margin:4px 58px 16px 0; font-size:22px; line-height:1.35; }
 dialog .actions { display:flex; flex-wrap:wrap; gap:8px; }
-dialog .actions button { white-space:normal; min-height:44px; border-radius:999px; }
+dialog .actions :is(button,a) { white-space:normal; min-height:44px; border-radius:var(--radius-pill); }
+.sheet-grab { display:none; flex-shrink:0; place-items:center; height:22px; touch-action:none; cursor:grab; }
+.sheet-grab::before { content:''; width:40px; height:5px; border-radius:3px; background:var(--border-strong); }
+#dialog.is-dragging { transition:none; }
+@media(max-width:720px) {
+  #dialog[open] { position:fixed; inset:auto 0 0 0; margin:0; width:100%; max-width:100%; max-height:calc(100dvh - 20px); border-radius:var(--radius-sheet) var(--radius-sheet) 0 0; box-shadow:0 60px 0 var(--bg-canvas),0 -10px 40px color-mix(in srgb,var(--ink-primary) 18%,transparent); transition:transform .45s var(--spring); }
+  .sheet-grab { display:grid; }
+  .dialog-top { top:16px; }
+}
+@media(max-width:720px) and (prefers-reduced-motion:no-preference) { #dialog:not(.location-dialog)[open] { animation:sheet-up .5s var(--spring); } }
+@keyframes sheet-up { from { transform:translateY(100%); } }
 .share-canvas { border-radius:16px; }
 #dialog.location-dialog .location-search input:focus { outline:3px solid var(--night)!important; outline-offset:-3px!important; border-color:var(--night); background-color:#fff; }
 #dialog.location-dialog .location-search input:focus-visible { outline:3px solid var(--night)!important; outline-offset:-3px!important; border-color:var(--night); background-color:#fff; }
@@ -176,19 +186,16 @@ textarea { max-width:100%; min-width:0; }
 .step-category { line-height:1.6; white-space:normal; overflow-wrap:anywhere; }
 @media(max-width:1000px) and (min-width:801px) {
   header { padding-inline:24px; gap:20px; }
-  .nav-cta { font-size:13px; }
+
   nav { gap:14px; }
 }
 @media(max-width:800px) {
   header { height:auto; min-height:76px; flex-wrap:wrap; padding:14px 20px; gap:12px 16px; }
   .brand { font-size:20px; }
   header nav { margin-left:auto; gap:10px; }
-  header .nav-cta { display:none; }
+
   nav .nav { font-size:14px; }
   main { padding:0 20px; }
-}
-@media(max-width:600px) {
-  dialog { padding:18px 14px; }
 }
 @media(max-width:420px) {
   header { padding:12px 16px; }
@@ -210,8 +217,6 @@ h3[tabindex="-1"]:focus { outline:none!important; }
 .range-lines { display:inline-flex; flex-direction:column; align-items:flex-end; }
 .area-status:empty { display:none; }
 .date-note:empty { display:none; }
-.condition-toggle { flex:0 0 auto; }
-.condition-details { display:grid; gap:4px; padding:6px 18px 12px; border:1px solid var(--line); border-top:0; border-radius:0 0 18px 18px; background-color:#fff; margin-top:-6px; }
 
 /* ---------------------------------------------------------------- 예전 clarity.css (2026-11-19 이 파일 끝으로 옮김)
    clarity.css 도 index·feedback 만 읽고 readability.css 뒤에 있었다. 여기(readability 앞)로 옮겨도 이기는 쪽이 바뀌지 않음을 확인했다:
@@ -219,15 +224,11 @@ h3[tabindex="-1"]:focus { outline:none!important; }
 /* 사용자 피드백 반영: 태그라인, 축제 기준 코스, 이동 수단, 확인 상태 배지, 모바일 현재 구역 표시. */
 
 /* Header tagline */
-header .brand-name .brand-tagline { color:var(--hong); font-weight:650; letter-spacing:-.2px; white-space:nowrap; }
-@media(max-width:360px) { header .brand-name .brand-tagline { font-size:11px; } }
+
 /* 휴대폰에서 아래로 읽는 동안 머리말을 낮춘다(2026-11-19 모바일 점검: 머리말+현재 구역 줄이 화면 높이의 17%를 차지).
    romance.js 가 800px 이하에서 160px 넘게 내려가면 header.is-compact 를 붙이고, 40px 위로 돌아오면 뗀다(경계에서 깜빡이지 않게 간격을 둠).
    높이가 바뀌면 같은 스크립트의 ResizeObserver 가 --site-header-height 를 다시 재어, 현재 구역 줄(.section-indicator)도 따라 올라간다.
    끄려면 romance.js 의 compactHeader 블록을 지우면 된다(이 규칙은 class 가 없으면 아무 일도 하지 않는다). */
-@media(max-width:800px) { header.is-compact .brand-name .brand-tagline { display:none; } }
-
-
 
 /* Named source links print their address so a paper copy still shows where the fact came from. */
 /* 인쇄: 출처 주소는 근거로 남기되, 장소 이름을 퍼센트 인코딩한 네이버 지도 검색 주소는 여러 줄을 차지하고 따라 칠 수도 없어 뺀다(PDF 에서는 링크가 그대로 눌림). */

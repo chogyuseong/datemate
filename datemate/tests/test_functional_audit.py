@@ -16,6 +16,8 @@ DATE_SHIFT="""(()=>{const off=%d,R=Date;
   function D(...a){if(!new.target)return new R(R.now()+off).toString();return a.length?new R(...a):new R(R.now()+off);}
   D.prototype=R.prototype;D.now=()=>R.now()+off;D.parse=R.parse;D.UTC=R.UTC;globalThis.Date=D;})()"""
 
+# 2026-12-28 iOS 느낌 개편: '지도에서 고르기'는 '어디서' 맨 위 두 단추 줄(.locate-row)로, 칩 '현재 위치'는 같은 줄의 '내 위치 찾기' 단추로 바뀌었다.
+
 
 def fixed_morning():
     """오늘(한국 날짜) 09:00 한국 시각."""
@@ -158,7 +160,7 @@ def test_lock_replace_undo_chat_review_feedback_and_delete(audit_page):
 
 def test_address_keyboard_navigation_and_invalid_input(audit_page):
     page,base,errors=audit_page
-    page.locator('#origin-location').get_by_role('button',name='지도에서 고르기',exact=True).click()
+    page.locator('#conditions .locate-row').get_by_role('button',name='지도에서 고르기',exact=True).click()
     page.wait_for_function('!!locationMap',timeout=25000)
     page.route('**/api/locations/region',lambda route:route.fulfill(json={'status':'key_missing','region':None,'label':'','message':'시·도를 직접 골라 주세요.'}))
     page.locator('#dialog').get_by_role('button',name='지도 중심을 선택',exact=True).click()
@@ -428,7 +430,7 @@ def test_festival_failure_never_blocks_course_results(audit_page):
 
 def open_origin_picker(page):
     page.evaluate("form.elements.mode.value='real';form.elements.mode.dispatchEvent(new Event('change',{bubbles:true}))")
-    page.locator('#origin-location').get_by_role('button',name='지도에서 고르기',exact=True).click()
+    page.locator('#conditions .locate-row').get_by_role('button',name='지도에서 고르기',exact=True).click()
     page.wait_for_function('!!locationMap',timeout=25000)
     page.evaluate('locationMap.setView([35.16,129.16],15,{animate:false})')
 

@@ -1,4 +1,5 @@
-"""2026-11-25 사용자 시안(Downloads/screencapture-gemini-*.png) 반영: 머리글 메뉴 표시·테마 카드 글자 대비(데이트/여행 스위치는 2026-12-25 에 없앴다).
+"""2026-11-25 사용자 시안(Downloads/screencapture-gemini-*.png) 반영: 머리글 메뉴 표시·테마 카드 글자 대비(데이트/여행 스위치는 2026-12-25 에 없앴다,
+카드 색은 2026-12-28 iOS 느낌 개편에서 옅은 분류 바탕 + 진한 글자로 바꿨다).
 
 화면 규칙은 static/header-mode.js, static/theme-cards.js, static/redesign.css 2)·5)."""
 import pytest
@@ -29,17 +30,25 @@ def blend(rgb, alpha):
     return tuple(v * (1 - alpha) + 255 * alpha for v in rgb)
 
 
-def test_white_text_stays_readable_on_every_card_tone(audit_page):
-    # 카드 글자는 흰색. 그라데이션의 세 색(--tone·--tone-from·--tone-to) 모두에서 4.5:1, 배지(흰 18%)는 시작 색 위에서 4.5:1.
+def test_card_text_stays_readable_on_every_card_tone(audit_page):
+    # 2026-12-28 iOS 느낌 개편: 흰 글자 그라데이션 카드 → 분류별 옅은 바탕(--tone-bg) 위 진한 분류 글자(제목·배지·태그)와 설명(--ink-secondary).
+    # 배지·태그는 흰 알약 위 분류 글자. 화면에 그려진 색으로 4.5:1 을 본다(예전: 흰 글자가 그라데이션 세 색과 배지 위 4.5:1).
     page, _, _ = audit_page
-    tones = page.evaluate("""()=>[...document.querySelectorAll('#curation .curation-card')].map(c=>{const s=getComputedStyle(c);
-      return {tone:c.dataset.tone,colors:['--tone','--tone-from','--tone-to'].map(n=>s.getPropertyValue(n))}})""")
+    cards = page.evaluate("""()=>[...document.querySelectorAll('#curation .curation-card')].map(c=>{const st=e=>e&&getComputedStyle(e);
+      const s=st(c),mood=st(c.querySelector('.curation-mood')),copy=st(c.querySelector('.curation-copy')),badge=st(c.querySelector('.curation-badge'));
+      return {tone:c.dataset.tone,bg:s.backgroundColor,mood:mood&&mood.color,copy:copy&&copy.color,badge:badge&&[badge.color,badge.backgroundColor]}})""")
     # 2026-12-25: 두 탭 열두 장(동네 카드 다섯 장은 없앴다).
-    assert len(tones) == 12 and all(t['tone'] for t in tones), tones
-    for item in tones:
-        for color in item['colors']:
-            assert contrast((255, 255, 255), hex_rgb(color)) >= 4.5, item
-        assert contrast((255, 255, 255), blend(hex_rgb(item['colors'][1]), .18)) >= 4.5, item
+    assert len(cards) == 12 and all(c['tone'] for c in cards), cards
+
+    def rgb(text):
+        return tuple(int(float(v)) for v in text[text.index('(') + 1:text.index(')')].split(',')[:3])
+
+    for card in cards:
+        assert rgb(card['bg']) != (255, 255, 255), card
+        for fg in (card['mood'], card['copy']):
+            assert fg and contrast(rgb(fg), rgb(card['bg'])) >= 4.5, card
+        if card['badge']:
+            assert contrast(rgb(card['badge'][0]), rgb(card['badge'][1])) >= 4.5, card
 
 
 # 태그 → 그 태그가 약속하는 값(theme-cards.js values). 태그를 더하면 여기에도 더한다.

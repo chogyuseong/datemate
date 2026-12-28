@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>피드백 · 데이트메이트</title>
+<!-- 머리글은 첫 화면과 같은 떠 있는 유리(header.glass, material.css·redesign.css). 첫 화면 전용인 '맨 위에서는 투명'(header-mode.js 가 내릴 때 is-scrolled 를 붙임)은 쓰지 않으려고 처음부터 is-scrolled. -->
+<html lang="ko" class="is-scrolled"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FFFFFF"><meta name="referrer" content="no-referrer"><title>피드백 · 데이트메이트</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/tokens.css"><link rel="stylesheet" href="/static/material.css">
 <link rel="stylesheet" href="/static/shell.css">
 <link rel="stylesheet" href="/static/readability.css">
 <link rel="stylesheet" href="/static/feedback.css">
@@ -10,14 +11,13 @@
 </head>
 <body class="feedback-page">
 <a class="skip-to-content" href="#main-content">본문으로 바로가기</a>
-<header><a class="brand" href="/" aria-label="데이트메이트 처음 화면"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M12 2.5C7.86 2.5 4.5 5.86 4.5 10c0 5.15 6.32 10.74 7.15 11.45a.55.55 0 0 0 .7 0C13.18 20.74 19.5 15.15 19.5 10c0-4.14-3.36-7.5-7.5-7.5Z" stroke="currentColor" stroke-width="1.9" fill="currentColor" fill-opacity=".16"/><path d="M12 13.1c-.2 0-.39-.07-.54-.2-.96-.86-2.46-2.25-2.46-3.45a1.8 1.8 0 0 1 3-1.33 1.8 1.8 0 0 1 3 1.33c0 1.2-1.5 2.59-2.46 3.45-.15.13-.34.2-.54.2Z" fill="currentColor"/></svg></span><span class="brand-name">데이트메이트<small class="brand-sub" aria-hidden="true">DateMate</small></span></a><nav aria-label="주요 메뉴"><a href="/#planner-section"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="17" cy="6" r="2"/><circle cx="14" cy="18" r="2"/></svg><span>코스 만들기</span></a><a href="/#curation"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>테마 추천</span></a><a href="/#explore-section"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>장소 둘러보기</span></a><a href="/feedback" aria-current="page"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v10H9l-4 4z"/></svg><span>피드백</span></a></nav></header>
+<header class="glass"><a class="brand" href="/" aria-label="데이트메이트 처음 화면"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M12 2.5C7.86 2.5 4.5 5.86 4.5 10c0 5.15 6.32 10.74 7.15 11.45a.55.55 0 0 0 .7 0C13.18 20.74 19.5 15.15 19.5 10c0-4.14-3.36-7.5-7.5-7.5Z" stroke="currentColor" stroke-width="1.9" fill="currentColor" fill-opacity=".16"/><path d="M12 13.1c-.2 0-.39-.07-.54-.2-.96-.86-2.46-2.25-2.46-3.45a1.8 1.8 0 0 1 3-1.33 1.8 1.8 0 0 1 3 1.33c0 1.2-1.5 2.59-2.46 3.45-.15.13-.34.2-.54.2Z" fill="currentColor"/></svg></span><span class="brand-name">데이트메이트<small class="brand-sub" aria-hidden="true">DateMate</small></span></a><nav aria-label="주요 메뉴"><a href="/#planner-section"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="17" cy="6" r="2"/><circle cx="14" cy="18" r="2"/></svg><span>코스 만들기</span></a><a href="/#curation"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>테마 추천</span></a><a href="/#explore-section"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>장소 둘러보기</span></a><a href="/feedback" aria-current="page"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v10H9l-4 4z"/></svg><span>피드백</span></a></nav></header>
 <main id="main-content" tabindex="-1" class="feedback-main">
 <!-- 2026-11-26 사용자 시안(Downloads\datemate-시안-2026-11-26 05번): 왼쪽 피드백 카드(문의 유형·이용 만족도 칩 + 글 + 연락처), 오른쪽 '데이터 및 이용 안내' 질문 모음.
      유형·만족도는 저장소(DB) 칸을 새로 만들지 않고 글 앞머리 [유형 · 만족도] 로 보낸다(static/feedback.js prefix) — 운영 DB 구조를 바꾸지 않으려고.
      칸으로 따로 모아 세고 싶어지면 app/user_feedback.py FeedbackInput·feedback_entries 에 칸을 더하고(마이그레이션) 여기 name=kind·mood 를 그대로 보내면 된다. -->
 <div class="feedback-layout">
 <section class="feedback-card" aria-labelledby="feedback-title">
-<p class="feedback-eyebrow" aria-hidden="true">Feedback</p>
 <h1 id="feedback-title">피드백 보내기</h1>
 <p class="feedback-lead">불편했던 동선이나 추가됐으면 하는 테마를 편하게 남겨 주세요. 보내 주신 글은 관리자만 읽어요.</p>
 <form id="feedback-form" class="feedback-form" novalidate>
@@ -40,7 +40,6 @@
 </form>
 </section>
 <aside class="feedback-card feedback-faq" aria-labelledby="faq-title">
-<p class="feedback-eyebrow is-trust" aria-hidden="true">Trust center</p>
 <h2 id="faq-title">데이터 및 이용 안내</h2>
 <p class="feedback-lead">데이트메이트가 정보를 다루는 기준이에요.</p>
 <details open><summary>장소와 축제 정보는 어디서 가져오나요?</summary><p>한국관광공사 관광정보와 소상공인 상가정보 같은 공공 자료, 그리고 직접 확인한 자료에서 장소를 찾아요. 축제·행사는 한국관광공사 행사 정보예요. 인기·별점 순위가 아니라 고른 지역·시간·예산·동선에 맞춰 코스를 짜요.</p></details>
