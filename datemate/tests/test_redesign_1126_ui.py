@@ -104,9 +104,11 @@ def test_stay_stepper_recomputes_the_rest_of_the_day(audit_page, width):
     generate(page)
     wait_for_selected_detail(page)
     cards = page.locator('#plan-detail .timeline-card')
-    # 분류 색: 카드마다 data-kind 와 왼쪽 4px 띠.
+    # 분류 색: 카드마다 data-kind. 2026-12-28 iOS 느낌 개편에서 카드 왼쪽 4px 띠(상자 왼쪽 굵은 선)는 뺐다(흰 한 덩어리 카드 —
+    # 왼쪽 레일은 그 시각의 하늘 색). 분류 색은 머리 줄 번호 동그라미(--kind-ink)에 남는다.
     assert all(cards.nth(i).get_attribute('data-kind') for i in range(cards.count()))
-    assert cards.first.evaluate('e=>getComputedStyle(e).borderLeftWidth') == '4px'
+    assert cards.first.evaluate("e=>{const n=e.querySelector('.stop-head .stop-number'),probe=document.createElement('i');probe.style.color='var(--kind-ink)';e.append(probe);"
+                                "const want=getComputedStyle(probe).color;probe.remove();return getComputedStyle(e).borderLeftWidth==='0px'&&getComputedStyle(n).backgroundColor===want}")
     stepper = page.locator('#plan-detail .stay-stepper').first
     base = int(stepper.get_attribute('data-base'))
     stepper.locator('.stay-plus').click()

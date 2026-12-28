@@ -388,10 +388,11 @@ html body > header nav > button.nav-results { display:none; }
 /* 코스 탭: 흰 카드. 고른 코스는 밤하늘 색 고리(테두리 --tab-ring) + 떠오른 그림자(위로 3px, drop-shadow — .primary 의 box-shadow:none!important 를 피한다)
    — 색만이 아니라 모양으로도 구분된다('선택됨' 알약·채운 노선 점과 함께). 고를 때 스프링, 움직임 줄이기면 자리만 바뀐다. */
 #results .plan-option-tabs { gap:12px; }
-#results .plan-option-tabs > button { box-shadow:var(--shadow-card); transition:transform .45s var(--spring); }
-#results .plan-option-tabs > button[aria-pressed=true] { --tab-ring:var(--night); filter:drop-shadow(0 10px 14px color-mix(in srgb,var(--ink-primary) 18%,transparent)); transform:translateY(-3px); }
-#results .plan-option-tabs > button:active { transform:scale(.97); }
-@media(prefers-reduced-motion:reduce) { #results .plan-option-tabs > button { transition:none; } #results .plan-option-tabs > button:is([aria-pressed=true],:active) { transform:none; } }
+/* 움직임은 translate·scale 속성(line.css .primary 의 transform:none!important 와 따로 논다). */
+#results .plan-option-tabs > button { box-shadow:var(--shadow-card); transition:translate .45s var(--spring),scale .35s var(--spring); }
+#results .plan-option-tabs > button[aria-pressed=true] { --tab-ring:var(--night); filter:drop-shadow(0 10px 14px color-mix(in srgb,var(--ink-primary) 18%,transparent)); translate:0 -3px; }
+#results .plan-option-tabs > button:active { scale:.97; }
+@media(prefers-reduced-motion:reduce) { #results .plan-option-tabs > button { transition:none; translate:none; scale:none; } }
 @media(forced-colors:active) { #results .plan-option-tabs > button[aria-pressed=true] { outline:3px solid Highlight; } }
 /* 지연 미리 보기: '혹시 늦어지셨나요?' + 정시 · +15 · +30 · +60 알약(delay-check.js delaySimBar). */
 .delay-sim { gap:8px; padding:14px 16px; border:0; border-radius:var(--radius-group); background:var(--bg-surface); }
@@ -688,14 +689,14 @@ button.condition-chip[aria-expanded="true"] { box-shadow:0 0 0 3px var(--night-r
   .results-actionbar::after { content:''; position:absolute; z-index:-2; left:-12px; right:-12px; bottom:calc(-10px - env(safe-area-inset-bottom)); height:calc(100% + 56px + env(safe-area-inset-bottom));
     background:linear-gradient(transparent,var(--bg-canvas) 58%); pointer-events:none; }
   body.show-date-plan:has(.results-area:not([hidden]) .results-actionbar:not([hidden])) > header nav { display:none; }
-  .results-actionbar button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:52px; margin:0; padding:4px 6px; border-radius:20px; font-size:15px; font-weight:800; white-space:nowrap; transition:transform .35s var(--spring); }
-  .results-actionbar button:active { transform:scale(.95); }
+  .results-actionbar button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:52px; margin:0; padding:4px 6px; border-radius:20px; font-size:15px; font-weight:800; white-space:nowrap; transition:scale .35s var(--spring); }
+  .results-actionbar button:active { scale:.95; }
   .results-actionbar .results-actionbar-map { border:0; background:var(--bg-surface); color:var(--ink); }
   .results-actionbar .results-actionbar-copy { border:0; background:var(--ink); color:var(--bg-surface); }
   .results-actionbar .results-actionbar-ticket { border:0; background:var(--brand-primary); color:var(--on-brand); }
 }
 @media(max-width:360px) { .results-actionbar button { font-size:14px; gap:4px; } .results-actionbar svg { display:none; } }
-@media(prefers-reduced-motion:reduce) { .results-actionbar button { transition:none; } .results-actionbar button:active { transform:none; } }
+@media(prefers-reduced-motion:reduce) { .results-actionbar button { transition:none; scale:none; } }
 @media print { .results-bar .condition-editor { display:none; } .results-bar .condition-print { display:block; margin:0; color:var(--ink-primary); } }
 @media print { .results-bar .results-bar-actions,body.show-date-plan .results-area:not([hidden]) .results-actionbar:not([hidden]) { display:none; } .results-bar { position:static; border:0; } .results-bar::before { display:none; } }
 
