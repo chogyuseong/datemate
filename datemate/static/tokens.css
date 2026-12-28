@@ -71,6 +71,7 @@
   --sky-golden-top: #A9BFE6;  --sky-golden-mid: #FFD2A3;  --sky-golden-low: #FFE9CB;  --sky-golden-flat: #FFEBD3;  --sky-golden-rail: #FF9F4A;
   --sky-dusk-top: #22255A;    --sky-dusk-mid: #5B3570;    --sky-dusk-low: #E0707A;    --sky-dusk-flat: #3B2B60;    --sky-dusk-rail: #E5566F;
   --sky-night-top: #0C0E2C;   --sky-night-mid: #1D2050;   --sky-night-low: #3B4084;   --sky-night-flat: #1D2050;   --sky-night-rail: #2B2E65;
+  --sky-night-rail-lit: #A3A8F0; /* 노을·밤하늘 바탕 위에 놓이는 밤 레일(공유 화면) — 기본 밤 레일은 바탕과 비슷해 보이지 않는다 */
   --sky-ink: #171928; --sky-ink-soft: #3A3D52; --sky-ink-night: #FFFFFF; --sky-ink-night-soft: #E4E2F0;
   --sky-sun: #FFE9B8; --sky-sun-low: #FF9D6B; --sky-moon: #F6F1DF; --sky-moon-shade: #D9D3C2; --sky-window: #FFE3A1;
 

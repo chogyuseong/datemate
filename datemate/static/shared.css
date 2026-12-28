@@ -55,6 +55,12 @@
 :is(.shared-send,.shared-state-action):hover { background:var(--brand-primary-hover); }
 
 /* ---------- 전달 막대: 진행 고리(n/N) + 전달 단추, 그 위 안내 한 줄 ---------- */
+:root:is([data-sky=dusk],[data-sky=night]) .shared-page { --sky-night-rail:var(--sky-night-rail-lit); }
+.shared-page { --dock-fade:var(--sky-day-mid); }
+:root[data-sky=morning] .shared-page { --dock-fade:var(--sky-morning-mid); }
+:root[data-sky=golden] .shared-page { --dock-fade:var(--sky-golden-mid); }
+:root[data-sky=dusk] .shared-page { --dock-fade:var(--sky-dusk-mid); }
+:root[data-sky=night] .shared-page { --dock-fade:var(--sky-night-mid); }
 .shared-dock { margin-top:24px; }
 .shared-dirty { margin:0 0 10px; font-size:14px; line-height:1.55; color:var(--sky-text-soft); }
 .shared-dock[data-state=failed] .shared-dirty { color:var(--status-danger); }
@@ -135,6 +141,12 @@
   .shared-dirty { width:fit-content; max-width:100%; margin:0 auto 8px; padding:8px 14px; border-radius:18px; color:var(--ink-primary); text-align:center; }
 }
 /* 480px 이하: 단추 넷을 2×2 로(그림 옆에 글) — 한 줄 넷이면 '상관없어요'가 낱말 중간에서 끊겼다. */
+/* 좁은 화면: 안내 말풍선은 할 일이 있을 때(고르고 아직 전달 안 함·실패·고른 곳 없음)만 보인다. 처음·전달 뒤에는 화면 읽기로만 알린다(의견 단추를 가리지 않게).
+   막대 뒤로 글자가 비치지 않게 하늘 색 그라데이션을 깐다. */
+@media (max-width:999px) {
+  .shared-dock:is([data-state=empty],[data-state=saved]) .shared-dirty { position:absolute; width:1px; height:1px; margin:0; padding:0; overflow:hidden; clip-path:inset(50%); }
+  .shared-dock::before { content:''; position:fixed; z-index:-1; inset:auto 0 0; height:calc(110px + env(safe-area-inset-bottom)); background:linear-gradient(transparent,var(--dock-fade) 55%); pointer-events:none; }
+}
 @media (max-width:480px) {
   .shared-vote { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .shared-choice { display:flex; align-items:center; justify-content:center; gap:6px; min-height:48px; padding:6px 8px; text-align:center; }

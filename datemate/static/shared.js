@@ -160,7 +160,7 @@ function link(text,url){
     event.preventDefault();if(sending)return;
     const choices=current();
     if(!Object.keys(choices).length){
-      status.textContent='한 곳 이상 의견을 골라 주세요. 고르지 않은 곳은 아직 안 정한 것으로 남아요.';dirty.textContent=status.textContent;
+      status.textContent='한 곳 이상 의견을 골라 주세요. 고르지 않은 곳은 아직 안 정한 것으로 남아요.';dirty.textContent=status.textContent;dock.dataset.state='ask';
       list.querySelector('button[data-choice]')?.focus();return;
     }
     sending=true;send.setAttribute('aria-busy','true');dock.dataset.state='sending';

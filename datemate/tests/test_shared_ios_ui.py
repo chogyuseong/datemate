@@ -189,3 +189,23 @@ def test_send_comes_after_the_choices_and_the_dock_never_hides_the_end(audit_pag
     assert intro['x'] + intro['width'] <= places['x'] and send['x'] < places['x'] and send['y'] + send['height'] <= 800
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     assert not errors
+
+
+def test_phone_note_shows_only_when_there_is_something_to_do(audit_page):  # noqa: F811
+    """휴대폰의 안내 말풍선은 의견 단추를 가리므로 할 일이 있을 때만 보인다(처음·전달 뒤에는 화면 읽기용). 밤하늘의 밤 레일은 밝은 색을 쓴다."""
+    page, base, errors = audit_page
+    page.set_viewport_size({'width': 390, 'height': 844})
+    shared_plan(page)
+    open_shared(page, base)
+    height = "document.querySelector('.shared-dirty').getBoundingClientRect().height"
+    assert page.evaluate(height) <= 1 and '아직 전달한 의견이 없어요' in page.locator('.shared-dirty').text_content()
+    page.locator('#shared-send').click()
+    assert page.evaluate(height) > 30 and '한 곳 이상 의견을 골라 주세요' in page.locator('.shared-dirty').text_content()
+    page.locator('#shared-places [role=group]').first.get_by_role('button', name='좋아요').click()
+    assert page.evaluate(height) > 30 and '아직 전달하지 않은 곳이 1곳' in page.locator('.shared-dirty').text_content()
+    page.set_viewport_size({'width': 1280, 'height': 800})
+    assert page.evaluate(height) > 15
+    rail = "getComputedStyle(document.querySelector('#shared-places article')).getPropertyValue('--sky-night-rail').trim()"
+    assert page.evaluate('document.documentElement.dataset.sky') == 'night'
+    assert page.evaluate(rail) == page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--sky-night-rail-lit').trim()") != ''
+    assert not errors
