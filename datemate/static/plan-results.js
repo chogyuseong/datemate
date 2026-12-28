@@ -418,11 +418,8 @@ function syncResultsBars(p = selected) {
     return b;
   };
   const mapButton = make('지도 보기', 'secondary results-actionbar-map', '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>', () => {
-    const target = resultsMapSeen ? document.querySelector('#plan-detail .stop') : document.getElementById('plan-map-slot');
-    target?.scrollIntoView({
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-      block: 'start'
-    });
+    // 내려가는 동안 늦게 길어지는 칸(주변 식당·사진·블로그)이 지도를 밀어도 끝까지 간다(festivals.js scrollIntoViewSettled).
+    scrollIntoViewSettled(resultsMapSeen ? document.querySelector('#plan-detail .stop') : document.getElementById('plan-map-slot'));
   });
   mapButton.dataset.view = 'map';
   bar.append(mapButton,

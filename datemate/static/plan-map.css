@@ -94,6 +94,9 @@
 }
 /* 지도 안내 문구가 "주황색 번호"라고 부르는 주변 식당 표시. */
 .route-marker.restaurant-marker { font-size:11px; background:var(--status-warn); }
+/* 같은 식당이 여러 장소의 주변 식당에 들어 합친 표시(maps.js drawPlanMap): '1-3 외 1' 알약. 너비는 maps.js 의 기준점(28,19)과 함께 바꾼다.
+   두 자리 수('1-3 외 14')까지 들어가는 것을 tests/test_restaurant_marker_merge_ui.py 가 잰다. */
+.route-marker.restaurant-marker-merged { width:56px; padding:0; border-radius:19px; }
 .restaurant-map-info { padding:14px; max-width:260px; font-size:14px; color:var(--ink); }
 .restaurant-map-info p { margin:6px 0; }
 /* 축제: 노란 점선 알약, 고른 축제는 진하게(같은 명시도라 .festival-marker-chosen 이 뒤에 있어야 한다).
