@@ -27,8 +27,9 @@
 :root[data-sky=night] { --city-far:var(--sky-night-city-far); --city-mid:var(--sky-night-city-mid); --city-near:var(--sky-night-city-near); --ground:var(--sky-night-ground); }
 .home-sky { display:none; }
 body:not(.show-date-plan):not(.show-explore) .home-stage { position:relative; isolation:isolate; }
+/* overflow:clip — 창 폭이 줄어든 직후(sky.js 가 다시 재기 전) 해·별 자리가 화면 밖으로 넘쳐 가로 스크롤이 생기지 않게(sticky 는 그대로 동작). */
 body:not(.show-date-plan):not(.show-explore) .home-sky { --horizon:calc(100% - var(--sheet-lap));
-  display:block; position:absolute; z-index:-1; top:-200px; bottom:0; left:calc(-1 * var(--gutter)); right:calc(-1 * var(--gutter)); pointer-events:none; }
+  display:block; position:absolute; z-index:-1; top:-200px; bottom:0; left:calc(-1 * var(--gutter)); right:calc(-1 * var(--gutter)); pointer-events:none; overflow:clip; }
 .sky-deco, .sky-deco > * { position:absolute; left:0; right:0; }
 .sky-deco { inset:0; }
 /* 글자는 위(top)·가운데(mid) 띠 위에 놓이고(대비는 tests/test_palette.py), 지평선 위 160px(도시·길 자리)에서만 아래 색(low)으로 바뀐다. */
