@@ -39,8 +39,7 @@
   #results > .results-kpis .kpi-budget { flex-direction:column; align-items:stretch; gap:6px; }
   #results > .results-kpis .kpi-budget .kpi-bar { width:100%; }
   #results > .results-kpis .kpi-value { font-size:14px; overflow-wrap:anywhere; }
-  /* 머리말: 영문 라벨은 장식(aria-hidden)이라 휴대폰에서는 줄여 탭이 위로 올라오게 한다. */
-  .results-area .results-heading .eyebrow { display:none; }
+  /* 머리말: 휴대폰에서는 줄여 탭이 위로 올라오게 한다(영문 라벨은 2026-12-28 에 뺐다). */
   .results-area .results-heading { margin-bottom:12px; }
   .results-area .results-heading h2 { font-size:22px; line-height:1.35; }
   .results-area .results-heading .visit-check-note { margin:0; font-size:14px; }

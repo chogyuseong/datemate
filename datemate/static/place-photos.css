@@ -118,13 +118,12 @@
 }
 .plan-photo-item>strong { font-size:14px; }
 .plan-card:not(.selected) .plan-photo-preview { display:none; }
-.photo-choices { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-.photo-choices button { font-size:14px; }
+
 .photo-empty-card { padding:24px; }
 .place-photo { border-radius:16px; overflow:hidden; }
 .place-photo-panel { padding:16px; }
 .place-photo img { object-fit:cover; }
-.photo-choices button[aria-pressed=true] { font-weight:750; }
+
 .photo-viewport { position:relative; touch-action:pan-y pinch-zoom; min-width:0; overflow:hidden; }
 .photo-viewport>a { display:block; }
 .photo-viewport img { display:block; width:100%; }
@@ -145,22 +144,17 @@
   .plan-photo-preview { grid-template-columns:1fr; }
   .plan-photo-preview .place-photo img { height:185px; }
   .plan-photo-preview .place-photo-copy { display:none; }
-  .plan-photo-preview .photo-choices { display:none; }
+
   .plan-photo-preview .place-photo-panel { margin-bottom:10px; }
   .plan-photo-name { font-size:16px; }
-  .photo-choices { grid-column:1/-1; }
 }
 @media(max-width:600px) {
   .catalog .place-photo img { height:210px; }
 }
-@media print {
-  .photo-choices { display:none!important; }
-}
 main .photo-arrow { width:44px; height:44px; min-height:44px; font-size:28px; line-height:1; }
 .place-photo-panel .photo-counter { font-size:14px; }
 .plan-photo-details { margin-top:14px; }
-.photo-choices button { border-radius:999px!important; }
-.photo-choices button[aria-pressed=true] { background:var(--night)!important; border-color:var(--night)!important; color:#fff!important; text-decoration:underline; text-underline-offset:4px; box-shadow:none; }
+
 .place-photo-panel { background:#fff!important; border:1px solid var(--line)!important; border-radius:10px!important; }
 .photo-viewport { background:var(--platform); border-radius:0; }
 .place-photo img { background:var(--platform); border-radius:0; }
@@ -207,4 +201,3 @@ main .photo-arrow { width:44px; height:44px; min-height:44px; font-size:28px; li
   .detail .stop .photo-empty-body { padding-top:0; }
 }
 @media(max-width:760px) { .detail .stop .place-photo .photo-viewport { min-height:180px; } }
-

@@ -1,0 +1,39 @@
+/* 재질 — 2026-12-28 iOS 느낌 개편 1차(계획: 데이트메이트 전체 화면을 최신 iOS 느낌으로 바꾸기, 2단계 1. 공통 바탕).
+   맡는 범위: 여러 화면이 같이 쓰는 모양 네 가지. 마크업에 이 클래스를 붙여 쓴다(결과·공유 화면은 다음 차수에 같은 클래스를 쓴다).
+     1) .glass  떠 있는 것(머리글·아래 막대·떠 있는 단추·시트)의 유리. 흐림은 요소 자신이 아니라 ::before 에 둔다 —
+                요소에 backdrop-filter 를 두면 그 안의 position:fixed 자식(휴대폰 아래 메뉴)의 기준이 그 요소가 되어 자리가 틀어졌다(예전 redesign.css 3) 기록).
+                글을 읽는 카드는 유리로 하지 않는다(불투명). 동시에 보이는 흐림은 셋 이하(머리글·아래 메뉴·추천 줄).
+     2) .group  iOS 설정 앱 같은 묶음 목록: 흰 바탕 한 덩어리, 줄 사이는 얇은 선(.group-sep 또는 이웃 줄의 ::before).
+     3) .seg    세그먼트: 옅은 바탕 위 흰 칸이 고른 것.
+     4) .sheet-top  아래에서 겹쳐 올라오는 판(둥근 위 모서리 + 그림자).
+   정리 원칙: 색·흐림·모서리·곡선 값은 tokens.css 변수만 쓴다. !important 는 쓰지 않는다. 투명도 줄이기 설정이면 유리 대신 불투명 흰 바탕,
+   움직임 줄이기 설정이면 눌림·전환을 끈다(motion.css 5) 와 같다). */
+
+/* ---------- 1) 유리 ---------- */
+/* :where — 명시도 0. 머리글(sticky)·아래 메뉴(fixed)처럼 자리를 이미 정한 요소에 붙여도 그 position 을 덮지 않는다. */
+:where(.glass) { position:relative; isolation:isolate; }
+.glass::before { content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none;
+  background:var(--glass-fill); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); box-shadow:var(--glass-edge),var(--glass-shadow); }
+/* 유리 머리글 안의 아래 메뉴(redesign.css 3))도 같은 유리를 ::before 에 그린다 — 설정에 따른 대체도 같이. */
+@media (prefers-reduced-transparency:reduce) {
+  :is(.glass, header.glass nav)::before { background:var(--bg-surface); -webkit-backdrop-filter:none; backdrop-filter:none; }
+}
+@media (forced-colors:active) { :is(.glass, header.glass nav)::before { background:Canvas; border:1px solid CanvasText; } }
+
+/* ---------- 2) 묶음 목록 ---------- */
+.group { background:var(--bg-surface); border-radius:var(--radius-group); overflow:clip; }
+.group-sep { height:1px; margin-left:52px; background:var(--line); }
+
+/* ---------- 3) 세그먼트 ---------- */
+.seg { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:2px; padding:3px; border:0; border-radius:var(--radius-pill); background:var(--bg-hover); }
+.seg > * { min-height:44px; border:0; border-radius:var(--radius-pill); background:none; color:var(--ink-secondary); font-weight:650; }
+.seg > [aria-pressed=true], .seg > [aria-selected=true] { background:var(--bg-surface); color:var(--ink-primary); box-shadow:0 2px 8px color-mix(in srgb,var(--ink-primary) 14%,transparent); }
+
+/* ---------- 4) 겹쳐 올라오는 판 ---------- */
+.sheet-top { border-radius:var(--radius-sheet) var(--radius-sheet) 0 0; background:var(--bg-canvas); box-shadow:0 -10px 40px color-mix(in srgb,var(--ink-primary) 12%,transparent); }
+
+/* 눌림: 스프링으로 살짝 줄었다 돌아온다. */
+@media (prefers-reduced-motion:no-preference) {
+  :is(.glass, .seg > *) { transition:transform .35s var(--spring); }
+  :is(button.glass, .seg > *):active { transform:scale(.95); }
+}

@@ -14,7 +14,6 @@
      main button.primary 같은 공통 규칙에 질 수 있다.
    - 값을 바꾼 뒤에는 css_snapshot 비교로 의도한 곳만 달라졌는지 본다. */
 
-
 /* 상세 패널 안 h3 기본 여백. 예전에는 style.css 맨 앞에 있어 아래 부품 규칙(실행 요약·결정 상자·레저·공유 h3)이 같은 명시도로 이겼다.
    그 관계를 지키려고 부품 규칙보다 앞에 둔다. */
 .detail h3 { margin:15px 0; }
@@ -85,7 +84,6 @@
 /* 강제 색상(고대비) 모드에서도 선 색을 지키게 한다. */
 @media(forced-colors:active) { #results .plan-option-tabs .option-line::before { forced-color-adjust:none; } }
 
-
 /* ---------------------------------------------------------------- 선택한 코스 카드·수치 상자·검색 중 미리보기 (5-3b)
    만드는 곳: plan-results.js renderResults() 의 article.plan-card(선택한 코스, .selected) — h3 제목, .fit-reasons(맞는 이유 p 들),
    .hint, .stats(div 3개, 각 b 값 + small 설명), 사진 접힘, 「일정 살펴보기」 .inspect-plan.
@@ -150,7 +148,6 @@
 
 /* 인쇄: 「일정 살펴보기」 단추 숨김(style.css 의 인쇄 button 숨김과 같은 결과, 명시적으로 둔다). */
 @media print { #results .plan-card.selected > .inspect-plan { display:none !important; } }
-
 
 /* ---------------------------------------------------------------- 일정의 장소 칸 (5-3c-1)
    만드는 곳: plan-detail.js renderDetail() — #plan-detail(.detail) 안의 article.stop 마다
@@ -224,7 +221,6 @@
   .detail .stop::before { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
 }
 
-
 /* ---------------------------------------------------------------- 이동 구간 줄·교통수단 선택·네이버 길찾기 링크 (5-3c-2)
    만드는 곳: plan-actions.js routeLine() — 장소 사이마다 div.route-line-block(.route-leg-short|long) 안에 div.route-line
    (span.route-line-text, 교통수단 바꾸기 단추 .route-mode-toggle, small.route-line-source), 펼치면 fieldset.transport-chooser
@@ -277,7 +273,6 @@
   .detail .route-line .route-directions-link { display:none; }
 }
 
-
 /* ---------------------------------------------------------------- 근처 주차장 상자 (5-3c-3)
    만드는 곳: parking.js parkingPanel() — 자동차로 도착하는 장소 바로 아래 section.parking-panel(h4, ul.parking-lots > li.parking-lot …,
    .parking-note). 노선 레일 오른쪽 같은 열에 두고 ::before 로 레일을 상자 옆까지 잇는다(주변 식당 제안·지하철 비교 상자와 같은 방식).
@@ -302,7 +297,6 @@
 .parking-panel button { min-height:44px; font-size:15px; }
 .parking-panel .parking-live { font-weight:700; color:var(--ink); }
 .parking-panel .parking-note { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); }
-
 
 /* ---------------------------------------------------------------- 주변 식당 제안 (5-3d-1)
    만드는 곳: meal-suggestions.js — 장소 칸 아래 section.meal-suggestions(일정 안 .detail 직속, 비면 .is-empty),
@@ -356,7 +350,6 @@ main .meal-card h5 { margin:6px 0 9px; color:var(--ink); font-size:20px; line-he
 .more-restaurants { display:flex; align-items:center; justify-content:center; min-height:48px; margin:16px 0 12px; padding:12px 18px; border-radius:10px;
   text-decoration:none; font-size:15px; text-align:center; line-height:1.6; }
 
-
 /* ---------------------------------------------------------------- 메뉴 가격 상자·메뉴판 사진 (5-3d-2)
    만드는 곳: meal-suggestions.js restaurantMenuPanel() — div.restaurant-menu(.menu-heading, .menu-price-row 마다 span 이름 + b 가격,
    네이버 지도 링크, .menu-checked 확인 시점). 일정의 식당 칸(.timeline-card)과 식당 제안 카드(.meal-card) 두 곳에 들어간다.
@@ -394,7 +387,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .menu-image-gallery { display:grid; gap:16px; }
 .menu-image-gallery img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:14px; }
 .menu-refresh { margin-top:10px; font-size:14px; min-height:44px; }
-
 
 /* ---------------------------------------------------------------- 블로그 후기 접기·추천 이유와 정보 확인·후기에서 읽은 정보 (5-3d-3)
    만드는 곳: place-blogs.js — details.place-blogs(summary「블로그 후기 보기」, div.place-blog-content 안 div.naver-result-block > ol.blog-post-list > li.blog-search-post,
@@ -516,7 +508,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .verified-facts { padding:10px; border:1px solid var(--line)!important; border-radius:10px!important; background:#fff!important; }
 .verified-facts a { font-size:12px; }
 
-
 /* ---------------------------------------------------------------- 비교 표·비용 표·실행 요약·결정 상자 (5-3e)
    만드는 곳: plan-evidence.js optionComparison() — #results 의 details.comparison-details > section.option-comparison(h3, div.table-scroll > table:
    thead th 열 제목, tbody th 코스 이름 + .comparison-course-title, td 숫자 칸 .num).
@@ -630,7 +621,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
   .total-row { break-inside:avoid; }
 }
 
-
 /* ---------------------------------------------------------------- 축제 (5-3g-1)
    만드는 곳: festivals.js — 결과 아래 section#festival-section.festival-panel(제목 .section-heading h3, 데모 안내 .festival-demo-note,
    #festival-results 격자 안 article.festival-card(사진 .festival-photo, 분류 .tag, strong 이름, 링크, 「이 축제에서 출발」 단추,
@@ -686,7 +676,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .detail .festival-visit .hint { margin:0; }
 @media print { .detail .festival-visit::before { print-color-adjust:exact; -webkit-print-color-adjust:exact; } }
 
-
 /* ---------------------------------------------------------------- 레저(코스 주변 즐길 거리) (5-3g-2)
    만드는 곳: leisure.js — 「더 보기」 안 section.leisure-course-panel(h3, .hint, 고르기 details.leisure-choices, 결과 details.leisure-results
    안 .leisure-filter 단추와 .leisure-setting(h4) 묶음의 .leisure-result-card(분류 .leisure-sport-tag, 사진 .leisure-photo-panel > .leisure-photo-grid,
@@ -702,12 +691,9 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .leisure-course-panel>.hint { margin:0 0 16px; }
 
 /* 고르기·결과 접기 상자 */
-.leisure-choices { margin:12px 0 18px; padding:14px 18px; border:1px solid var(--line); border-radius:10px; background:#fff; }
-.leisure-choices>summary { min-height:28px; cursor:pointer; font-weight:750; color:var(--ink); }
-.leisure-choices .simple-activity-ideas button { min-height:44px; }
+
 /* 고른 활동: 홍색 칠 + 밑줄. !important 는 공통 칩 규칙(!important)을 이기기 위한 것(같은 명시도라 위 규칙보다 뒤). */
-.leisure-choices button[aria-pressed=true] { box-shadow:none; text-decoration:underline; text-underline-offset:4px;
-  background:var(--night)!important; border-color:var(--night)!important; color:#fff!important; }
+
 .leisure-results { margin:16px 0 24px; padding:18px; border:1px solid var(--line); border-radius:10px; background:#fff; }
 .leisure-results>summary { min-height:36px; cursor:pointer; font-size:17px; font-weight:750; color:var(--ink); }
 .leisure-course-panel .leisure-results { min-width:0; margin:10px 0; padding:14px 16px; }
@@ -770,7 +756,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .leisure-photo-empty { display:grid; place-items:center; box-sizing:border-box; aspect-ratio:3/2; margin:0; padding:12px; text-align:center; color:var(--muted);
   border:1px dashed var(--line); border-radius:0; background:var(--platform); }
 @media(max-width:480px) { .leisure-photo-empty { aspect-ratio:1/1; } }
-
 
 /* ---------------------------------------------------------------- 「더 보기」 묶음: 코스 검색 근거·대화·후기·함께 고르기 (5-3g-3)
    만드는 곳: plan-detail.js 의 section.detail.panel.plan-extras-panel(#plan-extras 안) — 레저, 지역 맛집, details.course-evidence(.course-search-panel),
@@ -837,7 +822,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
   .chat-form,.plan-share,.review-report { display:none!important; }
 }
 
-
 /* ---------------------------------------------------------------- 장소 둘러보기 카드 (5-3g-4)
    만드는 곳: explore.js — section#explore-section 안 .explore-controls(시·도·활동·검색어, 안내 p), div.catalog 격자의 article.place-card
    (사진 .place-photo-panel, 분류 .tag, h3 이름, 설명 p·.hint, 「장소 정보」 단추). 「장소 둘러보기」 화면(body.show-explore)에서만 보인다.
@@ -859,7 +843,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .catalog .place-card h3 { margin:4px 0; font-size:19px; line-height:1.5; color:var(--ink); }
 .catalog .place-card .hint { font-size:14px; overflow-wrap:anywhere; }
 .catalog .place-card>button { margin-top:auto; }
-
 
 /* ---------------------------------------------------------------- 결과 화면의 틀: 구역 제목·상세 패널·조건 차이 상자 (5-3g-5)
    만드는 곳: index.html·plan-results.js 의 .section-heading(h2, #result-count, .small), plan-detail.js 의 section#plan-detail.detail.panel
@@ -925,7 +908,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
   .detail h3 { break-after:avoid; }
   .detail.panel { border:0; box-shadow:none; }
 }
-
 
 /* ---------------------------------------------------------------- 사진 단계(5-3h)에서 place-photos.css 에서 옮겨 온 결과 화면 규칙
    place-photos.css 에 섞여 있던 사진이 아닌 규칙. 지운 죽은 규칙: .option-heading(만드는 곳 없음), .meal-card>a(카드 바로 아래 링크 없음). */
