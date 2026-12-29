@@ -186,12 +186,12 @@ function festivalMapNote(note,items,plan){
 }
 
 /* 지도의 장소 번호 표시(1..N, 출발·귀가 제외)를 누르면 코스 상세(#plan-detail)의 같은 순번 장소 카드로 스크롤하고
-   카드 제목(h4)에 키보드 포커스를 옮긴다(데스크톱 오른쪽 패널·휴대폰 일정 뒤 지도 모두). 스크롤은 festivals.js scrollIntoViewSettled 가
+   카드 제목(h3)에 키보드 포커스를 옮긴다(데스크톱 오른쪽 패널·휴대폰 일정 뒤 지도 모두). 스크롤은 festivals.js scrollIntoViewSettled 가
    맡는다(동작 줄이기면 바로, 늦게 길어지는 칸이 있어도 끝까지). 머리 가림은 html 의 scroll-padding-top 이 맡는다.
    제목은 원래 포커스를 받지 않으므로 tabindex=-1 을 잠시 붙이고(이미 있으면 그대로), 포커스가 떠나면 우리가 붙인 것만 뗀다.
-   포커스 표시는 plan-map.css(.timeline-card>h4.map-stop-target:focus) — 마우스로 누른 뒤의 스크립트 포커스는 :focus-visible 이 아니라서 따로 둔다. */
+   포커스 표시는 plan-map.css(.timeline-card>h3.map-stop-target:focus) — 마우스로 누른 뒤의 스크립트 포커스는 :focus-visible 이 아니라서 따로 둔다. */
 function focusPlanStop(index){
-  const stop=document.querySelectorAll('#plan-detail .stop')[index],title=stop?.querySelector('.timeline-card>h4');
+  const stop=document.querySelectorAll('#plan-detail .stop')[index],title=stop?.querySelector('.timeline-card>h3');
   if(!title)return false;
   if(!title.classList.contains('map-stop-target')){
     const added=!title.hasAttribute('tabindex');
@@ -341,10 +341,12 @@ function drawPlanMap(plan,afterCanvas=null){
       const start=points.find(located);
       if(!start){fallback('지도에 표시할 위치가 없어요.');return;}
       const map=new naver.maps.Map(canvas,{center:coord(start),zoom:14,zoomControl:true,scrollWheel:true});activeMap=map;
-      const bounds=new naver.maps.LatLngBounds(),ends=[];
+      // 코스 범위: 출발·장소·귀가, 자동차 실제 도로 경로, 코스에 넣은 축제(아래 updateFestivals). 주변 식당은 따로(foodCoords, 아래 fitView).
+      const bounds=new naver.maps.LatLngBounds(),ends=[],courseCoords=[];
+      const extendCourse=at=>{bounds.extend(at);courseCoords.push(at);};
       points.forEach((point,i)=>{
         if(!located(point))return;
-        bounds.extend(coord(point));
+        extendCourse(coord(point));
         // 장소 번호(1..N)는 아래 drawStops 가 화면 거리에 따라 묶어 그린다. 여기서는 출발·귀가만(누름 동작 없음).
         if(i>0&&i<=plan.places.length)return;
         const label=i===0?'출발':'귀가';
@@ -415,11 +417,49 @@ function drawPlanMap(plan,afterCanvas=null){
         if(!located(from)||!located(to))continue;
         const isRoad=style==='road';
         const path=isRoad?leg.path.map(([lon,lat])=>new naver.maps.LatLng(lat,lon)):[coord(from),coord(to)];
-        if(isRoad){actual++;path.forEach(p=>bounds.extend(p));}
+        if(isRoad){actual++;path.forEach(extendCourse);}
         new naver.maps.Polyline({map,path,strokeColor:isRoad?mapColor('--brand-ink','#C61B49'):mapColor('--ink-secondary','#515465'),strokeWeight:isRoad?5:3,
           strokeOpacity:.9,strokeStyle:LINE_DASH.naver[style]});
       }
-      map.fitBounds(bounds,{top:45,right:45,bottom:45,left:45});
+      /* 지도 범위 맞추기(2026-12-29): 코스가 먼저다. 예전에는 주변 식당을 받으면 식당까지 넣어 다시 맞춰 한 단계 축소됐고, 가까운 장소 번호가
+         '1·2'로 합쳐졌다(1440x900 에서 지도가 482→372px 로 낮아진 뒤 자주). 이제 식당까지 넣은 범위의 확대 수준을 맞추기 전에 미리 계산해,
+         장소 번호 묶음(planStopGroups 그대로)이 코스만 맞췄을 때보다 더 합쳐지면 코스 범위로만 맞춘다. 지도는 한 번만 움직인다.
+         미리 계산: 네이버 지도는 한 단계에 2배(정수 단계)라, 지금 확대 수준의 화면 좌표를 2^단계차 배 하면 그 수준의 좌표가 된다.
+         fitBounds 가 고르는 단계 = 범위가 여백(45px)을 뺀 지도 칸에 들어가는 가장 큰 단계. 투영이 없는 SDK 는 계산하지 않고 예전처럼 식당까지 맞춘다. */
+      const PAD={top:45,right:45,bottom:45,left:45};
+      let foodCoords=[],ownView=null,userMoved=false;
+      // 식당을 받은 뒤 설명 줄(아래 식당 받기에서 정한다). 식당 일부가 지금 지도 밖이면(코스 범위로 맞췄거나 사용자가 옮긴 경우) 줄이거나 옮기면 보인다고 알린다.
+      let foodNote=()=>{};
+      const stopPlaces=plan.places.filter(located);
+      const fitScale=(coords,proj)=>{
+        const at=coords.map(c=>proj.fromCoordToOffset(c)),xs=at.map(p=>+p.x),ys=at.map(p=>+p.y);
+        const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys),room=[canvas.clientWidth-PAD.left-PAD.right,canvas.clientHeight-PAD.top-PAD.bottom];
+        if(!(room[0]>0&&room[1]>0)||![w,h].every(Number.isFinite))throw Error('지도 크기 없음');
+        const zoom=map.getZoom?.(),most=2**(Number.isFinite(zoom)?21-zoom:10),fit=Math.min(w>0?room[0]/w:Infinity,h>0?room[1]/h:Infinity);
+        return Number.isFinite(fit)?Math.min(2**Math.floor(Math.log2(fit)),most):most;
+      };
+      const groupsAt=(proj,scale)=>planStopGroups(stopPlaces,place=>{const at=proj.fromCoordToOffset(coord(place));return {x:at.x*scale,y:at.y*scale};}).length;
+      const foodMergesStops=()=>{try{const proj=map.getProjection();return groupsAt(proj,fitScale([...courseCoords,...foodCoords],proj))<groupsAt(proj,fitScale(courseCoords,proj));}catch{return false;}};
+      // 맞춘 뒤의 확대 수준·가운데. 식당을 기다리는 사이 사용자가 끌거나 확대·축소했는지(또는 일정 카드에서 장소를 골랐는지) 이것과 비교해 본다.
+      const viewNow=()=>({zoom:map.getZoom?.(),center:map.getCenter?.()});
+      const userTookOver=()=>{
+        if(userMoved||focused!==null)return true;
+        const now=viewNow(),own=ownView||{};
+        if(Number.isFinite(own.zoom)&&now.zoom!==own.zoom)return true;
+        return Boolean(own.center&&now.center&&(Math.abs(now.center.lat()-own.center.lat())>1e-9||Math.abs(now.center.lng()-own.center.lng())>1e-9));
+      };
+      // 돌려주는 값: 식당까지 범위에 넣었는지. foodOnly: 식당을 넣을 수 있을 때만 맞춘다(코스 범위는 이미 맞춰 두었으니 다시 맞추지 않는다).
+      const fitView=(foodOnly=false)=>{
+        const withFood=foodCoords.length>0&&!foodMergesStops();
+        if(foodOnly&&!withFood)return false;
+        let target=bounds;
+        if(withFood){target=new naver.maps.LatLngBounds();[...courseCoords,...foodCoords].forEach(at=>target.extend(at));}
+        map.fitBounds(target,PAD);ownView=viewNow();
+        return withFood;
+      };
+      fitView();
+      naver.maps.Event.addListener(map,'dragstart',()=>{userMoved=true;});
+      naver.maps.Event.addListener(map,'pinchstart',()=>{userMoved=true;});
       // 장소 번호는 화면 거리로 묶으므로 fitBounds 로 확대 수준이 정해진 뒤에 그리고, 확대 수준이 바뀔 때마다 다시 묶는다(drawStops 주석).
       drawStops();
       naver.maps.Event.addListener(map,'zoom_changed',drawStops);
@@ -447,7 +487,8 @@ function drawPlanMap(plan,afterCanvas=null){
             icon:{content:'<span class="route-marker festival-marker'+(chosen?' festival-marker-chosen':'')+'">축제</span>',anchor:new naver.maps.Point(24,13)}});
           const info=new naver.maps.InfoWindow({content:festivalMapInfo(festival,plan)});naver.maps.Event.addListener(marker,'click',()=>info.open(map,marker));
           festivalMarkers.push(marker);
-          if(chosen&&!bounds.hasLatLng?.(position)){bounds.extend(position);map.fitBounds(bounds,{top:45,right:45,bottom:45,left:45});}
+          // 코스에 넣은 축제는 코스 범위에 든다(식당보다 먼저 받았든 나중에 받았든). 식당은 위 fitView 규칙대로 함께 넣거나 뺀다.
+          if(chosen&&!bounds.hasLatLng?.(position)){extendCourse(position);foodNote(fitView());}
         }
         festivalMapNote(festivalNote,items,plan);
       };
@@ -483,10 +524,14 @@ function drawPlanMap(plan,afterCanvas=null){
               icon:{content:'<span class="route-marker restaurant-marker'+(merged?' restaurant-marker-merged':'')+'">'+text+'</span>',anchor:new naver.maps.Point(width/2,19)}});
             const content=node('div',undefined,'restaurant-map-info');content.append(node('strong',label+' · '+food.name),node('p',food.address||''),placeMapLink('네이버 지도에서 메뉴보기 ↗',food));
             const info=new naver.maps.InfoWindow({content});naver.maps.Event.addListener(marker,'click',()=>info.open(map,marker));
-            bounds.extend(coord(food));count++;
+            foodCoords.push(coord(food));count++;
           }
-          if(count)map.fitBounds(bounds,{top:45,right:45,bottom:45,left:45});
-          caption.textContent=originalCaption+' 보라색 원: 각 코스 반경 500m · 주황색 번호: 식당 '+count+'곳 (일정 미포함).';
+          foodNote=withFood=>{
+            const view=map.getBounds?.(),outside=foodCoords.length>0&&(typeof view?.hasLatLng==='function'?foodCoords.some(at=>!view.hasLatLng(at)):!withFood);
+            caption.textContent=originalCaption+' 보라색 원: 각 코스 반경 500m · 주황색 번호: 식당 '+count+'곳 (일정 미포함).'+(outside?' 식당 일부는 지도 밖에 있어요. 지도를 줄이거나 옮기면 보여요.':'');
+          };
+          // 사용자가 이미 지도를 움직였거나 장소를 골랐으면 화면을 빼앗지 않는다(설명 줄만 고친다).
+          foodNote(count&&!userTookOver()?fitView(true):false);
         }).catch(()=>{caption.textContent=originalCaption+' 주변 식당 표시를 불러오지 못했어요.';});
         // 쌓임 순서: 식당 < 주차장 P(110) < 코스(130) < 축제(150). 표시 글자는 고정 문자열, 이름은 title·정보창 텍스트로만.
         watchParking(lots=>lots.map(lot=>{

@@ -100,11 +100,13 @@ function restaurantCard(food,{badge='',near='',plan=null,index=0}={}){
   // 공공 자료(한국관광공사·소상공인 상가정보)에서 찾은 식당은 출처 한 줄, 우리 식당 자료는 근거 링크(app/restaurants.py).
   if(isPublicDataPlace(food))info.append(publicDataSource(food));
   else if(food.recognition&&food.source)info.append(link(food.recognition+' ↗',food.source));
-  const photo=node('div',undefined,'meal-photo');photo.append(placePhotoPanel(food,'real'));
+  // 사진이 없을 때의 '네이버 이미지 검색 결과' 접힘은 좁은 사진 칸이 아니라 카드 전체 폭의 줄(.meal-images)에 둔다(2026-12-29:
+  // 사진 칸 안에서 펼치면 옆 정보 칸까지 그 높이로 늘어 큰 빈칸이 생겼다). 사진이 있으면 이 줄은 비어 보이지 않는다(results.css).
+  const photo=node('div',undefined,'meal-photo'),images=node('div',undefined,'meal-images');photo.append(placePhotoPanel(food,'real',false,false,{imageHost:images}));
   // '사진·장소 정보'는 앱 안 창이 바로 뜨지만 이 링크는 네이버 지도로 나간다 — 어디로 가서 무엇을 보는지 이름에 적는다(2026-11-24 사용자 요청).
   // 같은 문구: 아래 메뉴 칸의 링크, maps.js 식당 정보창. ↗ 는 새 창으로 나간다는 앱 공통 표시.
   const actions=node('div',undefined,'actions meal-actions');actions.append(button('사진·장소 정보',()=>showPlace(food.id,'real'),'secondary'),placeMapLink('네이버 지도에서 메뉴보기 ↗',food));
-  if(plan&&plan.can_edit!==false)actions.append(button('이 식당을 일정에 넣기',()=>showMealChange(food,plan,index),'primary'));card.append(info,photo,actions,placeBlogPanel(food,'real'));return card;
+  if(plan&&plan.can_edit!==false)actions.append(button('이 식당을 일정에 넣기',()=>showMealChange(food,plan,index),'primary'));card.append(info,photo,images,actions,placeBlogPanel(food,'real'));return card;
 }
 function mealRescuePanel(plan){
   // 보관 기간(21일)이 지나 좌표를 지운 장소가 있는 코스는 주변 식당을 찾지 않는다(서버 409, naver-attribution.js planHistoryExpired).

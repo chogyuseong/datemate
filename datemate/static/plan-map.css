@@ -30,6 +30,8 @@
 .plan-map-card .map-option-tabs button[aria-pressed=true] { box-shadow:none; text-decoration:underline; text-underline-offset:4px;
   background:var(--night)!important; border-color:var(--night)!important; color:var(--bg-surface)!important; }
 .map-travel-mode { margin:4px 0 8px; font-size:14px; }
+/* '마우스 휠로 확대·축소' 안내는 마우스가 있는 기기(가리키며 올릴 수 있고 정밀한 포인터)에서만(2026-12-29 점검 F15 — 휴대폰·태블릿에는 맞지 않는 말). */
+@media not ((hover:hover) and (pointer:fine)) { .plan-map-card .map-zoom-hint { display:none; } }
 
 /* 지도 칸. 네이버 지도 높이: 기본 360px(720px 이하 290px), 지도 카드 안에서는 화면 높이에서 머리글·카드 머리(제목·탭·코스 이름)와
    아래 공유 단추·예산·도보 막대 자리를 뺀 만큼(240~760px), 800px 이하 300px.
@@ -116,7 +118,7 @@
 .parking-divicon .parking-marker { position:absolute; left:0; top:0; transform:translate(-50%,-50%); }
 .parking-divicon:focus-visible .parking-marker { outline:3px solid var(--night); outline-offset:2px; }
 /* 지도에서 옮겨 온 장소 제목의 포커스 표시. 마우스로 누른 뒤의 스크립트 포커스는 :focus-visible 이 아니라 :focus 로 보인다(포커스가 떠나면 class 를 뗀다). */
-#plan-detail .timeline-card>h4.map-stop-target:focus { outline:3px solid var(--night); outline-offset:4px; border-radius:4px; }
+#plan-detail .timeline-card>h3.map-stop-target:focus { outline:3px solid var(--night); outline-offset:4px; border-radius:4px; }
 
 /* ---------------------------------------------------------------- 일정 안의 지도 링크 줄(네이버 지도에서 보기 등)
    단추가 아니라 밑줄 링크로 보이게 한다. display·width 의 !important 는 결과 화면 공통 단추 줄 규칙을 이기던 값(5-5 에서 정리). */

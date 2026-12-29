@@ -12,11 +12,12 @@ def test_stop_card_reads_name_then_one_summary_line(audit_page):
       const head=c.querySelector(':scope>.stop-head');
       return {kids:kids.slice(0,4),head:head.innerText,tags:[...head.querySelectorAll('.stop-tag')].map(t=>t.innerText),
         price:c.querySelector(':scope>.stop-price')?.innerText||'',source:!!c.querySelector('details.stop-tips:not([open]) details.stop-source p.hint'),
-        nameSize:parseFloat(getComputedStyle(c.querySelector('h4')).fontSize),
+        nameSize:parseFloat(getComputedStyle(c.querySelector(':scope>h3')).fontSize),
         dupTime:[...c.querySelectorAll(':scope > .small')].length};}""")
     # 2026-11-25 상세 결과 시안: 위 줄(.stop-head: 번호 · 시각 '도착 – 떠남' · (머무는 분) · 분류·실내/실외 태그) → 아이콘 타일 → 이름 → 주소,
     # 비용은 오른쪽 가격(.stop-price). 근거 문장(정보 출처)은 접힌 '방문 팁 & 블로그 요약' 안.
-    assert card['kids'] == ['DIV.stop-head', 'SPAN.stop-kind', 'H4', 'P.stop-address'], card
+    # 장소 이름은 h3(2026-12-29 점검 F13: 상세 제목 h2 바로 아래 단계, 모양은 그대로).
+    assert card['kids'] == ['DIV.stop-head', 'SPAN.stop-kind', 'H3', 'P.stop-address'], card
     assert '– ' in card['head'] and '분)' in card['head'] and card['tags'][0], card
     assert '2인' in card['price'], card
     assert card['source'] and card['dupTime'] == 0, card

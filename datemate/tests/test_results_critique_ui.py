@@ -261,6 +261,6 @@ def test_f10_rail_shows_share_and_budget_without_inner_scroll(audit_page, size):
 def test_first_stop_starts_clearly_higher_than_before(audit_page, size, before):
     page, base, errors = audit_page
     first_visit(page, base, *size)
-    top = page.evaluate("Math.round(document.querySelector('#plan-detail .stop h4').getBoundingClientRect().top+scrollY)")
+    top = page.evaluate("Math.round(document.querySelector('#plan-detail .stop .timeline-card>h3').getBoundingClientRect().top+scrollY)")
     assert top <= before - 120, (top, before)
     assert errors == []

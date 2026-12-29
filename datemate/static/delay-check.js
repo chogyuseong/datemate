@@ -512,13 +512,13 @@ function applyDelaySim(plan, data) {
     stop.classList.add('is-delay-sim');
     stop.querySelector('.timeline-stamp')?.append(delaySimStamp(row));
     const badges = delaySimBadges(row, plan.places[placeIndex]);
-    if (badges.length) stop.querySelector('.timeline-card>h4')?.after(delaySimBadgeLine(badges));
+    if (badges.length) stop.querySelector('.timeline-card>h3')?.after(delaySimBadgeLine(badges));
   }
   // 첫 문제에서 서버가 계산을 멈춘 뒤 장소(첫 장소 앞은 index=0 이라 없다).
   if (data.status === 'problem') stops.forEach((stop, i) => {
     if (i < data.index || done.has(i)) return;
     stop.classList.add('is-delay-sim');
-    stop.querySelector('.timeline-card>h4')?.after(delaySimBadgeLine([
+    stop.querySelector('.timeline-card>h3')?.after(delaySimBadgeLine([
       ['앞에서 문제가 생겨 계산하지 않았어요', 'skipped']
     ]));
   });

@@ -37,7 +37,7 @@ def test_map_place_list_jumps_to_the_place_card(audit_page, width):
     box = last.bounding_box()
     assert box['height'] >= 43.5
     last.click()
-    page.wait_for_function("document.activeElement?.matches('#plan-detail .timeline-card>h4')")
+    page.wait_for_function("document.activeElement?.matches('#plan-detail .timeline-card>h3')")
     page.wait_for_timeout(700)
     state = page.evaluate(FOCUSED)
     assert state['index'] == len(names) - 1 and state['inView'] and state['name'] == names[-1], state
@@ -75,7 +75,7 @@ def test_leaflet_merges_overlapping_stop_numbers_and_splits_on_zoom(audit_page, 
     if 'leaflet-tooltip' in (target or ''):
         pytest.skip(f'장소 이름 말풍선이 겹쳐 합친 원을 누를 수 없는 배치: {target}')
     page.mouse.click(merged['x'], merged['y'])
-    page.wait_for_function("document.activeElement?.matches('#plan-detail .timeline-card>h4')")
+    page.wait_for_function("document.activeElement?.matches('#plan-detail .timeline-card>h3')")
     assert page.evaluate(FOCUSED)['index'] == 1
     # 19레벨로 확대하면 33m 가 100px 넘게 벌어져 다시 번호마다 하나(zoomend 로 다시 묶음), 처음 확대로 돌아가면 다시 합친다.
     fitted = page.evaluate('courseMaps.at(-1).getZoom()')

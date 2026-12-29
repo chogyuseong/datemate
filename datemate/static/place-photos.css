@@ -21,7 +21,7 @@
 .place-photo img { display:block; width:100%; height:195px; }
 .place-photo figcaption { font-size:10px; line-height:1.6; margin-top:7px; color:var(--muted); overflow-wrap:anywhere; }
 .place-photo-copy { align-self:center; min-width:0; }
-.place-photo-copy h5 { font-size:16px; margin:6px 0 10px; }
+.place-photo-copy :is(h4,h5) { font-size:16px; margin:6px 0 10px; }
 .place-photo-copy p { margin:7px 0; }
 .place-photo-copy .hint { font-size:10px; }
 .photo-status { font-size:12px; color:var(--muted); padding:12px; line-height:1.7; }
@@ -33,7 +33,7 @@
   .place-photo-panel { grid-template-columns:1fr; gap:10px; }
   .place-photo img { height:210px; }
   .catalog .place-photo img { height:105px; }
-  .place-photo-copy h5 { margin-top:2px; }
+  .place-photo-copy :is(h4,h5) { margin-top:2px; }
 }
 .photo-extra { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .plan-photo-preview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:16px 0; }
