@@ -444,7 +444,9 @@ def test_first_screen_needs_only_core_and_does_not_change_when_full_fonts_take_o
         assert len(states) == 12
         assert page.evaluate("performance.getEntriesByName('fonts:full').length") == 1
         after = page.screenshot(full_page=True, animations="disabled", caret="hide")
-        assert before == after
+        # 비교는 바이트까지 그대로. 결과만 넘긴다 — 사진 두 장을 assert 에 바로 두면 CI 에서 pytest 가 차이를 글로 풀다 끝나지 않는다(2026-12-29, 100분).
+        unchanged = before == after
+        assert unchanged, "글꼴이 바뀐 뒤 첫 화면 사진이 달라졌다"
         assert not errors, errors
     finally:
         drop(held)

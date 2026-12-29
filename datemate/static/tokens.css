@@ -91,6 +91,8 @@
      --glass-mark 는 흰 유리 아래 메뉴 위의 옅은 남색 알약(위 글자 --night·--ink-secondary 4.5:1 이상), --glass-mark-edge 는 테두리와 그림자, --glass-sheen 은 위쪽 빛. */
   --glass-mark: rgba(43, 46, 101, 0.12);
   --glass-mark-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 0.5px rgba(43, 46, 101, 0.16), 0 4px 14px rgba(23, 25, 40, 0.12);
+  /* 컴퓨터 메뉴 알약용: 테두리·빛은 같고 그림자는 메뉴 상자 안에 머문다(넓은 그림자는 상자 밖으로 번져, 다시 그릴 때 메뉴 모서리 색이 1씩 달라졌다). */
+  --glass-mark-edge-near: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 0.5px rgba(43, 46, 101, 0.16), 0 1px 3px rgba(23, 25, 40, 0.12);
   --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0) 60%);
   --glass-sheen-dark: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%); /* 진한 남색(흰 글자) 칩 위 — 흰 글자 대비가 떨어지지 않게 옅게 */
   --slide-time: 420ms;
