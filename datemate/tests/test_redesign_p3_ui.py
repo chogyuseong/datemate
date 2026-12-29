@@ -15,7 +15,8 @@ def test_order_buttons_move_a_stop_and_undo_brings_it_back(audit_page):
     boxes = page.locator('#plan-detail .order-buttons')
     assert boxes.count() == len(before)
     assert boxes.first.locator('.order-up').is_disabled() and boxes.last.locator('.order-down').is_disabled()
-    assert boxes.first.locator('.order-down').bounding_box()['height'] >= 44
+    # 브라우저가 44px 을 43.99988 로 돌려줄 때가 있다(소수점 오차) — 0.01px 까지만 맞춰 본다.
+    assert round(boxes.first.locator('.order-down').bounding_box()['height'], 2) >= 44
     boxes.first.locator('.order-down').click()
     page.wait_for_function("b=>JSON.stringify(selected.places.map(p=>p.name))!==JSON.stringify(b)", arg=before, timeout=30000)
     after = page.evaluate('selected.places.map(p=>p.name)')
