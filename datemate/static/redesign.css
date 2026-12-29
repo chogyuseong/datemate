@@ -673,14 +673,23 @@ html body > header nav > button.nav-results { display:none; }
   .results-bar :is(#edit-conditions,.results-bar-actions button) { padding-inline:12px; }
   html:has(body.show-date-plan .results-area:not([hidden]) .results-bar) { scroll-padding-top:calc(var(--site-header-height,88px) + 80px); }
 }
-/* 1399px 이하: 윗줄 공유 두 단추는 뺀다 — 801px 이상은 오른쪽 지도 바로 아래(.rail-share), 휴대폰은 아래 막대에 같은 단추가 늘 보인다. 윗줄은 한 줄(칩은 옆으로 넘긴다)이라 내려 읽을 때 화면을 덜 가린다. */
-@media(max-width:1399px) { .results-bar-actions { display:none; } }
-@media(min-width:801px) and (max-width:1399px) {
+/* 윗줄 공유 두 단추는 뺀다 — 801px 이상은 오른쪽 지도 바로 아래(.rail-share), 휴대폰은 아래 막대에 같은 단추가 늘 보인다. 윗줄은 한 줄(칩은 옆으로 넘긴다)이라 내려 읽을 때 화면을 덜 가린다.
+   2026-12-29 점검 F5: 예전에는 1400px 이상에서 단추를 남겼는데, 지도 칸이 넓어 1440·1920px 에서도 윗줄이 두 줄(약 118px)이 되어 일정을 가렸다 — 모든 폭에서 뺀다.
+   지도 옆 칸의 같은 단추는 1366×768 에서도 칸 안 스크롤 없이 보인다(plan-map.css 지도 높이). */
+.results-bar-actions { display:none; }
+@media(min-width:801px) {
   .results-bar:not(:has(> .condition-editor:not([hidden]))) { flex-wrap:nowrap; } /* 조건 고치기 창이 열리면 창은 칩 아래 줄로 */
   .results-bar #edit-conditions { flex:none; }
   .results-bar .results-meta { flex:1 1 0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
   .results-bar .results-meta > * { flex:none; }
 }
+/* 2026-12-29 점검 F7: 칩 줄이 넘치면 남은 칩이 있는 쪽 끝을 흐리게 한다(condition-edit.js markMore 가 data-more 에 start·end). 끝까지 밀면 그쪽 흐림은 사라진다.
+   투명도 마스크라 색은 뜻이 없다(불투명한 토큰 색 하나). Tab 으로 칩에 가 있는 동안은 흐림을 걷는다 — 날짜 칩은 휴대폰 줄 폭(약 200px)과 거의 같아
+   흐린 자리를 비켜 둘 수 없다. 간 칩은 condition-edit.js 가 줄 안에 온전히 보이게 넘긴다. */.results-bar .results-meta[data-more="end"] { -webkit-mask-image:linear-gradient(to right,var(--ink-primary) calc(100% - 32px),transparent); mask-image:linear-gradient(to right,var(--ink-primary) calc(100% - 32px),transparent); }
+.results-bar .results-meta[data-more="start"] { -webkit-mask-image:linear-gradient(to left,var(--ink-primary) calc(100% - 32px),transparent); mask-image:linear-gradient(to left,var(--ink-primary) calc(100% - 32px),transparent); }
+.results-bar .results-meta[data-more="start end"] { -webkit-mask-image:linear-gradient(to right,transparent,var(--ink-primary) 32px,var(--ink-primary) calc(100% - 32px),transparent); mask-image:linear-gradient(to right,transparent,var(--ink-primary) 32px,var(--ink-primary) calc(100% - 32px),transparent); }
+.results-bar .results-meta:has(:focus-visible) { -webkit-mask-image:none; mask-image:none; }
+@media print { .results-bar .results-meta { -webkit-mask-image:none; mask-image:none; } }
 /* 조건 칩은 단추다(2026-12-26, condition-edit.js): 누르면 칩 줄 아래 #condition-editor(윗줄의 자식, 한 줄 전체)에 그 항목만 고치는 창이 열린다.
    누르는 높이는 결과 화면의 다른 단추처럼 44px(윗줄 「조건 수정하기」와 같은 높이라 줄 높이는 그대로). 글자 옆 작은 화살표(V자)는 '눌러서 고칠 수 있음' 표시(테두리로 그림 — 글자가 아니라 낭독·글자 비교에 끼지 않는다). 인쇄에는 단추가 나오지 않으므로 .condition-print 글 한 줄. */
 button.condition-chip { min-height:44px; gap:6px; font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
@@ -731,8 +740,9 @@ button.condition-chip[aria-expanded="true"] { box-shadow:0 0 0 3px var(--night-r
   .results-actionbar button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:52px; margin:0; padding:4px 6px; border-radius:20px; font-size:15px; font-weight:800; white-space:nowrap; transition:scale .35s var(--spring); }
   .results-actionbar button:active { scale:.95; }
   .results-actionbar .results-actionbar-map { border:0; background:var(--bg-surface); color:var(--ink); }
-  .results-actionbar .results-actionbar-copy { border:0; background:var(--ink); color:var(--bg-surface); }
-  .results-actionbar .results-actionbar-ticket { border:0; background:var(--brand-primary); color:var(--on-brand); }
+  /* 2026-12-29 점검 F3: 산호색은 '일정·링크 복사'(와 '이 코스로 결정')에만 — 공유 티켓은 지도 보기처럼 흰 보조 단추. 예전 검은 복사 단추도 이 규칙에 맞췄다. */
+  .results-actionbar .results-actionbar-copy { border:0; background:var(--brand-primary); color:var(--on-brand); }
+  .results-actionbar .results-actionbar-ticket { border:0; background:var(--bg-surface); color:var(--ink); }
 }
 @media(max-width:360px) { .results-actionbar button { font-size:14px; gap:4px; } .results-actionbar svg { display:none; } }
 @media(prefers-reduced-motion:reduce) { .results-actionbar button { transition:none; scale:none; } }

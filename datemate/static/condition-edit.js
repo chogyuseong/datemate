@@ -62,7 +62,37 @@ const ConditionEdit = (() => {
       printed = node('p', list.map(item => item.text).join(' · '), 'condition-print');
     meta.replaceChildren(...chips(c, busy), printed);
     if (openKey && (busy || !list.some(item => item.key === openKey))) close(false);
+    markMore();
   }
+
+  /* 2026-12-29 점검 F7: 칩 줄은 한 줄이라 좁은 화면(390px 에서 499/201px)에서 옆으로 넘치는데 더 있다는 표시가 없었다.
+     넘친 쪽을 data-more 에 적고(start·end), CSS(redesign.css 12))가 그쪽 끝을 흐리게 한다. 끝까지 밀면 그쪽 표시는 사라진다.
+     칩은 단추라 Tab 으로 하나씩 가면 브라우저가 줄을 넘겨 보여 준다(흐린 자리에 걸리지 않게 scroll-padding-inline). */
+  let moreFrame = 0;
+  function markMore() {
+    cancelAnimationFrame(moreFrame);
+    moreFrame = requestAnimationFrame(() => {
+      const meta = document.getElementById('results-meta');
+      if (!meta) return;
+      const left = Math.abs(meta.scrollLeft),
+        room = meta.scrollWidth - meta.clientWidth,
+        sides = [];
+      if (room > 1 && left > 1) sides.push('start');
+      if (room > 1 && left < room - 1) sides.push('end');
+      if (sides.length) meta.dataset.more = sides.join(' ');
+      else delete meta.dataset.more;
+    });
+  }
+  const metaBox = document.getElementById('results-meta');
+  metaBox?.addEventListener('scroll', markMore, {passive: true});
+  // 브라우저는 반쯤 보이는 칩에 Tab 으로 가면 줄을 넘기지 않는다(2026-12-29 확인 — 칩 끝이 줄 밖·흐린 자리에 남았다). 간 칩을 줄 안에 온전히 보인다.
+  metaBox?.addEventListener('focusin', event => {
+    const chip = event.target.closest?.('button');
+    if (chip) chip.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+  });
+  // 결과 칸이 보이거나 폭이 바뀌면(숨김 → 보임 포함) 다시 잰다.
+  if (metaBox && 'ResizeObserver' in window) new ResizeObserver(markMore).observe(metaBox);
+  else addEventListener('resize', markMore);
 
   function toggle(key) {
     if (openKey === key) close(true);

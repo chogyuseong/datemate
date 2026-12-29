@@ -101,8 +101,9 @@ def test_tab_names_and_delta_badges_follow_the_course_json(audit_page):
         assert tab['label'] == f'코스 {i + 1}', tab
         assert tab['purpose'] == ('· ' + plan['option_purpose'] if plan.get('option_purpose') else ''), tab
         if i == 0:
-            # 1안은 '비교 기준' 배지 하나, 차이 설명 줄은 없다.
-            assert tab['base'] and tab['badges'] == {} and tab['difference'] is None, tab
+            # 1안은 차이 배지·설명 줄이 없다. 기준 표시는 하나만: 목적 글이 이미 '기준 코스'면 '비교 기준' 배지는 빼고(2026-12-29 점검 F6), 아니면 배지 하나.
+            assert tab['base'] == ('기준' not in (plan.get('option_purpose') or '')), tab
+            assert tab['badges'] == {} and tab['difference'] is None, tab
         else:
             assert not tab['base'] and tab['badges'] == expected_deltas(plan, plans[0]), (tab, plan.get('walking'), plan.get('total'))
             assert tab['difference'] and '이동 +' not in tab['difference'] and '이동 −' not in tab['difference'], tab
@@ -164,9 +165,10 @@ def test_delay_toggle_marks_each_stop_and_turns_off_cleanly(audit_page):
     page.set_viewport_size({'width': 390, 'height': 844})
     generate(page)
     toggle = pill(page, 30)
-    # 일정(첫 장소 칸) 바로 위, 접힌 상자 '늦어지면 어디서 문제가 생길까?'는 그대로 있다.
-    assert page.evaluate("""()=>{const bar=document.querySelector('#plan-detail .delay-sim'),stop=document.querySelector('#plan-detail .stop');
-      return !!(bar.compareDocumentPosition(stop)&Node.DOCUMENT_POSITION_FOLLOWING)}""")
+    # 2026-12-29 점검 F8: 데모 방문일(2026-10-24)은 오늘이 아니라 일정 아래(예전: 늘 첫 장소 칸 바로 위). 오늘·켜 둔 경우의 위치는
+    # test_results_critique_ui.py 가 본다. 접힌 상자 '늦어지면 어디서 문제가 생길까?'는 그대로 있다.
+    assert page.evaluate("""()=>{const bar=document.querySelector('#plan-detail .delay-sim'),stop=[...document.querySelectorAll('#plan-detail .stop')].at(-1);
+      return !!(stop.compareDocumentPosition(bar)&Node.DOCUMENT_POSITION_FOLLOWING)}""")
     assert page.locator('#plan-detail details.delay-check').count() == 1
     assert page.locator('#plan-detail .delay-sim-title').inner_text() == '혹시 늦어지셨나요?'
     assert page.locator('#plan-detail .delay-sim-pill').all_inner_texts() == ['정시', '+15분', '+30분', '+60분']
@@ -401,7 +403,7 @@ def rail_values(page):
 def expected_rail(page):
     return page.evaluate('''()=>{const p=selected,n=plans.findIndex(x=>x.id===p.id)+1,w=knownWalking(p);
       return {budget:rangeLines(p.total).textContent.replace(/\\s+/g,' ').trim(),walk:w===null?'모름':w+'분',time:durationText(p.minutes),
-        label:`코스 ${n} 요약과 공유`,buttons:[['공유 티켓 보기',`공유 티켓 보기 · 코스 ${n}`],['카톡용 일정·링크 복사',`카톡용 일정·링크 복사 · 코스 ${n}`]]};}''')
+        label:`코스 ${n} 요약과 공유`,buttons:[['공유 티켓',`공유 티켓 · 코스 ${n}`],['일정·링크 복사',`일정·링크 복사 · 코스 ${n}`]]};}''')  # 2026-12-29 점검 F3 이름 통일
 
 
 def test_rail_summary_and_share_on_desktop_only(audit_page):
@@ -416,9 +418,9 @@ def test_rail_summary_and_share_on_desktop_only(audit_page):
       window.copyKakaoItinerary=p=>{__calls.push(['kakao',p.id]);};window.copyPlanShare=p=>{__calls.push(['share',p.id]);};
       window.__restore=()=>{window.copyKakaoItinerary=k;window.copyPlanShare=s;};}""")
     rail = page.locator('#plan-map-rail .plan-rail-summary')
-    rail.get_by_role('button', name='카톡용 일정·링크 복사 · 코스 1', exact=True).click()
-    # 2026-11-25 HTML 시안: 패널의 둘째 단추는 '공유 티켓 보기' — 티켓 창의 [공유 링크 복사]가 같은 함수(copyPlanShare)를 부른다.
-    rail.get_by_role('button', name='공유 티켓 보기 · 코스 1', exact=True).click()
+    rail.get_by_role('button', name='일정·링크 복사 · 코스 1', exact=True).click()
+    # 2026-11-25 HTML 시안: 패널의 둘째 단추는 '공유 티켓'(2026-12-29 점검 F3, 예전 '공유 티켓 보기') — 티켓 창의 [공유 링크 복사]가 같은 함수(copyPlanShare)를 부른다.
+    rail.get_by_role('button', name='공유 티켓 · 코스 1', exact=True).click()
     ticket = page.locator('#dialog .plan-ticket')
     ticket.wait_for()
     assert ticket.locator('.ticket-badge').inner_text() == 'DATEMATE PASS'
@@ -435,7 +437,7 @@ def test_rail_summary_and_share_on_desktop_only(audit_page):
     page.wait_for_function("document.querySelector('#plan-detail .share-status').textContent.includes('공유 링크 1개')", timeout=10000)
     # 공유 구역의 같은 이름 단추는 그대로 하나씩(이름이 겹치지 않는다).
     assert page.get_by_role('button', name='공유 링크 복사', exact=True).count() == 1
-    assert page.get_by_role('button', name='카톡용 일정·링크 복사', exact=True).count() == 1
+    assert page.get_by_role('button', name='일정·링크 복사', exact=True).count() == 1
     # 패널 카드 안에 가로 넘침이 없다.
     assert page.evaluate("(c=>c.scrollWidth<=c.clientWidth)(document.querySelector('#plan-map-rail .plan-map-card'))")
     for row in page.evaluate(NEW_TEXT, '#plan-map-rail .plan-rail-summary :is(dt,dd)'):

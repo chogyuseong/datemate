@@ -115,9 +115,10 @@ ENTRY = {
     # markStopEntrance(plan-detail.js): 새 코스를 처음 보일 때 장소 카드 등장 효과를 켠다(2026-12-25 화면 개편). G2·G6 둘 다 기다린 뒤 부른다.
     # syncConditionChips(condition-edit.js, 2026-12-26 결과 화면에서 조건 바로 고치기): 검색 중·끝난 뒤 윗줄 조건 칩을 다시 그린다.
     # G2·G6 의 finally 와 beginPlanSearch 에서 window.syncConditionChips?.() 로 부른다 — 나중 묶음이 아직이면 칩 줄도 없어 그냥 넘어간다.
+    # resultsStatus(plan-results.js, 2026-12-29 점검 F6): 완료 안내를 코스가 있으면 화면 읽기에만 남긴다. G2·G6 둘 다 기다린 뒤 부른다.
     ("app.js", "form.addEventListener('submit', async e => {"): (
         "gate",
-        RESULTS | {"FestivalPanel", "markStopEntrance", "syncConditionChips"},
+        RESULTS | {"FestivalPanel", "markStopEntrance", "syncConditionChips", "resultsStatus"},
     ),
     # G3 ?plan= 직접 열기
     ("app.js", "init"): ("gate", RESULTS | {"FestivalPanel"}),
@@ -128,7 +129,7 @@ ENTRY = {
     # G6 남은 검색 이어보기
     ("plan-progress.js", "resumeOnce"): (
         "gate",
-        RESULTS | {"FestivalPanel", "markStopEntrance", "syncConditionChips"},
+        RESULTS | {"FestivalPanel", "markStopEntrance", "syncConditionChips", "resultsStatus"},
     ),
     # G7 지도에서 고르기
     ("location-picker.js", "openLocationPicker"): (

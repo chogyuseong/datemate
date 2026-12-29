@@ -28,16 +28,29 @@ function compactConditionSummary(plan){
   for(const [title,rows,cls] of groups){const line=node('p',undefined,cls);line.append(node('strong',title+' '),node('span',labelList(rows)));line.title=rows.map(r=>r.message).join('\n');root.append(line);}
   return root;
 }
+// 2026-12-29 전에 저장된 넓힌 단계 문구('…까지 확대')는 끝만 문장으로 맞춘다. 끝맺은 글은 그대로.
+const OLD_ADJUSTMENT_ENDS=[[/ \(제외 요청 유지\)$/,'했어요(제외 요청은 지켰어요).'],[/검색$/,'검색했어요.'],[/(확대|비교|포함|완화)$/,'$1했어요.'],[/안내$/,'안내해요.'],[/분$/,'분으로 늘렸어요.'],[/km$/,'km로 넓혔어요.']];
+function adjustmentSentence(text){
+  const value=String(text||'').trim();
+  for(const [end,tail] of OLD_ADJUSTMENT_ENDS)if(end.test(value))return value.replace(end,tail);
+  return !value||/[.!?]$|요$|다$/.test(value)?value:value+'.';
+}
 function conditionDifferences(plan){
   if(plan.search_adjustments){
     const box=node('section',undefined,'condition-differences search-adjustments');
     box.append(node('strong','이렇게 조건을 조정해 찾았어요'));
     const change=plan.search_adjustments;
-    const messages=change.messages||[],brief=messages.length>3?[messages[0],messages.at(-1)]:messages;
-    box.append(node('p','선택한 위치는 유지했어요. '+brief.join(' '),'condition-summary'));
+    // 2026-12-29 점검 F2: 이어 붙이면 문구가 섞여 읽혀 항목마다 한 줄. 4개 이상이면 첫째·마지막과 나머지 수, 전부는 접힘 안.
+    const messages=(change.messages||[]).map(adjustmentSentence),brief=messages.length>3?[messages[0],messages.at(-1)]:messages;
+    const summary=node('div',undefined,'condition-summary'),list=node('ul',undefined,'adjustment-list');
+    for(const message of brief)list.append(node('li',message));
+    summary.append(node('p','선택한 위치는 유지했어요.'));
+    if(brief.length)summary.append(list);
+    if(messages.length>brief.length)summary.append(node('p',`그 밖에 ${messages.length-brief.length}가지를 더 조정했어요. 아래 ‘요청과 달라진 조건 확인’에서 모두 볼 수 있어요.`,'hint adjustment-more'));
+    box.append(summary);
     if(change.attempts?.length)box.append(node('p',change.attempts.length+'단계까지 조건을 넓혀 검색했어요. 원래 입력은 그대로 유지됩니다.','hint'));
     const details=node('details');details.append(node('summary','요청과 달라진 조건 확인'));
-    for(const message of messages)details.append(node('p',message,'hint'));
+    if(messages.length){const all=node('ul',undefined,'adjustment-list hint');for(const message of messages)all.append(node('li',message));details.append(all);}
     for(const row of change.differences)details.append(node('p',row.label+' · '+row.message));
     if(change.differences.length||messages.length)box.append(details);
     return box;
@@ -98,6 +111,6 @@ function runDemoSample(){
 document.addEventListener('DOMContentLoaded',()=>{
   form.addEventListener('invalid',event=>{
     const input=event.target;const label=input.closest('label')?.childNodes[0]?.textContent?.trim()||'입력';
-    $('#progress').textContent=label+' 항목을 확인해 주세요. '+input.validationMessage;
+    $('#progress').classList.remove('is-quiet');$('#progress').textContent=label+' 항목을 확인해 주세요. '+input.validationMessage;
   },true);
 });

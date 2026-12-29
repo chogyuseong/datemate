@@ -184,13 +184,14 @@ async function resumeOnce(id){
   try{
     const result=await PlanSearch.wait(id);plans=result.plans;selected=plans[0]||null;markStopEntrance();
     try{if(!festival&&selected)FestivalPanel.restore(selected.conditions);}catch{}
-    renderResults(result);renderDetail();document.querySelector('#progress').textContent=`검색 복원 완료 · ${plans.length}개 일정`+PlanPreview.summary();
+    renderResults(result);renderDetail();resultsStatus(`검색 복원 완료 · ${plans.length}개 일정`+PlanPreview.summary());
   }catch(error){if(error.searchKind!=='superseded')showSearchFailure(error);}
   finally{submit.disabled=false;window.syncConditionChips?.();document.querySelector('#progress .search-route')?.remove();document.querySelector('#progress').classList.remove('is-searching');document.querySelector('#results').setAttribute('aria-busy','false');}
 }
 function showSearchFailure(error){
   if(error.searchKind==='superseded')return;
   const kind=error.searchKind,root=document.querySelector('#progress'),form=document.querySelector('#conditions');
+  root.classList.remove('is-quiet'); // 실패 안내는 늘 보인다(2026-12-29 점검 F6, plan-results.js resultsStatus)
   root.replaceChildren(node('strong',kind==='cancelled'?'검색을 취소했어요':'검색을 완료하지 못했어요'),node('p',error.message));
   if(PlanPreview.abandon())root.append(node('p','가격 확인 전에 보여 드린 후보는 확정되지 않아 지웠어요.','hint'));
   const again=button('같은 조건으로 다시 검색',()=>form?.requestSubmit(),'primary'),edit=button('조건 확인하고 다시 검색',()=>showPlannerPage(false));
@@ -201,5 +202,5 @@ function showSearchFailure(error){
   }else if(kind==='expired')root.append(node('p','같은 조건으로 새로 검색하면 처음부터 다시 찾아요.','hint'),again,edit);
   else if(kind==='no_job')root.append(node('p','다시 검색하면 새 검색을 보내요. 앞 요청이 서버에 닿았더라도 결과는 새 검색으로 받아요.','hint'),again,edit);
   else root.append(edit);
-  document.querySelector('#result-count').textContent='다시 검색할 수 있어요';
+  const count=document.querySelector('#result-count');count.textContent='다시 검색할 수 있어요';count.hidden=false;
 }

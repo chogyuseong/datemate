@@ -7,10 +7,11 @@ from test_functional_audit import audit_page, generate
 
 # DOM 순서대로 있어야 하는 결과 화면 구역. 없는 구역(조건 안내 등)은 건너뛴다.
 # 2026-12-25 화면 개편(docs/superpowers/plans/2026-12-25-living-ui.md Task 3): 코스 탭이 맨 위, 달라진 조건 한 줄은 탭 바로 아래로 옮겼다.
+# 2026-12-29 점검 F1: 결정 상자는 접힘 '더 할 수 있는 것'(당일 도구·비용표·공유가 든) 밖, 일정(귀가 칸 포함) 바로 아래로 — 휴대폰 지도보다 앞.
 FLOW = ['#edit-conditions', '.results-area .section-heading h2', '#progress', '#results > .plan-option-tabs',
         '#results > .condition-differences', '#results > .comparison-details', '#results > .plan-card.selected',
-        '#plan-detail .detail-header h2', '#plan-detail .stop', '#plan-map-slot', '#plan-detail .execution-summary',
-        '#plan-detail .cost-table-details', '#plan-detail .planning-decision', '#plan-detail .share-actions',
+        '#plan-detail .detail-header h2', '#plan-detail .stop', '#plan-detail .planning-decision', '#plan-map-slot',
+        '#plan-detail .execution-summary', '#plan-detail .cost-table-details', '#plan-detail .share-actions',
         '#festival-section', '#plan-extras .leisure-course-panel', '#plan-extras .chat-form']
 
 ORDER = '''sels=>{const found=sels.map(s=>[s,document.querySelector(s)]).filter(([,el])=>el);
@@ -47,7 +48,8 @@ def test_mobile_results_follow_the_user_flow(audit_page):
     for tab in tabs:
         assert all(name in tab['text'] for name in tab['places']), tab
         assert re.search(r'\d{2}:\d{2}–\d{2}:\d{2}', tab['text']) and '도보 ' in tab['text'] and '원' in tab['text'], tab
-    assert '비교 기준' in tabs[0]['text'] and '비교 기준' not in tabs[1]['text']
+    # 기준 표시는 1안에만, 한 번(2026-12-29 점검 F6: 목적 글 '기준 코스'가 있으면 '비교 기준' 배지는 뺀다).
+    assert tabs[0]['text'].count('기준') == 1 and '비교 기준' not in tabs[1]['text'] and '기준 코스' not in tabs[1]['text']
     assert len({tab['text'] for tab in tabs}) == len(tabs)
     # 장소 순서 줄은 2줄로 잘려 보여도 전체 이름이 DOM에 남는다.
     assert page.locator('.plan-option-tabs .option-route').first.evaluate("el=>getComputedStyle(el).webkitLineClamp")=='2'

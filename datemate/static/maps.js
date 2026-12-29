@@ -317,14 +317,16 @@ function drawPlanMap(plan,afterCanvas=null){
   caption.setAttribute('role','status');
   const festivalNote=node('p','','hint map-festival-note');festivalNote.hidden=true;
   wrap.append(canvas,...below,caption,parkingNote,festivalNote);
-  wrap.showMapFallback=()=>fallback('네이버 지도 인증에 실패했습니다. Dynamic Map 권한과 등록 웹 주소를 확인해 주세요.');
+  // 2026-12-29 점검 F9: 사용자에게는 할 수 있는 일만 쉬운 말로 보이고, 개발자용 원인(인증·키·권한)은 console 에만 남긴다(fallback 의 둘째 값).
+  const MAP_UNAVAILABLE='지금은 네이버 지도를 불러올 수 없어요. 아래 지도와 각 장소의 「네이버 지도 보기」로 위치를 확인해 주세요.';
+  wrap.showMapFallback=()=>fallback(MAP_UNAVAILABLE,'네이버 지도 인증 실패: 등록 웹 주소와 Dynamic Map 권한을 확인하세요.');
   requestAnimationFrame(()=>render());
   async function render(force=false){
     if(!wrap.isConnected)return;
     clearFestivals();wrap.updateFestivals=()=>{};
     clearParking();
     dropMap();applyFocus=null;wrap.dataset.mapState='loading';
-    if(!statusData?.map_js_key){fallback('네이버 지도 클라이언트 ID가 설정되지 않았습니다.');return;}
+    if(!statusData?.map_js_key){fallback(MAP_UNAVAILABLE,'네이버 지도 클라이언트 ID(NAVER_MAPS_JS_KEY_ID)가 설정되지 않았습니다.');return;}
     canvas.textContent='네이버 지도를 불러오는 중…';
     wrap.replaceChildren(canvas,...below,caption,parkingNote,festivalNote);
     try{
@@ -496,14 +498,15 @@ function drawPlanMap(plan,afterCanvas=null){
         }));
       }
     }catch(error){if(wrap.isConnected){
-      const reasons={'지도 인증 실패':'네이버 지도 인증에 실패했습니다. 등록 웹 주소와 Dynamic Map 권한을 확인해 주세요.',
-        '지도 응답 시간 초과':'지도 서버의 응답이 늦어 연결이 중단됐습니다.',
-        '지도 로딩 실패':'네이버 지도 스크립트를 받지 못했습니다. 네트워크나 콘텐츠 차단 설정을 확인해 주세요.'};
-      fallback(reasons[error.message]||'네이버 지도 화면을 표시하지 못했습니다. 다시 연결해 주세요.');
+      const reasons={'지도 인증 실패':[MAP_UNAVAILABLE,'네이버 지도 인증 실패: 등록 웹 주소와 Dynamic Map 권한을 확인하세요.'],
+        '지도 응답 시간 초과':['지도 서버의 응답이 늦어요. 잠시 뒤 「지도 다시 연결」을 눌러 주세요.','네이버 지도 응답 시간 초과'],
+        '지도 로딩 실패':['네이버 지도를 받지 못했어요. 인터넷 연결을 확인하거나 광고 차단 기능을 잠시 끈 뒤 「지도 다시 연결」을 눌러 주세요.','네이버 지도 스크립트를 받지 못함(네트워크·콘텐츠 차단)']};
+      fallback(...(reasons[error.message]||['네이버 지도를 보여 드리지 못했어요. 「지도 다시 연결」을 눌러 주세요.',error]));
     }}
   }
-  function fallback(message){
+  function fallback(message,cause){
     if(disposed||!wrap.isConnected)return;
+    if(cause)console.warn('[지도]',cause);
     clearFestivals();wrap.updateFestivals=()=>{};festivalNote.hidden=true;
     clearParking();
     dropMap();applyFocus=null;wrap.dataset.mapState='loading';
