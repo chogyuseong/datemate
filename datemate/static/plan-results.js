@@ -123,6 +123,8 @@ function renderResults(result={}){
       // 코스를 바꾸면 장소 카드·지도 표시가 차례로 들어온다(plan-detail.js markStopEntrance). 연달아 누르면 마지막 한 번만 그리므로 효과도 한 번.
       if(typeof markStopEntrance==='function')markStopEntrance();
       renderResults();renderDetail();root.setAttribute('aria-busy','false');
+      // 다시 그린 코스 탭에서 고리 이동을 지난 시간만큼 이어 간다(slide-mark.js — 누른 순간 탭 표시를 바꿀 때 시작했다).
+      const newTabs=root.querySelector('.plan-option-tabs');if(typeof SlideMark!=='undefined'&&newTabs)SlideMark.resume('#results .plan-option-tabs',newTabs,newTabs.querySelector(':scope>button[aria-pressed="true"]'));
       // 다시 그리며 탭 단추가 새로 만들어져도 포커스는 고른 코스의 탭에 둔다. 탭에 포커스가 있었을 때뿐 아니라, 누른 단추가
       // 포커스를 받지 않아(Safari·자동화 도구의 클릭) 다시 그린 뒤 포커스가 BODY 로 빠졌을 때도 돌려준다(2026-11-25 운영 QA-04).
       // '일정 살펴보기'(showDetail)는 상세로 가므로 탭으로 돌리지 않는다. 스크롤은 아래 scrollIntoView 가 맡아 preventScroll.
