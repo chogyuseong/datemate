@@ -162,13 +162,12 @@ def test_phone_results_head_and_budget_card_are_tidy(audit_page):
         page.set_viewport_size({"width": width, "height": 874})
         page.wait_for_timeout(50)
         box = lambda s: page.locator(s).bounding_box()  # noqa: E731
-        head, title, count = box(".results-heading"), box("#results-title"), box("#result-count")
+        head, title = box(".results-heading"), box("#results-title")
         festival = box("#festival-jump")
-        # 결과 수는 제목 아래 제 줄, 왼쪽 정렬.
-        assert count["y"] >= title["y"] + title["height"] - 1, width
-        assert abs(count["x"] - head["x"]) < 2, (width, count, head)
-        # 축제 단추는 결과 수 아래에서 머리와 같은 왼쪽 끝으로 줄을 맞춘다.
-        assert festival["y"] >= count["y"] + count["height"] - 1, width
+        # 2026-12-29 점검 F6: 코스가 있으면 결과 수는 제목('…3가지를 찾았어요')과 겹쳐 숨긴다(예전: 제목 아래 제 줄).
+        assert not page.locator("#result-count").is_visible(), width
+        # 축제 단추는 제목 아래에서 머리와 같은 왼쪽 끝으로 줄을 맞춘다.
+        assert festival["y"] >= title["y"] + title["height"] - 1, width
         assert abs(festival["x"] - head["x"]) < 2, (width, festival, head)
         assert festival["height"] >= 44, width
         # 예산 사용률: 글자 줄과 막대를 나눈다 — 막대는 글자 아래, 카드 안쪽 폭을 거의 다 쓴다.

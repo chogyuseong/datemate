@@ -1,6 +1,6 @@
 """결과 화면 고정 윗줄·휴대폰 아래 막대(2026-11-25 Gemini Canvas 시안, static/plan-results.js syncResultsBars · redesign.css 12)).
 
-- 데스크톱: 윗줄(#results-bar)에 조건 수정하기·조건 칩·공유 티켓·일정·링크 복사가 있고, 내려 읽어도 머리글 바로 아래에 붙어 있다.
+- 데스크톱: 윗줄(#results-bar)에 조건 수정하기·조건 칩이 한 줄로 있고(공유 두 단추는 2026-12-29 점검 F5 부터 지도 옆 칸에만), 내려 읽어도 머리글 바로 아래에 붙어 있다.
 - 휴대폰: 코스가 있으면 메뉴 바 대신 '지도 보기 / 일정·링크 복사 / 공유 티켓'. 지도 보기 → 지도로 가고 '일정 보기'로 바뀐다. 처음 화면에서는 메뉴 바 그대로.
 - 인쇄에는 두 막대의 단추가 나오지 않는다."""
 import pytest
@@ -18,7 +18,9 @@ def test_desktop_bar_sticks_under_the_header_with_share_and_copy(audit_page):
     bar = page.locator('#results-bar')
     assert bar.locator('#edit-conditions').is_visible()
     assert bar.locator('#results-meta > *').count() >= 3
-    assert [b.inner_text() for b in bar.locator('.results-bar-actions button').all()] == ['공유 티켓', '일정·링크 복사']
+    # 2026-12-29 점검 F5: 1400px 이상에서도 윗줄은 한 줄 — 공유 두 단추는 윗줄에서 빼고 지도 옆 칸에만(예전: 윗줄에도).
+    assert page.evaluate(SHOWN, '#results-bar-actions button') == 0
+    assert [b.inner_text() for b in page.locator('#plan-map-rail .rail-share button').all()] == ['공유 티켓', '일정·링크 복사']
     # 내려 읽어도 머리글 바로 아래(같은 자리)에 붙어 있다.
     # 2026-12-28 iOS 느낌 개편: 윗줄은 머리글에 맞붙은 띠가 아니라 8px 아래 떠 있는 유리 막대다(redesign.css 12)). 같은 자리에 머무는지는 그대로 본다.
     page.locator('#plan-detail .stop').nth(2).evaluate("e=>e.scrollIntoView({block:'center'})")
@@ -27,7 +29,7 @@ def test_desktop_bar_sticks_under_the_header_with_share_and_copy(audit_page):
                                 "document.querySelector('body>header').getBoundingClientRect().bottom]")
     assert abs(top - header - 8) <= 2, (top, header)
     # 공유 티켓은 오른쪽 패널과 같은 대화상자를 연다.
-    bar.get_by_role('button', name='공유 티켓').click()
+    page.locator('#plan-map-rail .rail-ticket').click()
     page.wait_for_function("document.querySelector('#dialog')?.open")
     # 휴대폰 아래 막대는 데스크톱에서 보이지 않는다.
     assert page.evaluate(SHOWN, '#results-actionbar') == 0

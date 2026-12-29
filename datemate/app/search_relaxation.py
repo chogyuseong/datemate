@@ -1,4 +1,9 @@
-"""Bounded, cumulative search steps; original user inputs are never overwritten."""
+"""Bounded, cumulative search steps; original user inputs are never overwritten.
+
+단계 이름(label)은 결과 화면 '이렇게 조건을 조정해 찾았어요' 목록에 한 줄씩 그대로 보인다(static/recommendation-feedback.js).
+2026-12-29 점검 F2: 이어 붙이면 읽히지 않던 끝맺지 않은 문구를 끝맺은 짧은 문장으로 바꿨다. 다른 코드는 이 글을 비교 값으로 쓰지 않는다.
+예전 문구로 저장된 코스는 화면이 끝만 맞춰 보인다(recommendation-feedback.js adjustmentSentence).
+"""
 
 from math import ceil
 
@@ -22,12 +27,15 @@ def relaxation_steps(c):
     specifications = []
     if c.mode == "real" and not c.allow_estimates:
         specifications.append(
-            ("운영·이동 정보가 부족한 장소도 추정을 표시해 비교", {"allow_estimates": True})
+            (
+                "운영·이동 정보가 부족한 장소도 추정을 표시해 함께 비교했어요.",
+                {"allow_estimates": True},
+            )
         )
     if c.trust_mode != "balanced":
         specifications.append(
             (
-                "공식 운영자료 우선에서 지역 검색으로 확인한 후보까지 확대",
+                "공식 운영자료 우선에서 지역 검색으로 확인한 후보까지 넓혔어요.",
                 {"trust_mode": "balanced"},
             )
         )
@@ -35,14 +43,14 @@ def relaxation_steps(c):
         from .taxonomy import classification_strict
 
         specifications += [
-            ("한 유형 집중에서 여러 유형 조합까지 확대", {"theme_mode": "mix"}),
-            ("선택한 테마 외의 활동 유형까지 확대", {"themes": []}),
+            ("한 유형 집중에서 여러 유형 조합까지 넓혔어요.", {"theme_mode": "mix"}),
+            ("선택한 테마 외의 활동 유형까지 넓혔어요.", {"themes": []}),
         ]
         # 화면이 대신 넣은 분류는 원래 후보를 거르지 않으므로 '분류 확대' 단계가 없다.
         if classification_strict(c):
             specifications.append(
                 (
-                    "선택한 데이트 분류 외의 활동까지 확대",
+                    "선택한 데이트 분류 외의 활동까지 넓혔어요.",
                     {"date_category": "", "date_subcategory": ""},
                 )
             )
@@ -51,26 +59,26 @@ def relaxation_steps(c):
         negative = " ".join(INTENTS[k][1][0] + " 제외" for k in intent(c)["excluded"])
         specifications.append(
             (
-                "자유 입력의 활동 선호를 넓혀 검색 (제외 요청 유지)",
+                "자유 입력의 활동 선호를 넓혀 찾았어요(제외 요청은 지켰어요).",
                 {"request": negative, "course_query": ""},
             )
         )
     if "setting" not in required:
-        specifications.append(("실내·실외 한정에서 전체 공간으로 확대", {"setting": "any"}))
+        specifications.append(("실내·실외 한정을 풀고 전체 공간에서 찾았어요.", {"setting": "any"}))
     if "reservation" not in required:
         specifications.append(
-            ("예약이 필요한 장소도 방문 전 확인 후보로 포함", {"reservation": True})
+            ("예약이 필요한 장소도 후보에 넣었어요(방문 전 확인 필요).", {"reservation": True})
         )
     if "avoid" not in required:
         specifications.append(
             (
-                "피할 활동·제외 유형 선호를 완화",
+                "피할 활동·제외 유형 선호를 완화했어요.",
                 {"avoid": [], "request": negative} if "themes" not in required else {"avoid": []},
             )
         )
     if "meal" not in required:
         specifications.append(
-            ("식사 코스 필수 구성 대신 별도 주변 식당으로 안내", {"include_meal": False})
+            ("식사는 코스에 꼭 넣지 않고 주변 식당으로 따로 안내해요.", {"include_meal": False})
         )
     for label, updates in specifications:
         value = emit(label, updates)
@@ -82,14 +90,14 @@ def relaxation_steps(c):
         if "max_leg" not in required:
             numbers.append(
                 (
-                    f"구간 이동 제한 {c.max_leg}분 → {min(180, c.max_leg + 15 * level)}분",
+                    f"구간 이동 제한을 {c.max_leg}분에서 {min(180, c.max_leg + 15 * level)}분으로 늘렸어요.",
                     {"max_leg": min(180, c.max_leg + 15 * level)},
                 )
             )
         if c.max_walk is not None and "max_walk" not in required:
             numbers.append(
                 (
-                    f"총 도보 제한 {c.max_walk}분 → {min(600, c.max_walk + 30 * level)}분",
+                    f"총 도보 제한을 {c.max_walk}분에서 {min(600, c.max_walk + 30 * level)}분으로 늘렸어요.",
                     {"max_walk": min(600, c.max_walk + 30 * level)},
                 )
             )
@@ -99,25 +107,29 @@ def relaxation_steps(c):
                 c.budget
                 + max(10000 * level, ceil(c.budget * (0.1, 0.25, 0.5)[level - 1] / 1000) * 1000),
             )
-            numbers.append((f"예산 {c.budget:,}원 → {budget:,}원 범위로 비교", {"budget": budget}))
+            numbers.append(
+                (f"예산을 {c.budget:,}원에서 {budget:,}원까지 넓혀 비교했어요.", {"budget": budget})
+            )
         if "end" not in required:
             h, m = map(int, c.end.split(":"))
             end = min(1439, h * 60 + m + 30 * level)
             finish = f"{end // 60:02}:{end % 60:02}"
-            numbers.append((f"종료 시간 {c.end} → {finish}까지 비교", {"end": finish}))
+            numbers.append(
+                (f"종료 시간을 {c.end}에서 {finish}까지 늦춰 비교했어요.", {"end": finish})
+            )
         for label, updates in numbers:
             value = emit(label, updates)
             if value:
                 yield value
     for count in range(c.count - 1, max(1, max(c.locked, default=-1) + 1), -1):
-        value = emit(f"방문 수 {c.count}곳 → {count}곳으로 비교", {"count": count})
+        value = emit(f"방문 수를 {c.count}곳에서 {count}곳으로 줄여 비교했어요.", {"count": count})
         if value:
             yield value
     if "neighborhood" not in required:
         radius = c.neighborhood_radius_km
         for expanded in sorted({r for r in (radius + 1, 5, 10, 20, 40) if r > radius}):
             value = emit(
-                f"선택 위치 유지 · 검색 반경 {radius:g}km → {expanded:g}km",
+                f"선택 위치는 그대로 두고 검색 반경을 {radius:g}km에서 {expanded:g}km로 넓혔어요.",
                 {"area_center": c.area_center or c.origin, "neighborhood_radius_km": expanded},
             )
             if value:

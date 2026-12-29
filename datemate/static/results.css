@@ -580,6 +580,8 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .planning-study .check { align-items:flex-start; }
 .planning-study input[type=checkbox] { flex:0 0 18px; margin-top:5px; accent-color:var(--night); }
 .planning-decision p[role=status] { overflow-wrap:anywhere; }
+/* 2026-12-29 점검 F1: 결정 상자를 공유 구역(.plan-share, 인쇄에서 숨김) 밖 일정 바로 아래로 옮겼다. 종이에는 예전처럼 나오지 않게 따로 숨긴다. */
+@media print { #plan-detail .planning-decision { display:none; } }
 
 @media print {
   .table-scroll { overflow:visible; }

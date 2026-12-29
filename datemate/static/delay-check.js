@@ -305,6 +305,19 @@ function refreshSimulation(plan) {
   }
 }
 
+// 2026-12-29 점검 F8: 이 줄은 약속 당일(한국 날짜)이거나 이미 늦어짐·체류를 골라 본 상태(delaySim.on)일 때만 일정 위에 둔다.
+// 그 밖에는 아직 떠나지 않은 사람이라 일정 아래에 둔다(plan-detail.js renderDetail). 기능·기억한 값은 그대로다.
+const DELAY_KOREA_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
+
+function delaySimGoesFirst(plan) {
+  return delaySim.on || plan?.conditions?.visit_date === DELAY_KOREA_DAY.format(new Date());
+}
+
 function delaySimBar(plan) {
   const bar = node('div', undefined, 'delay-sim');
   bar.setAttribute('role', 'group');

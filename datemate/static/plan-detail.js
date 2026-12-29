@@ -223,8 +223,11 @@ function renderDetail() {
   if (orderPanel) tools.append(orderPanel);
   // 약속 당일 도구(day-of.js): 마지막 출발 시각, 한 곳씩 크게 보기, 현장용 일정 복사. 서버에 묻지 않는다.
   if (typeof dayOfTools === 'function') tools.append(dayOfTools(p));
-  // '+30분 늦어지면?' 토글(delay-check.js delaySimBar): 일정 바로 위. 켜면 장소 칸에 밀린 시각·주의 배지를 겹친다(아래 delaySimRefresh).
-  if (p.id && typeof delaySimBar === 'function') box.append(delaySimBar(p));
+  // '+30분 늦어지면?' 토글(delay-check.js delaySimBar). 켜면 장소 칸에 밀린 시각·주의 배지를 겹친다(아래 delaySimRefresh).
+  // 2026-12-29 점검 F8: 방문일이 오늘(한국 날짜)이거나 이미 골라 본 늦어짐·체류가 있을 때만 일정 바로 위, 그 밖에는 일정·결정 아래(delaySimGoesFirst).
+  const delayBar = p.id && typeof delaySimBar === 'function' ? delaySimBar(p) : null,
+    delayFirst = Boolean(delayBar) && (typeof delaySimGoesFirst !== 'function' || delaySimGoesFirst(p));
+  if (delayFirst) box.append(delayBar);
   // 운영 시간에 맞춰 맨 앞에 고정한 축제 방문(app/festival_time.py). 첫 구간 줄(행사장 → 첫 장소) 바로 앞에 둔다.
   const middle = festivalMiddleAfter(p);
   const visit = p.festival_visit,
@@ -366,6 +369,10 @@ function renderDetail() {
   }
   // 일정 끝 '귀가 동선 포함' 카드(2026-11-25 Gemini Canvas 시안). 공유 화면·보관 기한 지난 코스는 조건을 바꿀 수 없어 두지 않는다.
   if (p.can_edit !== false && !expired) box.append(returnHomeCard(p));
+  // 2026-12-29 점검 F1: '이 코스로 결정'은 접힌 '더 할 수 있는 것' 맨 아래에 있어 찾기 어려웠다 — 일정(귀가 칸 포함) 바로 아래에 둔다.
+  // 결정 패널은 이 하나뿐이다(공유 링크·카드·취소·인쇄는 그대로 접힘 안 .plan-share). 인쇄에는 예전처럼 나오지 않는다(results.css).
+  box.append(decisionPanel(p));
+  if (delayBar && !delayFirst) box.append(delayBar);
   // 휴대폰 지도 자리: 일정을 먼저 읽고 지도를 보도록 일정 바로 뒤에 둔다(2026-11-17 가독성 정리, 전에는 일정 앞).
   // 데스크톱은 오른쪽 패널(#plan-map-rail)에 그린다. 지도는 상세를 문서에 붙인 뒤 renderPlanMapCard 가 채운다.
   const slot = node('div', undefined, 'plan-map-slot');
@@ -377,8 +384,8 @@ function renderDetail() {
   // 할 일 순서(action-card.js): 확인할 것을 시점 순서로 모은 체크리스트(시안 '출발 전 체크리스트').
   box.append(actionCard(p));
   // 시안에 없는 기능은 지우지 않고 접힌 '더 할 수 있는 것' 하나에 모은다(2026-11-25 사용자 결정). 순서: 위에서 옮긴 도구들 →
-  // 네 가지 확인 → 비용표·합계 → 결정·공유. 펼침 여부는 브라우저에 기억한다(PLAN_MORE_KEY).
-  const fold = planMoreFold(PLAN_MORE_KEY, '더 할 수 있는 것', '수단·순서 바꾸기, 당일 도구, 비용표, 결정·공유'),
+  // 네 가지 확인 → 비용표·합계 → 공유·인쇄(결정은 2026-12-29 에 일정 바로 아래로 옮겼다). 펼침 여부는 브라우저에 기억한다(PLAN_MORE_KEY).
+  const fold = planMoreFold(PLAN_MORE_KEY, '더 할 수 있는 것', '수단·순서 바꾸기, 당일 도구, 비용표, 공유·인쇄'),
     foldBody = fold.lastElementChild;
   foldBody.append(tools, executionSummary(p), node('h3', '비용은 투명하게'));
   const scroll = node('div', undefined, 'table-scroll'),
@@ -441,9 +448,9 @@ function renderDetail() {
   const assumed = p.costs.filter(c => c.price_kind === 'planning_assumption');
   if (assumed.length) foldBody.append(node('p', '합계에 들어간 가정 가격(실제 단가 아님): ' + assumed.map(c => `${c.name} ${range(c.amount)}`).join(', '), 'hint cost-assumed'));
   if (p.unknown.length) foldBody.append(node('p', '합계에서 빠진 항목(추가 확인 필요): ' + p.unknown.join(', ') + ' · 0원으로 처리하지 않았습니다.', 'warning'));
-  // 결정·공유: 결정 패널과 공유 버튼을 한 구역에 둔다. 주 버튼은 '이 코스로 결정' 하나다.
+  // 공유·인쇄 구역. 결정 패널은 2026-12-29 점검 F1 로 일정 바로 아래로 옮겼다(위 decisionPanel).
   const share = node('section', undefined, 'plan-share');
-  share.setAttribute('aria-label', '코스 결정과 공유');
+  share.setAttribute('aria-label', '코스 저장과 공유');
   const actions = node('div', undefined, 'actions share-actions');
   // 인쇄는 누른 그 순간(같은 click 처리 안)에 부른다. button() 은 동작을 Promise 로 한 단계 미뤄 실행하는데,
   // 아이폰 Safari 에서는 이 단추를 눌러도 아무 반응이 없었다(2026-11-17 사용자 신고). 사용자 조작 안에서 바로 부르는 것이 알려진 해법이다.
@@ -453,12 +460,13 @@ function renderDetail() {
     window.print();
   });
   // 공유 두 가지를 앞에(2026-11-24 UX P1): 카톡용 일정 글 복사(공유 링크 포함), 공유 링크만 복사. 그 뒤 이미지 카드·취소·인쇄.
-  actions.append(linkCopyHint(button('카톡용 일정·링크 복사', () => copyKakaoItinerary(p), 'primary kakao-copy')), button('공유 링크 복사', () => copyPlanShare(p)), button('코스 카드 저장', () => showShareCard(p)), button('공유 취소', () => revokePlanShares(p)), printButton);
+  // 2026-12-29 점검 F3: 같은 행동은 어디서나 같은 이름 '일정·링크 복사'(윗줄·지도 옆 칸·휴대폰 아래 막대와 같게). 클래스 kakao-copy 는 그대로.
+  actions.append(linkCopyHint(button('일정·링크 복사', () => copyKakaoItinerary(p), 'primary kakao-copy')), button('공유 링크 복사', () => copyPlanShare(p)), button('코스 카드 저장', () => showShareCard(p)), button('공유 취소', () => revokePlanShares(p)), printButton);
   // 공유 링크 현황(개선안 31·32): 이 코스와 바뀌기 전 코스의 열린 링크, 만료 시각. 상자가 문서에 붙은 뒤 채운다.
   const shareStatus = node('p', undefined, 'hint share-status');
   shareStatus.dataset.plan = p.id || '';
   shareStatus.setAttribute('aria-live', 'polite');
-  share.append(decisionPanel(p), node('h3', '코스 저장·공유'), actions, shareStatus);
+  share.append(node('h3', '코스 저장·공유'), actions, shareStatus);
   // 아이폰·아이패드: 그래도 인쇄 창이 뜨지 않는 경우가 있어 Safari 공유 시트의 프린트 경로를 함께 알린다(인쇄 때는 숨김).
   if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
     share.append(node('p', '아이폰에서 인쇄 창이 뜨지 않으면 Safari의 공유(□↑) → 프린트에서 인쇄하거나 PDF로 저장할 수 있어요.', 'hint ios-print-hint'));

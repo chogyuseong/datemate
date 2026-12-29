@@ -328,8 +328,9 @@ def test_copy_buttons_say_they_make_a_share_link(audit_page):
     wait_for_selected_detail(page)
     hint = page.evaluate('LINK_COPY_HINT')
     assert '24시간' in hint and '공유 링크' in hint
-    for selector, name in (('#results-bar .results-bar-copy', '일정·링크 복사'), ('.rail-kakao-copy', '카톡용 일정·링크 복사'),
-                           ('#plan-detail .kakao-copy', '카톡용 일정·링크 복사')):
+    # 2026-12-29 점검 F3: 같은 행동은 어디서나 '일정·링크 복사'(예전 지도 옆 칸·접힘 안은 '카톡용 일정·링크 복사'). 24시간 링크 안내(title)는 그대로.
+    for selector, name in (('#results-bar .results-bar-copy', '일정·링크 복사'), ('.rail-kakao-copy', '일정·링크 복사'),
+                           ('#plan-detail .kakao-copy', '일정·링크 복사')):
         button = page.locator(selector).first
         assert button.inner_text() == name, selector
         assert button.get_attribute('title') == hint, selector

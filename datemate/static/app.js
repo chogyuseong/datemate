@@ -655,7 +655,9 @@ function beginPlanSearch() {
   renderPlanMapCard();
   $('#results').setAttribute('aria-busy', 'true');
   $('#result-count').textContent = '새 코스를 찾고 있어요';
+  $('#result-count').hidden = false;
   const progress = $('#progress');
+  progress.classList.remove('is-quiet');
   progress.classList.add('is-searching');
   // 2026-12-25 화면 개편: 도는 표시 대신 코스가 한 곳씩 이어지는 장면(핀 → 길 → 다음 핀). 서버 단계에 따라 1 → 2 → 3 으로 나아간다
   // (plan-progress.js PlanSearch.wait 의 searchRouteStep). 그림이라 낭독하지 않는다 — 진행은 아래 안내 글(role=status)이 말한다.
@@ -777,7 +779,8 @@ form.addEventListener('submit', async e => {
     markStopEntrance();
     renderResults(result);
     renderDetail();
-    $('#progress').textContent = (plans.length ? `추천 완료 · ${plans.length}개의 일정` : (result.reasons?.[0] || '추천 조건을 확인해 주세요.')) + PlanPreview.summary();
+    // 코스가 있으면 화면 읽기에만 알린다(resultsStatus, 2026-12-29 점검 F6).
+    resultsStatus((plans.length ? `추천 완료 · ${plans.length}개의 일정` : (result.reasons?.[0] || '추천 조건을 확인해 주세요.')) + PlanPreview.summary());
   } catch (error) {
     // 이어보기·취소로 대체된 조회는 화면을 건드리지 않는다(늦게 끝난 앞 조회가 실패 안내를 덮어쓰지 않게).
     if (error.searchKind !== 'superseded') {

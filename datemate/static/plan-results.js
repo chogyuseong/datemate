@@ -29,7 +29,8 @@ function optionDeltas(p,base){
 }
 function optionDeltaBadges(p,i){
   const box=node('span',undefined,'option-deltas');
-  if(!i){box.append(node('span','비교 기준','delta-badge delta-base'));return box;}
+  // 2026-12-29 점검 F6: 서버가 붙인 이름이 이미 '기준 코스'면 같은 뜻의 '비교 기준' 배지를 또 달지 않는다(기준 표시는 하나만).
+  if(!i){if(/기준/.test(p.option_purpose||''))return null;box.append(node('span','비교 기준','delta-badge delta-base'));return box;}
   const deltas=optionDeltas(p,plans[0]);
   if(!deltas.length)return null;
   // 화면 읽기: '코스 1 대비 도보 −10분, 예산 상한 −1.4만원'. 예산은 상한끼리 비교했다는 것을 함께 읽는다.
@@ -86,9 +87,13 @@ async function restoreShownPlans(saved){
   renderResults();renderDetail();
   try{FestivalPanel.restore(selected.conditions);}catch{}
   showPlannerPage(true,false);
-  $('#progress').textContent=`추천 결과를 다시 불러왔어요 · ${plans.length}개 일정`;
+  resultsStatus(`추천 결과를 다시 불러왔어요 · ${plans.length}개 일정`);
   return true;
 }
+/* 완료 안내(#progress, role=status·aria-live). 2026-12-29 점검 F6: 코스가 있으면 바로 위 제목('N가지를 찾았어요')과 같은 말이라
+   눈에는 숨기고(.is-quiet, results-flow.css) 화면 읽기에는 그대로 알린다. 0개·실패·검색 중 안내는 숨기지 않는다
+   (0개면 여기서 숨기지 않고, 실패·검색 시작은 plan-progress.js showSearchFailure·app.js beginPlanSearch 가 .is-quiet 를 뗀다). */
+function resultsStatus(text){const box=$('#progress');box.textContent=text;box.classList.toggle('is-quiet',plans.length>0);}
 // 탭을 빠르게 연달아 누르면 마지막 것만 그린다(plan-results choose).
 let chooseTurn=0;
 function renderResults(result={}){
@@ -102,7 +107,9 @@ function renderResults(result={}){
   const photosOpen=wasOpen('.plan-photo-details'),conditionOpen=Boolean(root.querySelector('.condition-more')?.open);
   // 휴대폰의 코스 탭은 가로로 넘기는 줄이다(results-flow.css). 다시 그려도 넘긴 자리를 이어 간다(아래 keepTabInView 가 고른 코스를 보이게 맞춤).
   const stripLeft=root.querySelector('.plan-option-tabs')?.scrollLeft||0;
-  root.replaceChildren();$('#result-count').textContent=`추천 일정 ${plans.length}개`;
+  // 2026-12-29 점검 F6: 코스가 있으면 결과 수는 제목('N가지를 찾았어요') 하나로 보인다 — 옆의 '추천 일정 N개'는 숨긴다(검색 중·실패·0개에는 보인다).
+  const count=$('#result-count');count.textContent=`추천 일정 ${plans.length}개`;count.hidden=plans.length>0;
+  root.replaceChildren();
   // 머리말(2026-11-25 상세 결과 시안): '{지역} 맞춤 데이트 코스 N가지를 찾았어요' + 조건 칩 줄. 세 코스가 같은 조건으로 나온다.
   const c=(selected||plans[0])?.conditions;
   const title=$('#results-title');
@@ -352,7 +359,8 @@ function planRailSummary(p){
   // 2026-12-28 iOS 느낌 개편: 공유 두 단추가 맨 앞(지도 바로 아래 — 큰 지도와 함께 첫 화면에 보인다), 예산·도보 요약은 그 아래(지도를 가리지 않는다).
   if(p.id){
     const share=node('div',undefined,'rail-share'),label=(text,cls,action)=>{const b=button(text,action,cls);b.setAttribute('aria-label',`${text} · 코스 ${number}`);return b;};
-    share.append(label('공유 티켓 보기','primary rail-ticket',()=>showPlanTicket(p)),linkCopyHint(label('카톡용 일정·링크 복사','secondary rail-kakao-copy',()=>copyKakaoItinerary(p))));
+    // 2026-12-29 점검 F3: 같은 행동은 어디서나 '공유 티켓'·'일정·링크 복사' 두 이름. 산호색(.primary)은 '일정·링크 복사'에만, 공유 티켓은 흰 보조 단추.
+    share.append(label('공유 티켓','secondary rail-ticket',()=>showPlanTicket(p)),linkCopyHint(label('일정·링크 복사','primary rail-kakao-copy',()=>copyKakaoItinerary(p))));
     box.append(node('p','이 코스가 마음에 드셨나요?','rail-share-title'),share);
   }
   const head=node('div',undefined,'rail-head');head.append(node('h3','실시간 예산 · 도보 피로도'),node('span',`코스 ${number}${p.option_purpose?' · '+p.option_purpose:''}`,'rail-badge'));
