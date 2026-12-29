@@ -211,7 +211,8 @@ textarea { max-width:100%; min-width:0; }
   body { background:white; }
 }
 h2[tabindex="-1"]:focus { outline:none!important; }
-h3[tabindex="-1"]:focus { outline:none!important; }
+/* 장소 카드 이름(h3, 지도·장소 창에서 돌아올 때 포커스를 받는다)은 예전 h4 때처럼 포커스 테두리를 남긴다(plan-map.css). */
+h3[tabindex="-1"]:not(.timeline-card > h3):focus { outline:none!important; }
 .visually-hidden { position:absolute!important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
 .nowrap { white-space:nowrap; }
 .range-lines { display:inline-flex; flex-direction:column; align-items:flex-end; }

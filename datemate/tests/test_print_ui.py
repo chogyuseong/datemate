@@ -22,7 +22,7 @@ def check_print_layout(page):
         assert name in text, name
     for arrival in arrivals:
         assert arrival in text, arrival
-    assert page.evaluate(SHOWN, '#plan-detail .stop h4') == len(names)
+    assert page.evaluate(SHOWN, '#plan-detail .stop .timeline-card>h3') == len(names)  # 장소 이름(2026-12-29 h4→h3, 제목 단계)
     assert page.evaluate(SHOWN, '#plan-detail .route-line') >= len(names)
     assert page.evaluate(SHOWN, '#plan-detail .total-row') >= 2
     assert page.evaluate(SHOWN, '#plan-detail .execution-summary') == 1
@@ -81,7 +81,7 @@ def test_print_lets_long_place_cards_split_across_pages(audit_page):
     page, base, errors = audit_page
     generate(page)
     page.emulate_media(media='print')
-    styles = page.evaluate("""()=>{const stop=document.querySelector('#plan-detail .stop');const head=stop.querySelector('h4');
+    styles = page.evaluate("""()=>{const stop=document.querySelector('#plan-detail .stop');const head=stop.querySelector('.timeline-card>h3');
       const parking=document.createElement('div');parking.className='parking-panel';document.querySelector('#plan-detail').append(parking);
       const result=[getComputedStyle(stop).breakInside,getComputedStyle(head).breakAfter,getComputedStyle(parking).breakInside];parking.remove();return result;}""")
     page.emulate_media(media='screen')

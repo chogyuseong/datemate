@@ -76,7 +76,7 @@ def test_overlapping_stop_numbers_merge_and_split_again_on_zoom(audit_page, widt
     page.evaluate(f"document.querySelector('{holder} .naver-plan-map').scrollIntoView({{block:'center',behavior:'instant'}})")
     page.evaluate("""()=>{const m=window.__naverMarkers.filter(m=>!m.removed&&m.options.icon.content.includes('route-stop-merged')).at(-1);
       window.__naverListeners.filter(l=>l.target===m&&l.name==='click'&&!l.removed).forEach(l=>l.fn());}""")
-    page.wait_for_function("document.activeElement?.matches('#plan-detail .timeline-card>h4')")
+    page.wait_for_function("document.activeElement?.matches('#plan-detail .timeline-card>h3')")
     page.wait_for_timeout(700)
     state = page.evaluate(FOCUSED)
     assert state['index'] == 1 and state['inView'] and state['name'] == places[1], state

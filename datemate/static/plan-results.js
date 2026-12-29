@@ -451,3 +451,55 @@ function syncResultsBars(p = selected) {
     resultsMapObserver.observe(slot);
   }
 }
+
+/* 휴대폰 결과 화면의 「메뉴」 단추(2026-12-29 점검 F16). 아래 막대(#results-actionbar)가 메뉴 바 자리를 대신하는 동안에는 다른 메뉴로 갈 길이 없었다.
+   머리글(빠른 검색 단추 옆)의 이 단추를 누르면 막대 자리에 원래 메뉴 바(body > header nav — 새로 만들지 않고 숨긴 것을 보인다)가 나타나고,
+   다시 누르면 막대로 돌아온다. 단추는 막대가 메뉴를 대신할 때만 보인다(redesign.css 12) — 첫 화면·둘러보기·컴퓨터에는 없다).
+   열면 메뉴의 지금 항목으로 포커스, Esc 로 닫고 단추로 돌아온다. 메뉴 항목을 고르면 닫힌다('추천 결과'를 다시 골라도). 열린 상태는 body.results-menu-open.
+   메뉴의 고른 표시 자리(header-mode.js placeNavIndicator)는 body 클래스가 바뀔 때 header-mode.js 가 다시 잰다. */
+(() => {
+  const header = document.querySelector('body > header'),
+    nav = header?.querySelector('nav');
+  if (!header || !nav || document.getElementById('results-menu-toggle')) return;
+  if (!nav.id) nav.id = 'site-menu';
+  const body = document.body,
+    isOpen = () => body.classList.contains('results-menu-open');
+  const toggle = button('', () => (isOpen() ? close(true) : open()), 'results-menu-toggle');
+  toggle.id = 'results-menu-toggle';
+  toggle.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  toggle.append(node('span', '메뉴'));
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', nav.id);
+  const search = document.getElementById('quick-search-open');
+  if (search?.parentElement === header) search.after(toggle);
+  else header.append(toggle);
+  const shown = () => toggle.getClientRects().length > 0;
+  function open() {
+    body.classList.add('results-menu-open');
+    toggle.setAttribute('aria-expanded', 'true');
+    (nav.querySelector(':scope > .active') || nav.querySelector(':scope > :is(a,button)'))?.focus();
+  }
+  function close(back) {
+    if (!isOpen()) return;
+    body.classList.remove('results-menu-open');
+    toggle.setAttribute('aria-expanded', 'false');
+    if (back && shown()) toggle.focus();
+  }
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !isOpen() || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    close(true);
+  });
+  // 메뉴 항목을 고르면 닫는다. 결과 화면에 그대로 남으면(추천 결과) 숨은 메뉴 항목에 포커스가 남지 않게 단추로 돌린다.
+  nav.addEventListener('click', event => {
+    if (!isOpen() || !event.target.closest(':is(a,button)')) return;
+    requestAnimationFrame(() => close(nav.contains(document.activeElement) || document.activeElement === body));
+  });
+  // 막대가 메뉴를 대신하지 않게 되면(다른 화면·넓은 화면·코스 없음) 열린 상태를 지운다 — 결과 화면으로 돌아왔을 때 막대가 그대로 보이게.
+  const settle = () => { if (isOpen() && !shown()) close(false); };
+  const watch = new MutationObserver(settle);
+  watch.observe(body, { attributes: true, attributeFilter: ['class'] });
+  const bar = document.getElementById('results-actionbar');
+  if (bar) watch.observe(bar, { attributes: true, attributeFilter: ['hidden'] });
+  addEventListener('resize', settle);
+})();

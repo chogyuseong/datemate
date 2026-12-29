@@ -353,7 +353,7 @@ def test_stop_card_moves_the_leaflet_map_to_its_pin(audit_page, width):
         assert back.inner_text() == '2번 일정으로 돌아가기'
         save(page, 'redesign-card-to-map-mobile.png')
         back.click()
-        page.wait_for_function("document.activeElement?.matches('#plan-detail .timeline-card>h4')")
+        page.wait_for_function("document.activeElement?.matches('#plan-detail .timeline-card>h3')")
         assert page.evaluate("[...document.querySelectorAll('#plan-detail .stop')].indexOf(document.activeElement.closest('.stop'))") == 1
     # 다른 장소를 고르면 강조가 옮겨 간다(강조는 한 곳).
     page.locator('#plan-detail .stop').nth(0).locator('.stop-map-focus').click()

@@ -300,7 +300,7 @@ document.getElementById('dialog').addEventListener('close', () => {
       preventScroll: true
     });
     const stops = document.querySelectorAll('#plan-detail .stop');
-    const target = (back && back.stop >= 0 && stops[back.stop]?.querySelector('h4')) || document.querySelector('#plan-detail h2, #plan-detail h3');
+    const target = (back && back.stop >= 0 && stops[back.stop]?.querySelector('.timeline-card>h3')) || document.querySelector('#plan-detail h2, #plan-detail h3');
     if (!target) return;
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
     target.focus({

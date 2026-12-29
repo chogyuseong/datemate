@@ -63,6 +63,8 @@ def test_mobile_results_follow_the_user_flow(audit_page):
     assert compare.evaluate('el=>!el.open')
     compare.locator('summary').click()
     region = page.locator('.option-comparison [role=region]')
+    # 표가 넘치는지는 접힘이 펼쳐진 뒤(toggle)에 잰다(2026-12-29 점검 F15) — 누르자마자 읽으면 이를 수 있어 0 이 될 때까지 기다린다.
+    page.wait_for_selector('.option-comparison [role=region][tabindex="0"]')
     assert region.get_attribute('tabindex') == '0'
     fit = region.evaluate('''el=>{const box=el.getBoundingClientRect();return [...el.querySelectorAll('tbody tr')].map(row=>({head:row.children[0].tagName+'/'+row.children[0].scope,
       right:row.children[2].getBoundingClientRect().right,limit:box.right+0.5}))}''')

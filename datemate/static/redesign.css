@@ -564,7 +564,7 @@ html body > header nav > button.nav-results { display:none; }
 
 /* 10) 장소 카드 — 2026-11-25 상세 결과 시안(Downloads screencapture-gemini-…-09_51_31·09_51_44.png).
    만드는 곳: plan-detail.js renderDetail 의 장소 반복. 카드(.timeline-card) 하나 안에
-     위 줄 .stop-head(번호 · .timeline-stamp 시각 · 태그) / 아이콘 타일 .stop-kind | h4 · .stop-address · .stop-meta | 가격 .stop-price / 그 아래 전부(사진·방문 팁·단추).
+     위 줄 .stop-head(번호 · .timeline-stamp 시각 · 태그) / 아이콘 타일 .stop-kind | h3 · .stop-address · .stop-meta | 가격 .stop-price / 그 아래 전부(사진·방문 팁·단추).
    예전 배치(results.css '시각 도장'·'순번 동그라미'·'내용 칸': .stop 이 시각|레일|내용 세 칸 grid, 굵은 세로 레일 ::before)를 여기서 덮는다.
    예전으로 돌리려면 이 10) 블록을 지우고 plan-detail.js 의 카드 순서를 이 커밋 전으로 되돌린다.
    아이콘 타일 열 폭(56px)을 바꾸면 휴대폰 규칙의 44px 도 같이 본다. */
@@ -582,7 +582,7 @@ html body > header nav > button.nav-results { display:none; }
 /* 아이콘 타일 | 이름·주소·요약 | 가격 */
 .detail .stop .timeline-card>.stop-kind { grid-column:1; grid-row:2 / span 3; display:grid; place-items:center; width:56px; height:56px; border-radius:16px; }
 .detail .stop .timeline-card>.stop-kind svg { width:26px; height:26px; }
-.detail .stop .timeline-card>h4 { grid-column:2; grid-row:2; margin:0 0 2px; font-size:20px; }
+.detail .stop .timeline-card>h3 { grid-column:2; grid-row:2; margin:0 0 2px; font-size:20px; }
 .detail .stop .timeline-card>.stop-address { grid-column:2; grid-row:3; margin:0 0 2px; }
 .detail .stop .timeline-card>.stop-meta { grid-column:2; grid-row:4; margin:0 0 12px; font-size:14px; color:var(--muted); }
 .detail .stop .timeline-card>.stop-price { grid-column:3; grid-row:2 / span 3; display:flex; flex-direction:column; align-items:flex-end; margin:0; text-align:right; }
@@ -729,6 +729,21 @@ button.condition-chip[aria-expanded="true"] { box-shadow:0 0 0 3px var(--night-r
 .condition-area-picked:empty { display:none; }
 @media(max-width:600px) { .condition-area-search-row { flex-wrap:wrap; } .condition-area-search-row .condition-area-search { width:100%; margin-top:-4px; } }
 .results-actionbar { display:none; }
+/* 휴대폰 결과 화면의 「메뉴」 단추(plan-results.js, 2026-12-29 점검 F16): 아래 막대가 메뉴 바를 대신할 때만 머리글 빠른 검색 옆에 보인다.
+   누르면(body.results-menu-open) 막대 자리에 원래 메뉴 바가 나타나고 막대는 숨는다. 열린 동안은 고른 것의 남색(한 색 한 뜻). :where 는 이 규칙이 아래 열림·좁은 화면 규칙을 이기지 않게 한다. */
+.results-menu-toggle { display:none; }
+@media(max-width:720px) {
+  body.show-date-plan:has(:where(.results-area:not([hidden]) .results-actionbar:not([hidden]))) > header .results-menu-toggle { display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    flex:0 0 auto; min-width:44px; min-height:44px; margin:0 8px 0 0; padding:0 14px 0 12px; border:1px solid var(--hairline); border-radius:var(--radius-pill); background:var(--bg-surface);
+    color:var(--ink-secondary); font-size:14px; font-weight:700; white-space:nowrap; }
+  body.show-date-plan > header .results-menu-toggle[aria-expanded="true"] { border-color:var(--night); background:var(--night-soft); color:var(--night); }
+  body.show-date-plan.results-menu-open .results-area:not([hidden]) .results-actionbar:not([hidden]) { display:none; }
+  body.show-date-plan.results-menu-open > header nav { animation:results-menu-in .22s var(--ease-out); }
+}
+@media(max-width:360px) { body.show-date-plan > header .results-menu-toggle { padding:0 10px; } }
+@media(max-width:720px) and (prefers-reduced-motion:reduce) { body.show-date-plan.results-menu-open > header nav { animation:none; } }
+@keyframes results-menu-in { from { opacity:0; translate:0 10px; } }
+@media print { .results-menu-toggle { display:none; } }
 @media(max-width:720px) {
   /* 아래 막대: 떠 있는 유리(.glass, 흐림은 ::before). 막대 뒤 바탕색 그러데이션(::after — 막대 아래로 지나가는 글이 막대 둘레에서 바탕으로 녹는다,
      누름은 막대 단추에만), 내용은 막대 높이만큼 아래 여백(results-flow.css ⑥)을 두어 마지막 줄이 가려지지 않는다. */
@@ -736,7 +751,8 @@ button.condition-chip[aria-expanded="true"] { box-shadow:0 0 0 3px var(--night-r
     display:grid; grid-template-columns:1fr 1.2fr 1.2fr; gap:6px; padding:6px; border:0; border-radius:var(--radius-group); }
   .results-actionbar::after { content:''; position:absolute; z-index:-2; left:-12px; right:-12px; bottom:calc(-10px - env(safe-area-inset-bottom)); height:calc(100% + 56px + env(safe-area-inset-bottom));
     background:linear-gradient(transparent,var(--bg-canvas) 58%); pointer-events:none; }
-  body.show-date-plan:has(.results-area:not([hidden]) .results-actionbar:not([hidden])) > header nav { display:none; }
+  /* 「메뉴」 단추로 연 동안(body.results-menu-open)은 메뉴 바를 그대로 보인다(위 .results-menu-toggle). */
+  body.show-date-plan:not(.results-menu-open):has(.results-area:not([hidden]) .results-actionbar:not([hidden])) > header nav { display:none; }
   .results-actionbar button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:52px; margin:0; padding:4px 6px; border-radius:20px; font-size:15px; font-weight:800; white-space:nowrap; transition:scale .35s var(--spring); }
   .results-actionbar button:active { scale:.95; }
   .results-actionbar .results-actionbar-map { border:0; background:var(--bg-surface); color:var(--ink); }

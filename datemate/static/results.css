@@ -137,7 +137,7 @@
 
 /* ---------------------------------------------------------------- 일정의 장소 칸 (5-3c-1)
    만드는 곳: plan-detail.js renderDetail() — #plan-detail(.detail) 안의 article.stop 마다
-   .timeline-stamp(strong 도착 시각, small 떠나는 시각, .stop-number 순번) + .timeline-card(h4 장소 이름,
+   .timeline-stamp(strong 도착 시각, small 떠나는 시각, .stop-number 순번) + .timeline-card(h3 장소 이름,
    p.stop-meta(.step-category · .stop-cost · .stop-stay), 후기·출처·사진·블로그, div.actions 단추와 링크).
    배치(2026-12-28 iOS 느낌 개편): 왼쪽 레일 자리(--rail-gap) + 흰 카드(.timeline-card, 칸 안 배치는 redesign.css 10)). 시각·순번은 카드 머리 줄.
    레일은 공유 화면(shared.css)과 같은 방식 — 장소마다 그 시각 하늘 색(--rail-from → --rail-to, plan-detail.js paintRail)의 6px 띠가
@@ -162,7 +162,7 @@
 /* 시각 도장·순번 동그라미: 카드 머리 줄(redesign.css 10) .stop-head). 순번은 지도 번호와 같은 숫자. */
 .detail .timeline-stamp { min-width:0; text-align:left; font-variant-numeric:tabular-nums; }
 .detail .stop-number { display:grid; place-items:center; box-sizing:border-box; border-radius:50%; font-family:var(--font-head); font-weight:800; }
-.detail .timeline-card>h4 { margin:2px 0 6px; font-size:21px; line-height:1.4; letter-spacing:-.7px; color:var(--ink); overflow-wrap:anywhere; }
+.detail .timeline-card>h3 { margin:2px 0 6px; font-size:21px; line-height:1.4; letter-spacing:-.7px; color:var(--ink); overflow-wrap:anywhere; }
 /* 한 줄 요약: 분류 · 비용 · 머무는 시간 */
 .detail .stop-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:0 0 10px; font-size:15px; line-height:1.6; color:var(--ink); }
 .detail .stop-meta .step-category { margin:0; font-size:14px; padding:3px 10px; }
@@ -298,6 +298,11 @@
 main .meal-card h5 { margin:6px 0 9px; color:var(--ink); font-size:20px; line-height:1.5; }
 .meal-photo { min-width:0; }
 .meal-card-with-photo>.place-blogs { grid-column:1/-1; margin:0; }
+/* 사진 없는 식당의 '네이버 이미지 검색 결과' 접힘(place-photos.js placePhotoPanel 의 imageHost): 사진 칸 대신 카드 전체 폭의 자기 줄.
+   펼쳐도 [정보 | 사진] 줄 높이는 그대로라 옆 칸에 빈칸이 생기지 않고, 접힘 제목 줄도 제자리다. 비어 있으면(사진이 있는 식당) 줄을 두지 않는다. */
+.meal-card>.meal-images { grid-column:1/-1; min-width:0; }
+.meal-card>.meal-images:empty { display:none; }
+.meal-card>.meal-images>.naver-images { margin:0; }
 
 /* 단추 줄: 2칸, 「일정에 넣기」(.primary)는 한 줄 전체. 여백·글자 크기·모양의 !important 는 공통 단추 규칙(!important)을 이기던 값. */
 .meal-card .meal-actions { grid-column:1/-1; display:grid!important; grid-template-columns:1fr 1fr; gap:10px!important; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
@@ -368,7 +373,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .place-blogs>summary { min-height:44px; box-sizing:border-box; padding:12px; cursor:pointer; font-size:16px; font-weight:750; color:var(--ink)!important; }
 @media(max-width:600px) { .place-blogs>summary { font-size:14px; } }
 .place-blog-content { min-width:0; padding:0 12px 12px; }
-.place-blogs h5 { font-size:14px; margin:14px 0 6px; }
+.place-blogs :is(h4,h5) { font-size:14px; margin:14px 0 6px; }
 .blog-post-list { list-style:none; margin:0; padding:0; }
 /* 네이버 블로그 검색 결과 블록(place-blogs.js naverBlogBlock, 코스 조사 패널도 같은 블록): 출처 표시 + 받은 순서 그대로의 글 목록.
    제목·요약은 받은 글자 그대로 다 보여 준다(줄 수로 자르지 않음). 블록 뒤의 「더 보기」(.blog-more)는 블록 밖이다. */
@@ -449,9 +454,9 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .evidence-item { display:grid; grid-template-columns:auto auto minmax(0,1fr); align-items:baseline; gap:4px 10px; padding:10px 12px;
   border:1px solid var(--line); border-radius:12px; background:#fff; font-size:15px; line-height:1.6; }
 @media(max-width:480px) { .evidence-item { grid-template-columns:auto minmax(0,1fr); } }
-/* 확인이 필요한 항목은 노란 바탕, 테두리·모서리 없음. 같은 명시도의 .evidence-item 보다 뒤에 있어야 한다.
+/* 확인이 필요한 항목은 노란 바탕, 테두리 없음(모서리는 다른 항목과 같은 12px — 2026-12-29 점검 F11). 같은 명시도의 .evidence-item 보다 뒤에 있어야 한다.
    !important 는 line.css 의 경고 상자 목록(.warning 등)과 맞춘 값. */
-.evidence-check { border-radius:0; border:0!important; background:var(--warn-bg)!important; color:var(--ink)!important; }
+.evidence-check { border:0!important; background:var(--warn-bg)!important; color:var(--ink)!important; }
 .evidence-item strong { color:var(--ink); white-space:nowrap; }
 .evidence-text { min-width:0; color:var(--ink); overflow-wrap:anywhere; }
 @media(max-width:480px) { .evidence-text { grid-column:1 / -1; } }
@@ -566,7 +571,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .execution-summary .route-assumptions p { overflow-wrap:anywhere; }
 
 /* 결정 상자(이 코스로 할지, 함께 고르기, 짧은 설문) */
-.planning-decision { margin:22px 0 6px; padding:24px; border:0; border-radius:0; background:var(--platform); box-shadow:none; }
+.planning-decision { margin:22px 0 6px; padding:24px; border:0; border-radius:var(--radius-lg); background:var(--platform); box-shadow:none; }
 @media(max-width:480px) { .planning-decision { padding:18px; } }
 .planning-decision h3 { margin:0 0 8px; font-size:21px; line-height:1.5; letter-spacing:-0.5px; color:var(--ink); }
 /* 단추 줄의 display·gap·위 여백과 단추 안쪽 여백은 readability.css 의 .results-area .actions(…>:is(button,a))가 정한다
@@ -851,13 +856,14 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .detail .route-source-note { margin:0 0 12px; }
 
 /* 조건과 달라진 점: 노란 상자. 바탕·글자·테두리 !important 는 line.css 의 경고 상자 목록(.warning)과 맞춘 값. */
-.condition-differences { margin:14px 0; padding:14px; font-size:13px; line-height:1.7; border-radius:0;
+.condition-differences { margin:14px 0; padding:14px; font-size:13px; line-height:1.7; border-radius:var(--radius-lg);
   border:0!important; background:var(--warn-bg)!important; color:var(--ink)!important; }
 .condition-differences ul { margin:8px 0; padding-left:20px; }
 .condition-differences li { margin:5px 0; }
 /* 결과 맨 위의 상자: 여백을 줄여 접힌 줄 사이 간격을 좁힌다(2026-11-17 가독성 3단계). */
 #results>.condition-differences { padding:14px 16px!important; }
-#results>.condition-differences>strong { display:block; margin:0 0 4px; }
+/* 제목은 본문(15px)보다 크게(2026-12-29 점검 F12 — 예전 13px 은 본문보다 작아 제목으로 읽히지 않았다). */
+#results>.condition-differences>strong { display:block; margin:0 0 4px; font-size:16px; line-height:1.5; }
 #results>.condition-differences .condition-summary { margin:0 0 6px; }
 #results>.condition-differences ul { margin:4px 0; padding-left:18px; }
 #results>.condition-differences details { margin:4px 0; padding:8px 0; }
@@ -900,13 +906,14 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .delay-recovery-info { flex:1 1 14em; min-width:0; display:grid; gap:2px; }
 .delay-recovery-meta { font-size:14px; color:var(--muted); }
 /* 묶음 후보: 함께 바꾸거나 빼는 뒤 장소 안내(delay-check.js delayRecoveryBlock 의 also.text). 본문보다 눈에 띄게 — 한 번에 두 곳이 달라진다. */
-.delay-recovery-also { font-size:14px; padding:4px 8px; border-left:3px solid var(--status-warn-line); background:var(--status-warn-bg); color:var(--status-warn); overflow-wrap:anywhere; }
+/* 함께 바뀌는 곳 안내·적용 안내: 한쪽 굵은 띠 대신 옅은 바탕과 1px 테두리(2026-12-29 점검 F11). 뜻은 서버 글·적용 글이 전한다. */
+.delay-recovery-also { font-size:14px; padding:6px 10px; border:1px solid var(--status-warn-line); border-radius:var(--radius-md); background:var(--status-warn-bg); color:var(--status-warn); overflow-wrap:anywhere; }
 .delay-recovery-unchecked { justify-self:start; font-size:13px; padding:1px 6px; border-radius:6px; background:var(--status-warn-bg); color:var(--status-warn); }
 .delay-recovery button { min-height:44px; max-width:100%; white-space:normal; }
 .delay-recovery-skip { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; border-top:1px dashed var(--line); padding-top:8px; margin-top:6px; }
 .delay-recovery-skip p { flex:1 1 14em; min-width:0; }
 .delay-recovery-blocked { color:var(--ink); }
-.delay-recovery-notice { margin:8px 0; padding:8px 12px; border-left:4px solid var(--hong); background:var(--brand-soft); border-radius:6px; }
+.delay-recovery-notice { margin:8px 0; padding:8px 12px; border:1px solid var(--brand-border); background:var(--brand-soft); border-radius:var(--radius-md); }
 .delay-recovery-notice:focus { outline:2px solid var(--night); outline-offset:2px; }
 @media print { .delay-check { display:none; } }
 

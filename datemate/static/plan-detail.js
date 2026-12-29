@@ -241,10 +241,10 @@ function renderDetail() {
     box.append(paintRail(routeLine(p, i, `${p.legs[i].origin} → ${place.name}`), p, i ? p.timeline[i - 1]?.departure : p.conditions.start, arrive));
     // 2026-11-25 상세 결과 시안(Downloads screencapture-gemini-…-09_51_31·09_51_44.png)의 장소 카드. 카드 하나(.timeline-card) 안에
     //   ① 위 줄(.stop-head): 번호 동그라미 · 빨간 시각 '도착 – 떠남' · (머무는 분) · 오른쪽 태그(분류·실내/실외·예약 권장)
-    //   ② 아이콘 타일(.stop-kind) | 이름(h4) · 주소 · 한 줄 요약 | 오른쪽 가격(.stop-price)  ← redesign.css 10) 의 grid 로 배치
+    //   ② 아이콘 타일(.stop-kind) | 이름(h3) · 주소 · 한 줄 요약 | 오른쪽 가격(.stop-price)  ← redesign.css 10) 의 grid 로 배치
     //   ③ 사진 · 접힌 '방문 팁 & 블로그 요약'(추천 이유·확인, 후기에서 읽은 정보, 정보 출처, 메뉴, 블로그) · 단추 줄
     // 예전에는 시각·번호가 카드 왼쪽 세로줄(.timeline-stamp 가 .stop 의 첫 칸)에 있었다. 지금은 그 도장을 카드 안 위 줄로 옮겼다.
-    // 꼭 남길 것: .timeline-card>h4(지도·대화상자·지각 표시가 찾음, maps.js focusPlanStop·place-dialog.js·delay-check.js)와
+    // 꼭 남길 것: .timeline-card>h3(지도·대화상자·지각 표시가 찾음, maps.js focusPlanStop·place-dialog.js·delay-check.js)와
     // .timeline-stamp(지각 미리 보기가 밀린 시각을 붙임, delay-check.js delaySimRefresh). 둘 다 이름·위치(카드 안)를 바꾸면 그 파일도 고친다.
     const stop = paintRail(node('article', undefined, 'stop'), p, arrive, leave);
     // 등장 효과(새 코스를 처음 보일 때·코스를 바꿀 때만, 아래 entrance): 장소 카드가 차례로 들어온다. 순번은 results-flow.css 가 지연으로 쓴다.
@@ -272,7 +272,8 @@ function renderDetail() {
     // 순서 ↑/↓(2026-11-26 요구 문서 Phase 3): 서버가 같은 규칙으로 다시 계산해 새 코스로 저장(POST reorder manual) → 알림의 [되돌리기].
     const mover = orderButtons(p, i, place);
     // 2026-12-25 화면 개편: 두 단추 묶음은 위 줄에서 빼 '더보기'(stopMore) 맨 앞의 .stop-controls 에 담는다(아래 stopMore 호출).
-    body.append(head, stopKindIcon(place), node('h4', place.name));
+    // 장소 이름은 h3(2026-12-29 점검 F13: 상세 제목 h2 바로 아래 단계 — 예전 h4 는 한 단계를 건너뛰었다). 모양은 results.css·redesign.css 가 정한다.
+    body.append(head, stopKindIcon(place), node('h3', place.name));
     if (place.address) body.append(node('p', place.address, 'stop-address'));
     // 네이버 지역 검색으로 찾은 장소: '네이버 검색결과' 표시와 원본 링크(특약 1.1·1.2). 21일이 지나 지운 장소는 안내만.
     if (place.naver_expired) body.append(naverExpiredNote());
@@ -354,9 +355,12 @@ function renderDetail() {
       return;
     }
     if (p.conditions.mode === 'real' && hasPlaceMenu(place)) tipsBody.append(restaurantMenuPanel(place));
-    tipsBody.append(placeBlogPanel(place, p.conditions.mode));
+    // 카드 안 하위 제목(블로그·사진·이미지 검색 결과)은 장소 이름(h3) 아래 단계인 h4 로 만든다(다른 화면은 기본 h5 그대로).
+    tipsBody.append(placeBlogPanel(place, p.conditions.mode, 4));
     // 사진은 시안에 없지만 실제 장소에서는 고르는 데 중요해 접기 밖에 둔다(체험 코스는 '가상 장소 · 사진 없음' 한 줄).
-    body.append(placePhotoPanel(place, p.conditions.mode, false, true), tips, buttons, more);
+    body.append(placePhotoPanel(place, p.conditions.mode, false, true, {
+      level: 4
+    }), tips, buttons, more);
     stop.append(body);
     // 자동차로 도착하는 장소는 바로 아래에 근처 주차장을 둔다(일정·비용에는 넣지 않음).
     box.append(stop, paintRail(parkingPanel(p, i), p, leave), paintRail(mealSuggestionPanel(p, i), p, leave));
@@ -704,7 +708,8 @@ const STOP_KIND_ICONS = {
   cafe: '<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/>',
   meal: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
   art: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3-3a2 2 0 0 0-2.8 0L6 21"/>',
-  walk: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  // 산책은 나무(Lucide tree-deciduous, ISC). 2026-12-29 점검 F14: 예전 그림은 달이라 밤 일정처럼 보였다.
+  walk: '<path d="M8 19a4 4 0 0 1-2.24-7.32A3.5 3.5 0 0 1 9 6.03V6a3 3 0 1 1 6 0v.04a3.5 3.5 0 0 1 3.24 5.65A4 4 0 0 1 16 19Z"/><path d="M12 19v3"/>',
   make: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
   play: '<circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/>',
   rest: '<path d="M4 18v-6a8 8 0 0 1 16 0v6"/><path d="M4 18h16"/>',

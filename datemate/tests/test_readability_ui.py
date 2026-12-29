@@ -55,7 +55,9 @@ def test_readability_and_controls(audit_page,tmp_path):
     assert page.locator('.plan-option-tabs [aria-pressed=true] .selection-indicator').inner_text()=='선택됨'
     assert page.locator('.plan-option-tabs [aria-pressed=true]').get_attribute('data-option')=='2'
     assert page.locator('.map-option-tabs [aria-pressed=true]').get_attribute('data-map-option')=='2'
-    assert page.locator('.option-comparison [role=region]').get_attribute('tabindex')=='0'
+    # 2026-12-29 점검 F15: 비교 표의 Tab 멈춤(tabindex=0)은 표가 실제로 가로로 넘칠 때만 둔다(1440px 에서는 넘치지 않아 없다 — 전에는 늘 0).
+    region=page.locator('.option-comparison [role=region]')
+    assert region.get_attribute('tabindex')==('0' if region.evaluate('el=>el.scrollWidth>el.clientWidth+1') else None)
     page.locator('.execution-summary').scroll_into_view_if_needed()
     page.screenshot(path=str(output/'results-desktop.png'))
     for width in (1440,768,390,320):
