@@ -54,6 +54,21 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
   CI 주의: 화면 소스(주석 포함)에 새 한글 글자를 쓰면 test_core_fonts 의 core 글꼴 검사에 걸린다(PR #3 에서 '꺾' 하나로 실패).
     새 글자를 꼭 써야 하면 python scripts/build_core_fonts.py 로 woff2·line.css 를 다시 만들어 함께 커밋.
 
+135번째 배포(2026-12-29 19:04 Windows, main bd481a2 = PR #38 병합, Version c2792f16-0f21-42e7-99bd-e21425919141):
+  · 바뀐 것: 고른 표시가 원래 자리에서 새 자리로 유리처럼 미끄러짐(사용자 요청). 추천 계산·서버·API·DB 변경 없음.
+    ① 메뉴: 컴퓨터는 .nav-indicator, 휴대폰 하단 바는 nav::after 가 옮겨 다님(static/header-mode.js placeNavIndicator).
+    ② 칩·탭·코스 카드: 이동하는 0.42초 동안만 .slide-mark/.slide-bed 를 그리고 지움(static/slide-mark.js, 모양은 material.css 5)).
+    ③ 새 흐림 없음. 움직임 줄이기·강제 색상 설정이면 이동 없이 바로 바뀜. 설계 docs/superpowers/specs/2026-12-29-glass-slide-marks-design.md.
+  · 테스트: Linux(Docker, Chromium) 전체 1,999 통과·5 건너뜀, PR 필수 검사 5개 통과, test:security 27 통과.
+    첫 CI 가 100분 동안 멈춤 — 컴퓨터 메뉴 표시의 넓은 그림자가 메뉴 밖으로 번져 글꼴 교체 전후 사진이 30픽셀(1/255) 달랐고(Linux Chromium 에서만),
+    pytest 가 두 사진의 차이를 글로 풀다 끝나지 않음. 그림자를 메뉴 안으로 줄이고(--glass-mark-edge-near), 테스트는 비교 결과만 assert 하게 고침.
+  · CI 바뀜(PR #39): 전체 테스트를 저장소 종류마다 6묶음으로 나눔(약 50분 → 13분, 묶음마다 30분 제한). push 는 main 만, PR 은 한 번만 검사.
+    필수 검사 test (sqlite)·test (postgres)는 모든 묶음이 통과해야 통과(한 묶음을 일부러 실패시켜 병합이 막히는 것 확인).
+  · 운영 확인: (19:19, 15분 접속 없이 둔 뒤 1440px·390px, WebKit 390px) 메뉴·칩·탭 이동, 추천 3안(8.5초·7.2초), 장소 상세, 지도 작동. 페이지 오류 0, 가로 넘침 0,
+      FCP 1.4초, 밀림 390px 0.077·1440px 0.059(첫 화면). 새 문제는 QA-45(브라우저를 새로 켠 뒤 예산 칩의 첫 이동이 0.15~0.19초 끊김, 낮음) 하나.
+      보고서 datemate/docs/QA_REPORT-2026-12-29-7th.ko.md.
+  · 되돌리는 법: npx wrangler rollback 65c43f5d-90cf-4bdd-9ba8-8211f8abad67(134차).
+
 134번째 배포(2026-12-29 03:06 Windows, main b1ec12c = PR #36 병합(#35 포함), Version 65c43f5d-90cf-4bdd-9ba8-8211f8abad67):
   · 바뀐 것 ① 운영 근거 10건(Q12592360 대한민국역사박물관·Q97205213 서울공예박물관) checked_at 2026-12-02 → 2026-12-28. 값 변경 없음. 2027-01-27 까지 유효.
        공예박물관은 2027-01 부터 전시1동만 화·수·금·토·일 21시까지, 전시2·3동은 18시라 18시 기준을 그대로 둠. 1월 1일 휴관은 operating_facts.json 에 이미 있음.
