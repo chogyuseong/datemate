@@ -7,7 +7,7 @@
 (1인 개발 · 2026-10 ~ 2026-12 · Cloudflare Containers + PostgreSQL로 운영 중)
 
 <p>
-  <img src="docs/images/result-1440.png" alt="추천 결과 화면: 코스 3개 비교, 조건 충족 배지, 코스 지도와 예산 카드" width="72%">
+  <img src="docs/images/result-1440.png" alt="추천 결과 화면: 코스 3개 비교, 조건 충족 배지, 코스 지도" width="72%">
   <img src="docs/images/result-390.png" alt="휴대폰 추천 결과 화면" width="24%">
 </p>
 
@@ -94,22 +94,22 @@ flowchart LR
 
 ## 품질 관리
 
-- **CI(GitHub Actions):** 모든 push와 PR에서 다음을 실행합니다.
-  - 같은 테스트를 **SQLite와 PostgreSQL 양쪽**에서 실행
+- **CI(GitHub Actions):** 모든 PR과 main 병합에서 다음을 실행합니다.
+  - 같은 테스트를 **SQLite와 PostgreSQL 양쪽**에서 실행. 각각 6묶음으로 나눠 동시에 돌려 약 50분에서 약 13분으로 줄였고, 한 묶음이라도 실패하면 병합할 수 없습니다
   - 컨테이너 통합 검사
   - Worker 단위 테스트
   - 코드 포맷과 린트(ruff) 검사
   - 의존성 취약점 검사(`pip-audit`, `npm audit`)
-- **테스트:** pytest 테스트 1,720개와 Worker 테스트 27개. API 단위 테스트부터 Playwright로 실제 브라우저를 띄우는 화면 테스트까지 포함합니다.
-- **운영 QA:** 배포된 서비스를 기준으로 QA 보고서를 쓰고 심각도별로 고쳤습니다([11-25 보고서](datemate/docs/QA_REPORT-2026-11-25.ko.md), [11-27 보고서](datemate/docs/QA_REPORT-2026-11-27.ko.md)).
+- **테스트:** pytest 테스트 2,004개와 Worker 테스트 27개. API 단위 테스트부터 Playwright로 실제 브라우저를 띄우는 화면 테스트까지 포함합니다.
+- **운영 QA:** 배포된 서비스를 기준으로 QA 보고서를 쓰고 심각도별로 고쳤습니다([11-25 보고서](datemate/docs/QA_REPORT-2026-11-25.ko.md), [11-27 보고서](datemate/docs/QA_REPORT-2026-11-27.ko.md), 최근 [12-29 보고서](datemate/docs/QA_REPORT-2026-12-29-7th.ko.md)).
 - **알려진 한계:** 이동 시간과 비용에는 추정이 섞여 있고, 영업시간·휴무·실시간 가격은 보장하지 않습니다. 아이폰 실기기 전체 검증은 끝내지 못했습니다. 자세한 내용은 [한계](datemate/docs/limitations.md)에 있습니다.
 
 ## 개발 방식
 
 - 구현에는 AI 코딩 도구(Claude Code)를 적극적으로 썼습니다. 그래서 AI가 만든 결과를 **테스트와 측정으로 확인한 뒤에만 반영**하는 것을 원칙으로 했습니다.
-  - 모든 push에서 CI(SQLite·PostgreSQL 테스트, 포맷·린트, 보안 검사)가 돌고, 병합 전에 그 결과를 확인합니다.
+  - 모든 PR에서 CI(SQLite·PostgreSQL 테스트, 포맷·린트, 보안 검사)가 돌고, 병합 전에 그 결과를 확인합니다.
   - 성능 개선은 전후를 측정해서 효과가 있을 때만 반영했습니다. 효과가 없던 시도도 기록으로 남겼습니다.
-- 2026-11-22부터는 큰 기능을 **설계 문서(spec) → 구현 계획 → 구현 → 테스트** 순서로 진행했습니다. 지각 복구, 축제 끼워 넣기, 순서 제안 등 10건의 설계 문서가 [docs/superpowers/specs](docs/superpowers/specs)에 있습니다.
+- 2026-11-22부터는 큰 기능을 **설계 문서(spec) → 구현 계획 → 구현 → 테스트** 순서로 진행했습니다. 지각 복구, 축제 끼워 넣기, 순서 제안 등 14건의 설계 문서가 [docs/superpowers/specs](docs/superpowers/specs)에 있습니다.
 - 외부 API 약관은 직접 검토하고, 해석이 애매한 부분은 네이버에 서면으로 질의했습니다([질의 초안](datemate/docs/naver-terms-inquiry-draft-2026-11-20.ko.md)).
 - 큰 변경 뒤에는 전체 점검을 따로 하고, 발견한 문제를 심각도별로 고쳤습니다([전체 점검 보고서](docs/reviews/2026-11-24-full-review.md)).
 
