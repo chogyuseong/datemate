@@ -262,6 +262,8 @@ footer .footer-privacy:focus-visible { outline:2px solid var(--brand-ink); outli
   html.dock-mini body > header nav > :not(.active) { display:none; }
   html.dock-mini body > header nav > .active { width:52px; min-height:52px; padding:0; border-radius:50%; }
   html.dock-mini body > header nav > .active > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  /* 고른 칸 표시(redesign.css 3) nav::after)는 동그라미에서는 감춘다 — 펴지면 header-mode.js 가 다시 재고 그 자리에 나타난다. */
+  html.dock-mini body > header nav::after { opacity:0; }
   html.dock-mini #conditions .plan-submit-bar { bottom:calc(10px + env(safe-area-inset-bottom)); margin-left:calc(84px - var(--gutter)); padding-left:6px; }
   html.dock-mini #conditions .plan-submit-summary { display:none; }
   /* 붙어 있는 추천 줄과 아래 메뉴 사이로 뒤 글자가 비치지 않게, 줄 위 24px 부터 화면 아래까지 바탕색 그라데이션(줄의 유리 ::before 아래, 줄 높이 가운데부터 불투명).

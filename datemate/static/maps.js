@@ -64,7 +64,11 @@ function renderPlanMapCard(){
       selected=plan;locks=new Set(Object.keys(plan.conditions.locked||{}).map(Number));
       api('/plans/'+plan.id+'/feedback',{kind:'selection'}).catch(()=>{});
       // 코스를 바꾸면 장소 카드·지도 표시가 차례로 들어온다(plan-detail.js markStopEntrance, 2026-12-25 화면 개편 — 코스 탭과 같게).
+      // 누른 순간 지도 카드를 새로 그리므로, 그리기 전 고른 탭 자리에서 새 카드의 고른 탭으로 표시를 옮긴다(slide-mark.js).
+      const oldTabs=tab.parentElement,oldOn=oldTabs?.querySelector(':scope>button[aria-pressed="true"]'),slideFrom=typeof SlideMark!=='undefined'&&oldOn?SlideMark.box(oldTabs,oldOn):null,slideInk=slideFrom?getComputedStyle(tab).color:'';
       markStopEntrance();renderResults();renderDetail();
+      const newTabs=document.querySelector('.plan-map-card .map-option-tabs');
+      if(slideFrom&&newTabs)SlideMark.move(newTabs,slideFrom,newTabs.querySelector(':scope>button[aria-pressed="true"]'),{key:'.plan-map-card .map-option-tabs',ink:slideInk});
       // 지도 카드가 새로 그려져 누른 탭이 사라지므로 새 카드의 고른 코스 탭으로 포커스를 돌린다. 다시 그린 직후에 바로 한 번
       // (그사이 포커스가 BODY 에 머물지 않게), 스크롤을 되돌린 다음 화면 갱신에서 한 번 더(2026-11-25 운영 QA-04).
       const focusTab=()=>{const tab=document.querySelector('.plan-map-card .map-option-tabs > button[aria-pressed="true"]');if(tab&&document.activeElement!==tab)tab.focus({preventScroll:true});};

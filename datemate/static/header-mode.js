@@ -66,7 +66,36 @@
   // 메뉴 미끄럼 표시(2026-11-26 시안 '상단 내비게이션의 활성 탭 필이 부드럽게 슬라이딩'). 데스크톱 메뉴에서 고른 칸 뒤에 흰 알약 하나를 두고
   // 고른 칸이 바뀌면 그 자리로 옮긴다(redesign.css 17) 의 transition). 표시는 메뉴(nav) 밖, 머리글의 자식으로 둔다 — 메뉴 안 항목 수를
   // 세는 테스트·화면 읽기 순서를 바꾸지 않으려고. 위치 = 메뉴의 위치(offsetLeft/Top, 머리글 기준) + 고른 칸의 위치(메뉴 기준).
-  // 휴대폰 하단 바(720px 이하)는 CSS 가 표시를 숨기고 예전 모양을 쓴다.
+  // 휴대폰 하단 바(720px 이하)의 표시는 메뉴의 ::after(유리 메뉴는 isolation 이라 .nav-indicator 는 글자 위로 올라온다). 자리는 메뉴의 인라인 변수 --mark-*.
+  // 2026-12-29 유리 이동 표시(docs/superpowers/specs/2026-12-29-glass-slide-marks-design.md): 고른 칸이 바뀔 때만 미끄러지고 살짝 늘어난다
+  // (그동안 is-gliding·mark-glide, redesign.css 17)·3)). 첫 배치·크기 변화는 바로. 위치는 translate 속성 — scale 이 이동 거리까지 늘리지 않게.
+  let markOn = null, glideTimer = 0, glideAgain = false;
+  // 메뉴가 동그라미로 줄었다 펴지면(html.dock-mini) 다시 잰다. ResizeObserver 는 쓰지 않는다 — 전체 화면 사진·창 크기 변화 때마다 불려 다시 그렸다(창 크기는 resize 가 맡는다).
+  let mini = null;
+  const dockWatch = new MutationObserver(() => { const now = document.documentElement.classList.contains('dock-mini'); if (now !== mini) { mini = now; placeNavIndicator(); } });
+  function setVar(element, name, value) { if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value); }
+  // 보이던 표시만 미끄러진다(숨어 있던 표시가 옛 자리에서 날아오지 않게). mark-again: 이름만 다른 같은 움직임 — 늘어남을 다시 시작한다.
+  // 칸 글자색도 표시가 반쯤 왔을 때 바뀐다 — 새 칸이 표시보다 먼저 진해지지 않게(전환은 색을 바꾸기 전에 스타일을 읽는 길이 있어 Web Animations 로).
+  let inks = [];
+  function glideInk(from, to, time) {
+    for (const ink of inks) ink.cancel();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { inks = []; return; }
+    const on = getComputedStyle(to).color, off = getComputedStyle(from).color;
+    const swap = (a, b) => [{ color: a }, { color: a, offset: 0.3 }, { color: b, offset: 0.5 }, { color: b }];
+    inks = [to.animate(swap(off, on), time), from.animate(swap(on, off), time)];
+  }
+  function glide(nav, phoneShown, mark, deskShown, on) {
+    glideAgain = !glideAgain;
+    for (const [element, shown, name] of [[nav, phoneShown, 'mark-glide'], [mark, deskShown, 'is-gliding']]) {
+      if (!shown) continue;
+      element.classList.add(name);
+      element.classList.toggle('mark-again', glideAgain);
+    }
+    clearTimeout(glideTimer);
+    const time = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--slide-time')) || 420;
+    if ((phoneShown || deskShown) && markOn && on) glideInk(markOn, on, time);
+    glideTimer = setTimeout(() => { nav.classList.remove('mark-glide', 'mark-again'); mark.classList.remove('is-gliding', 'mark-again'); }, time + 60);
+  }
   function placeNavIndicator() {
     const nav = document.querySelector('body > header nav');
     if (!nav) return;
@@ -77,15 +106,25 @@
       mark.setAttribute('aria-hidden', 'true');
       nav.after(mark); // 메뉴 뒤에 둬야 메뉴 바탕(회색) 위, 글자(z-index 1) 아래에 그려진다.
       nav.classList.add('has-indicator');
+      mini = document.documentElement.classList.contains('dock-mini');
+      dockWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     }
     const on = nav.querySelector(':scope > .active');
+    const shown = !!on && on.offsetWidth > 0;
+    if (shown && markOn && markOn !== on && markOn.isConnected) glide(nav, nav.style.getPropertyValue('--mark-on') === '1', mark, mark.style.opacity === '1', on);
+    if (shown) markOn = on;
+    setVar(nav, '--mark-on', shown ? '1' : '0');
+    if (shown) {
+      setVar(nav, '--mark-x', on.offsetLeft + 'px'); setVar(nav, '--mark-y', on.offsetTop + 'px');
+      setVar(nav, '--mark-w', on.offsetWidth + 'px'); setVar(nav, '--mark-h', on.offsetHeight + 'px');
+    }
     // 숨길 때는 위치도 지운다 — 넓은 화면에서 잰 위치(가운데 둔 메뉴는 오른쪽으로 700px 넘게)가 남아 있으면 휴대폰 폭에서 다시 넓힐 때
     // resize 처리 전 한 순간 화면 밖으로 나가 가로 스크롤이 생긴다(2026-12-25 tests/test_functional_audit.py 둘러보기 768px).
-    if (!on || !on.offsetWidth || getComputedStyle(mark).display === 'none') { mark.style.opacity = '0'; mark.style.transform = ''; mark.style.width = '0'; return; }
+    if (!shown || getComputedStyle(mark).display === 'none') { mark.style.opacity = '0'; mark.style.translate = ''; mark.style.width = '0'; return; }
     mark.style.opacity = '1';
     mark.style.width = on.offsetWidth + 'px';
     mark.style.height = on.offsetHeight + 'px';
-    mark.style.transform = `translate(${nav.offsetLeft + on.offsetLeft}px, ${nav.offsetTop + on.offsetTop}px)`;
+    mark.style.translate = `${nav.offsetLeft + on.offsetLeft}px ${nav.offsetTop + on.offsetTop}px`;
   }
   addEventListener('resize', placeNavIndicator);
   document.fonts?.ready?.then(placeNavIndicator);

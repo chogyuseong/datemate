@@ -69,6 +69,8 @@ def test_switching_course_switches_the_sky_with_a_shape_difference(audit_page):
     tabs.nth(1).click()
     wait_for_selected_detail(page)
     assert page.get_attribute('#planner-section', 'data-sky') == expected_stage(page)
+    # 2026-12-29 유리 이동 표시: 고른 카드의 고리는 이동하는 동안(약 0.4초) 떠다니는 고리(.slide-mark)가 대신 그린다 — 멈춘 뒤의 모양을 본다.
+    page.wait_for_function("!document.querySelector('.slide-mark')")
     # 고른 코스는 색만이 아니라 모양으로도 다르다: 테두리 고리 두께·위로 뜬 자리·'선택됨' 알약.
     shapes = page.evaluate("""[...document.querySelectorAll('#results .plan-option-tabs > button')].map(b=>{const s=getComputedStyle(b);
       return {pressed:b.getAttribute('aria-pressed'),ring:s.borderTopColor,transform:s.translate,pill:!!b.querySelector('.selection-indicator')}})""")
