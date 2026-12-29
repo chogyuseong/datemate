@@ -1,0 +1,677 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T20:09:33+09:00",
+  "title": "Design System: 데이트메이트",
+  "extensions": {
+    "colorMeta": {
+      "sunset-coral": {
+        "role": "primary",
+        "displayName": "노을 산호",
+        "canonical": "#FC656D",
+        "tonalRamp": [
+          "oklch(15% 0.074 20)",
+          "oklch(27% 0.129 20)",
+          "oklch(39% 0.166 20)",
+          "oklch(51% 0.184 20)",
+          "oklch(63% 0.184 20)",
+          "oklch(75% 0.148 20)",
+          "oklch(87% 0.083 20)",
+          "oklch(95% 0.037 20)"
+        ]
+      },
+      "sunset-coral-hover": {
+        "role": "primary",
+        "displayName": "sunset-coral-hover",
+        "canonical": "#EE4A58",
+        "tonalRamp": [
+          "oklch(15% 0.080 20)",
+          "oklch(27% 0.140 20)",
+          "oklch(39% 0.180 20)",
+          "oklch(51% 0.200 20)",
+          "oklch(63% 0.200 20)",
+          "oklch(75% 0.160 20)",
+          "oklch(87% 0.090 20)",
+          "oklch(95% 0.040 20)"
+        ]
+      },
+      "on-coral": {
+        "role": "primary",
+        "displayName": "on-coral",
+        "canonical": "#12132A",
+        "tonalRamp": [
+          "oklch(15% 0.018 280)",
+          "oklch(27% 0.032 280)",
+          "oklch(39% 0.041 280)",
+          "oklch(51% 0.046 280)",
+          "oklch(63% 0.046 280)",
+          "oklch(75% 0.036 280)",
+          "oklch(87% 0.020 280)",
+          "oklch(95% 0.009 280)"
+        ]
+      },
+      "coral-ink": {
+        "role": "primary",
+        "displayName": "산호 잉크",
+        "canonical": "#C61B49",
+        "tonalRamp": [
+          "oklch(15% 0.080 14)",
+          "oklch(27% 0.140 14)",
+          "oklch(39% 0.180 14)",
+          "oklch(51% 0.201 14)",
+          "oklch(63% 0.201 14)",
+          "oklch(75% 0.160 14)",
+          "oklch(87% 0.090 14)",
+          "oklch(95% 0.040 14)"
+        ]
+      },
+      "coral-soft": {
+        "role": "primary",
+        "displayName": "coral-soft",
+        "canonical": "#FEF0F0",
+        "tonalRamp": [
+          "oklch(15% 0.006 17)",
+          "oklch(27% 0.011 17)",
+          "oklch(39% 0.014 17)",
+          "oklch(51% 0.015 17)",
+          "oklch(63% 0.015 17)",
+          "oklch(75% 0.012 17)",
+          "oklch(87% 0.007 17)",
+          "oklch(95% 0.003 17)"
+        ]
+      },
+      "night-sky": {
+        "role": "secondary",
+        "displayName": "밤하늘",
+        "canonical": "#2B2E65",
+        "tonalRamp": [
+          "oklch(15% 0.038 278)",
+          "oklch(27% 0.067 278)",
+          "oklch(39% 0.086 278)",
+          "oklch(51% 0.095 278)",
+          "oklch(63% 0.095 278)",
+          "oklch(75% 0.076 278)",
+          "oklch(87% 0.043 278)",
+          "oklch(95% 0.019 278)"
+        ]
+      },
+      "night-sky-hover": {
+        "role": "secondary",
+        "displayName": "night-sky-hover",
+        "canonical": "#1E1F4F",
+        "tonalRamp": [
+          "oklch(15% 0.034 278)",
+          "oklch(27% 0.060 278)",
+          "oklch(39% 0.078 278)",
+          "oklch(51% 0.086 278)",
+          "oklch(63% 0.086 278)",
+          "oklch(75% 0.069 278)",
+          "oklch(87% 0.039 278)",
+          "oklch(95% 0.017 278)"
+        ]
+      },
+      "night-sky-soft": {
+        "role": "secondary",
+        "displayName": "night-sky-soft",
+        "canonical": "#EEEFFA",
+        "tonalRamp": [
+          "oklch(15% 0.006 282)",
+          "oklch(27% 0.010 282)",
+          "oklch(39% 0.013 282)",
+          "oklch(51% 0.015 282)",
+          "oklch(63% 0.015 282)",
+          "oklch(75% 0.012 282)",
+          "oklch(87% 0.007 282)",
+          "oklch(95% 0.003 282)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "바탕",
+        "canonical": "#F2F2F7",
+        "tonalRamp": [
+          "oklch(15% 0.003 286)",
+          "oklch(27% 0.005 286)",
+          "oklch(39% 0.006 286)",
+          "oklch(51% 0.007 286)",
+          "oklch(63% 0.007 286)",
+          "oklch(75% 0.005 286)",
+          "oklch(87% 0.003 286)",
+          "oklch(95% 0.001 286)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "카드",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(27% 0.000 90)",
+          "oklch(39% 0.000 90)",
+          "oklch(51% 0.000 90)",
+          "oklch(63% 0.000 90)",
+          "oklch(75% 0.000 90)",
+          "oklch(87% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "subtle": {
+        "role": "neutral",
+        "displayName": "subtle",
+        "canonical": "#EFEFF4",
+        "tonalRamp": [
+          "oklch(15% 0.003 286)",
+          "oklch(27% 0.005 286)",
+          "oklch(39% 0.006 286)",
+          "oklch(51% 0.007 286)",
+          "oklch(63% 0.007 286)",
+          "oklch(75% 0.005 286)",
+          "oklch(87% 0.003 286)",
+          "oklch(95% 0.001 286)"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "hover",
+        "canonical": "#EAEAEF",
+        "tonalRamp": [
+          "oklch(15% 0.003 286)",
+          "oklch(27% 0.005 286)",
+          "oklch(39% 0.006 286)",
+          "oklch(51% 0.007 286)",
+          "oklch(63% 0.007 286)",
+          "oklch(75% 0.005 286)",
+          "oklch(87% 0.003 286)",
+          "oklch(95% 0.001 286)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "글자",
+        "canonical": "#171928",
+        "tonalRamp": [
+          "oklch(15% 0.012 278)",
+          "oklch(27% 0.021 278)",
+          "oklch(39% 0.027 278)",
+          "oklch(51% 0.030 278)",
+          "oklch(63% 0.030 278)",
+          "oklch(75% 0.024 278)",
+          "oklch(87% 0.013 278)",
+          "oklch(95% 0.006 278)"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "보조 글자",
+        "canonical": "#515465",
+        "tonalRamp": [
+          "oklch(15% 0.011 277)",
+          "oklch(27% 0.020 277)",
+          "oklch(39% 0.025 277)",
+          "oklch(51% 0.028 277)",
+          "oklch(63% 0.028 277)",
+          "oklch(75% 0.022 277)",
+          "oklch(87% 0.013 277)",
+          "oklch(95% 0.006 277)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "ink-muted",
+        "canonical": "#7D7F8E",
+        "tonalRamp": [
+          "oklch(15% 0.009 280)",
+          "oklch(27% 0.016 280)",
+          "oklch(39% 0.021 280)",
+          "oklch(51% 0.023 280)",
+          "oklch(63% 0.023 280)",
+          "oklch(75% 0.018 280)",
+          "oklch(87% 0.010 280)",
+          "oklch(95% 0.005 280)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "line",
+        "canonical": "#E1E1E8",
+        "tonalRamp": [
+          "oklch(15% 0.004 286)",
+          "oklch(27% 0.007 286)",
+          "oklch(39% 0.008 286)",
+          "oklch(51% 0.009 286)",
+          "oklch(63% 0.009 286)",
+          "oklch(75% 0.008 286)",
+          "oklch(87% 0.004 286)",
+          "oklch(95% 0.002 286)"
+        ]
+      },
+      "field-line": {
+        "role": "neutral",
+        "displayName": "field-line",
+        "canonical": "#838594",
+        "tonalRamp": [
+          "oklch(15% 0.009 280)",
+          "oklch(27% 0.016 280)",
+          "oklch(39% 0.020 280)",
+          "oklch(51% 0.023 280)",
+          "oklch(63% 0.023 280)",
+          "oklch(75% 0.018 280)",
+          "oklch(87% 0.010 280)",
+          "oklch(95% 0.005 280)"
+        ]
+      },
+      "safe": {
+        "role": "status",
+        "displayName": "safe",
+        "canonical": "#04764C",
+        "tonalRamp": [
+          "oklch(15% 0.045 160)",
+          "oklch(27% 0.079 160)",
+          "oklch(39% 0.101 160)",
+          "oklch(51% 0.112 160)",
+          "oklch(63% 0.112 160)",
+          "oklch(75% 0.090 160)",
+          "oklch(87% 0.051 160)",
+          "oklch(95% 0.022 160)"
+        ]
+      },
+      "safe-soft": {
+        "role": "status",
+        "displayName": "safe-soft",
+        "canonical": "#E9F9EF",
+        "tonalRamp": [
+          "oklch(15% 0.009 159)",
+          "oklch(27% 0.015 159)",
+          "oklch(39% 0.019 159)",
+          "oklch(51% 0.021 159)",
+          "oklch(63% 0.021 159)",
+          "oklch(75% 0.017 159)",
+          "oklch(87% 0.010 159)",
+          "oklch(95% 0.004 159)"
+        ]
+      },
+      "info": {
+        "role": "status",
+        "displayName": "info",
+        "canonical": "#0568A4",
+        "tonalRamp": [
+          "oklch(15% 0.049 245)",
+          "oklch(27% 0.086 245)",
+          "oklch(39% 0.111 245)",
+          "oklch(51% 0.124 245)",
+          "oklch(63% 0.124 245)",
+          "oklch(75% 0.099 245)",
+          "oklch(87% 0.056 245)",
+          "oklch(95% 0.025 245)"
+        ]
+      },
+      "info-soft": {
+        "role": "status",
+        "displayName": "info-soft",
+        "canonical": "#ECF6FF",
+        "tonalRamp": [
+          "oklch(15% 0.006 245)",
+          "oklch(27% 0.011 245)",
+          "oklch(39% 0.014 245)",
+          "oklch(51% 0.016 245)",
+          "oklch(63% 0.016 245)",
+          "oklch(75% 0.013 245)",
+          "oklch(87% 0.007 245)",
+          "oklch(95% 0.003 245)"
+        ]
+      },
+      "warn": {
+        "role": "status",
+        "displayName": "warn",
+        "canonical": "#965802",
+        "tonalRamp": [
+          "oklch(15% 0.047 64)",
+          "oklch(27% 0.082 64)",
+          "oklch(39% 0.105 64)",
+          "oklch(51% 0.116 64)",
+          "oklch(63% 0.116 64)",
+          "oklch(75% 0.093 64)",
+          "oklch(87% 0.052 64)",
+          "oklch(95% 0.023 64)"
+        ]
+      },
+      "warn-soft": {
+        "role": "status",
+        "displayName": "warn-soft",
+        "canonical": "#FFF3D5",
+        "tonalRamp": [
+          "oklch(15% 0.016 89)",
+          "oklch(27% 0.029 89)",
+          "oklch(39% 0.037 89)",
+          "oklch(51% 0.041 89)",
+          "oklch(63% 0.041 89)",
+          "oklch(75% 0.033 89)",
+          "oklch(87% 0.019 89)",
+          "oklch(95% 0.008 89)"
+        ]
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "danger",
+        "canonical": "#A50F11",
+        "tonalRamp": [
+          "oklch(15% 0.072 28)",
+          "oklch(27% 0.126 28)",
+          "oklch(39% 0.162 28)",
+          "oklch(51% 0.180 28)",
+          "oklch(63% 0.180 28)",
+          "oklch(75% 0.144 28)",
+          "oklch(87% 0.081 28)",
+          "oklch(95% 0.036 28)"
+        ]
+      },
+      "danger-soft": {
+        "role": "status",
+        "displayName": "danger-soft",
+        "canonical": "#FEEEEC",
+        "tonalRamp": [
+          "oklch(15% 0.007 26)",
+          "oklch(27% 0.012 26)",
+          "oklch(39% 0.016 26)",
+          "oklch(51% 0.018 26)",
+          "oklch(63% 0.018 26)",
+          "oklch(75% 0.014 26)",
+          "oklch(87% 0.008 26)",
+          "oklch(95% 0.004 26)"
+        ]
+      },
+      "cafe": {
+        "role": "tertiary",
+        "displayName": "cafe",
+        "canonical": "#B96A00",
+        "tonalRamp": [
+          "oklch(15% 0.055 62)",
+          "oklch(27% 0.097 62)",
+          "oklch(39% 0.124 62)",
+          "oklch(51% 0.138 62)",
+          "oklch(63% 0.138 62)",
+          "oklch(75% 0.110 62)",
+          "oklch(87% 0.062 62)",
+          "oklch(95% 0.028 62)"
+        ]
+      },
+      "food": {
+        "role": "tertiary",
+        "displayName": "food",
+        "canonical": "#940015",
+        "tonalRamp": [
+          "oklch(15% 0.068 25)",
+          "oklch(27% 0.119 25)",
+          "oklch(39% 0.153 25)",
+          "oklch(51% 0.170 25)",
+          "oklch(63% 0.170 25)",
+          "oklch(75% 0.136 25)",
+          "oklch(87% 0.077 25)",
+          "oklch(95% 0.034 25)"
+        ]
+      },
+      "exhibition": {
+        "role": "tertiary",
+        "displayName": "exhibition",
+        "canonical": "#A473EE",
+        "tonalRamp": [
+          "oklch(15% 0.072 300)",
+          "oklch(27% 0.126 300)",
+          "oklch(39% 0.162 300)",
+          "oklch(51% 0.180 300)",
+          "oklch(63% 0.180 300)",
+          "oklch(75% 0.144 300)",
+          "oklch(87% 0.081 300)",
+          "oklch(95% 0.036 300)"
+        ]
+      },
+      "walk": {
+        "role": "tertiary",
+        "displayName": "walk",
+        "canonical": "#049675",
+        "tonalRamp": [
+          "oklch(15% 0.047 170)",
+          "oklch(27% 0.083 170)",
+          "oklch(39% 0.106 170)",
+          "oklch(51% 0.118 170)",
+          "oklch(63% 0.118 170)",
+          "oklch(75% 0.094 170)",
+          "oklch(87% 0.053 170)",
+          "oklch(95% 0.024 170)"
+        ]
+      },
+      "activity": {
+        "role": "tertiary",
+        "displayName": "activity",
+        "canonical": "#005BB3",
+        "tonalRamp": [
+          "oklch(15% 0.063 255)",
+          "oklch(27% 0.111 255)",
+          "oklch(39% 0.142 255)",
+          "oklch(51% 0.158 255)",
+          "oklch(63% 0.158 255)",
+          "oklch(75% 0.126 255)",
+          "oklch(87% 0.071 255)",
+          "oklch(95% 0.032 255)"
+        ]
+      },
+      "festival": {
+        "role": "tertiary",
+        "displayName": "festival",
+        "canonical": "#6D3562",
+        "tonalRamp": [
+          "oklch(15% 0.040 335)",
+          "oklch(27% 0.070 335)",
+          "oklch(39% 0.090 335)",
+          "oklch(51% 0.100 335)",
+          "oklch(63% 0.100 335)",
+          "oklch(75% 0.080 335)",
+          "oklch(87% 0.045 335)",
+          "oklch(95% 0.020 335)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "첫 화면 제목 하나"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "결과 화면 제목"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "장소 이름, 카드 제목"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "설명 글"
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "단추, 칩, 탭"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "보조 설명과 표시"
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-card",
+        "value": "0 1px 2px rgba(23, 25, 40, 0.04), 0 4px 12px rgba(23, 25, 40, 0.03)",
+        "purpose": "카드"
+      },
+      {
+        "name": "shadow-float",
+        "value": "0 12px 32px rgba(23, 25, 40, 0.12)",
+        "purpose": "겹쳐 뜨는 것"
+      },
+      {
+        "name": "glass-shadow",
+        "value": "0 8px 26px rgba(23, 25, 40, 0.14)",
+        "purpose": "유리 머리글과 아래 막대"
+      }
+    ],
+    "motion": [
+      {
+        "name": "spring",
+        "value": "linear(0, .012, .046, .1, .17, .25, .34, .43, .52, .6, .675, .74, .8, .85, .89, .925, .953, .975, .99, 1.001, 1.008, 1.012, 1.014, 1.013, 1.011, 1.008, 1.005, 1.003, 1.001, 1)",
+        "purpose": "눌림, 펼침, 고른 표시 이동"
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(.22, .8, .24, 1)",
+        "purpose": "등장"
+      },
+      {
+        "name": "slide-time",
+        "value": "420ms",
+        "purpose": "고른 표시가 옮겨 가는 시간"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "small-phone",
+        "value": "480px"
+      },
+      {
+        "name": "phone",
+        "value": "600px"
+      },
+      {
+        "name": "bottom-nav",
+        "value": "720px"
+      },
+      {
+        "name": "single-column",
+        "value": "800px"
+      },
+      {
+        "name": "home-two-column",
+        "value": "1000px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "추천 단추",
+      "kind": "button",
+      "refersTo": "button-submit",
+      "description": "첫 화면에서 코스 추천을 요청하는 주 행동.",
+      "html": "<button class=\"ds-submit\">3가지 맞춤 코스 비교하기</button>",
+      "css": ".ds-submit{font-family:Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;font-size:17px;font-weight:800;min-height:59px;padding:15px 22px;border:1px solid #FC656D;border-radius:9999px;background:#FC656D;color:#12132A;cursor:pointer}.ds-submit:hover{background:#EE4A58;border-color:#EE4A58}.ds-submit:focus-visible{outline:3px solid #2B2E65;outline-offset:4px;}.ds-submit:active{transform:scale(.97)}"
+    },
+    {
+      "name": "주 행동 단추",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "일정 안의 주 행동.",
+      "html": "<button class=\"ds-primary\">이 코스로 결정</button>",
+      "css": ".ds-primary{font-family:Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;font-size:15px;font-weight:700;min-height:44px;padding:10px 16px;border:1px solid #FC656D;border-radius:10px;background:#FC656D;color:#12132A;cursor:pointer}.ds-primary:hover{background:#EE4A58}.ds-primary:focus-visible{outline:3px solid #2B2E65;outline-offset:4px;}.ds-primary:active{transform:scale(.97)}"
+    },
+    {
+      "name": "보조 단추",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "주 행동 옆의 다른 선택.",
+      "html": "<button class=\"ds-secondary\">조건 수정하기</button>",
+      "css": ".ds-secondary{font-family:Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;font-size:15px;font-weight:600;min-height:44px;padding:12px;border:1px solid #E1E1E8;border-radius:12px;background:#fff;color:#171928;cursor:pointer}.ds-secondary:hover{background:#EAEAEF}.ds-secondary:focus-visible{outline:3px solid #2B2E65;outline-offset:4px;}.ds-secondary:active{transform:scale(.97)}"
+    },
+    {
+      "name": "칩",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "고르지 않은 칩과 고른 칩.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\">조용한 곳</button><button class=\"ds-chip ds-on\" aria-pressed=\"true\">걷기 적게</button></div>",
+      "css": ".ds-chips{display:flex;gap:8px}.ds-chip{font-family:Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;font-size:15px;font-weight:700;min-height:44px;padding:8px 16px;border:0;border-radius:9999px;background:#EFEFF4;color:#171928;cursor:pointer}.ds-chip:hover{background:#EAEAEF}.ds-chip.ds-on{background:#2B2E65;color:#fff}.ds-chip:focus-visible{outline:3px solid #2B2E65;outline-offset:4px;}.ds-chip:active{transform:scale(.97)}"
+    },
+    {
+      "name": "메뉴",
+      "kind": "nav",
+      "refersTo": "nav-item-selected",
+      "description": "컴퓨터 머리글의 알약 메뉴.",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-item ds-on\" aria-current=\"page\">코스 만들기</button><button class=\"ds-item\">테마 추천</button></nav>",
+      "css": ".ds-nav{display:inline-flex;padding:4px;border-radius:9999px;background:#EFEFF4}.ds-item{font-family:Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;font-size:15px;font-weight:600;min-height:44px;padding:8px 16px;border:0;border-radius:9999px;background:none;color:#515465;cursor:pointer}.ds-item:hover{color:#171928}.ds-item.ds-on{background:#fff;color:#2B2E65;box-shadow:0 1px 3px rgba(23,25,40,.12)}.ds-item:focus-visible{outline:3px solid #2B2E65;outline-offset:4px;}.ds-item:active{transform:scale(.97)}"
+    },
+    {
+      "name": "입력칸",
+      "kind": "input",
+      "refersTo": "input-text",
+      "description": "한 줄 또는 여러 줄 입력.",
+      "html": "<input class=\"ds-input\" aria-label=\"요청\" placeholder=\"예: 비 오는 날 성수에서 덜 걷는 코스\">",
+      "css": ".ds-input{font-family:Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;font-size:17px;font-weight:500;width:100%;box-sizing:border-box;padding:14px;border:1px solid #838594;border-radius:10px;background:#fff;color:#171928}.ds-input::placeholder{color:#515465}.ds-input:focus-visible{outline:3px solid #2B2E65;outline-offset:4px;}"
+    },
+    {
+      "name": "코스 카드",
+      "kind": "card",
+      "refersTo": "course-card",
+      "description": "코스 3개 중 고른 카드.",
+      "html": "<button class=\"ds-card\" aria-pressed=\"true\"><span>코스 1 <b>선택됨</b></span><strong>느린 커피 → 작은 전시실</strong></button>",
+      "css": ".ds-card{font-family:Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;display:grid;gap:8px;text-align:left;font-size:15px;padding:15px 17px;border:2px solid #2B2E65;border-radius:26px;background:#fff;color:#171928;cursor:pointer}.ds-card b{margin-left:6px;padding:2px 8px;border-radius:9999px;background:#2B2E65;color:#fff;font-size:14px}.ds-card:hover{background:#EEEFFA}.ds-card:focus-visible{outline:3px solid #2B2E65;outline-offset:4px;}.ds-card:active{transform:scale(.99)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "낮에 만나 저녁에 헤어지는 하루의 길",
+    "overview": "데이트 하루는 낮에 시작해 저녁에 끝난다. 화면은 그 하루를 두 색으로 나타낸다. 노을의 산호색은 **지금 할 행동과 걸어갈 길**이고, 밤하늘의 남색은 **이미 고른 것**이다. 첫 화면의 하늘은 만나는 시각에 따라 아침, 낮, 노을 직전, 노을, 밤으로 바뀐다. 이 하늘이 데이트메이트에만 있는 모습이다.\n\n나머지는 최신 iOS처럼 차분하다. 옅은 회색 바탕 위에 크게 둥근 흰 카드를 놓고, 화면 위에 떠 있는 것에만 유리를 쓴다. 글을 읽는 카드는 불투명하다. 움직임은 누른 것에 답할 때 쓰고, 스스로 계속 움직이는 것은 첫 화면의 걷는 점 하나뿐이다.",
+    "keyCharacteristics": [
+      "산호색은 행동과 길, 남색은 고른 것",
+      "만나는 시각을 따라 바뀌는 첫 화면의 하늘",
+      "옅은 회색 바탕, 26px로 둥근 흰 카드",
+      "유리는 떠 있는 것에만",
+      "고른 표시는 전 자리에서 새 자리로 미끄러진다"
+    ],
+    "rules": [
+      {
+        "name": "The 한 색 한 뜻 Rule",
+        "body": "산호색은 행동과 길, 남색은 고른 것이다. 고른 것을 산호색으로 칠하거나 행동 단추를 남색으로 칠하지 않는다.",
+        "section": "colors"
+      },
+      {
+        "name": "The 결과 화면의 산호 둘 Rule",
+        "body": "추천 결과 화면의 코스 행동에서 산호색은 '이 코스로 결정'과 '일정·링크 복사'에만 쓴다. '공유 티켓'을 비롯한 나머지는 흰 보조 단추다.",
+        "section": "colors"
+      },
+      {
+        "name": "The 색 값 한 곳 Rule",
+        "body": "색 값은 `tokens.css`에만 둔다. 다른 CSS는 변수 이름만 쓴다.",
+        "section": "colors"
+      },
+      {
+        "name": "The 14px 바닥 Rule",
+        "body": "읽어야 하는 글자는 14px 아래로 줄이지 않는다. 지금 결과 화면에는 12~13.5px 글자가 남아 있다(처음 열었을 때 컴퓨터 5곳, 접힌 곳을 모두 펼치면 33곳). 새로 늘리지 않는다.",
+        "section": "typography"
+      },
+      {
+        "name": "The 자릿수 맞춤 Rule",
+        "body": "시각, 금액, 분은 숫자 폭이 같은 글자(`tabular-nums`)로 쓴다.",
+        "section": "typography"
+      },
+      {
+        "name": "The 유리는 떠 있는 것만 Rule",
+        "body": "유리는 머리글, 아래 막대, 시트에만 쓴다. 동시에 보이는 흐림은 셋 이하다. 투명도 줄이기 설정에서는 불투명한 흰색으로 바꾼다.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** 산호색 위 글자는 `on-coral`(#12132A)로 쓴다.",
+      "**Do** 글자 대비 4.5:1, 입력칸 테두리와 표시 3:1을 지킨다.",
+      "**Do** 분류와 상태는 색과 함께 이름, 번호, 아이콘을 보인다.",
+      "**Do** 움직임은 `transform`과 `opacity`로 만들고, 움직임 줄이기 설정에서는 끝난 모습을 바로 보인다.",
+      "**Do** 추정하거나 확인하지 못한 값에는 그 사실을 함께 적는다."
+    ],
+    "donts": [
+      "**Don't** 글을 읽는 카드를 유리로 만들지 않는다.",
+      "**Don't** 노을 산호(#FC656D)를 흰 바탕의 글자나 얇은 선에 쓰지 않는다.",
+      "**Don't** 튀는 효과, 깜박임, 보라색 그라디언트를 쓰지 않는다.",
+      "**Don't** 스스로 계속 움직이는 요소를 첫 화면의 걷는 점 말고 더 만들지 않는다.",
+      "**Don't** 새 `!important`를 쓰지 않는다.",
+      "**Don't** 네이버 검색 결과를 고르거나 자르지 않는다. 배치만 바꾼다."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "f21e0405e1625ac2e98e21288069e5241a17adfebefd491c6a92b38da48b8a82"
+  }
+}
