@@ -57,6 +57,26 @@ def test_walker_lights_each_stop_in_turn(server):
         assert page.locator(".route-scene .scene-route").count() == 1 and page.locator(".route-scene .scene-walker").count() == 1
 
 
+def test_route_follows_the_card_when_the_size_changes_while_drawing(server):
+    """그리는 중(약 1.2초)에 그림 크기가 바뀌어도 길과 핀은 예시 카드 아래에 놓인다. 2026-12-30 까지는 새 폭만 적어 두고 그림은 옛 자리에 남아,
+    Safari 계열 컴퓨터 화면에서 길이 가끔 조건 입력 카드 뒤에 가려졌다(첫 그리기 때 그림 크기가 아직 정해지지 않은 경우)."""
+    with browser_page(server, DESKTOP) as (page, _):
+        open_home(page, server)
+        page.wait_for_function("document.querySelector('.route-scene').dataset.state==='idle'", timeout=8000)
+        # 크기를 잴 수 없는 때(0)의 첫 그리기를 흉내 낸다: 그림을 숨긴 채 다시 그리고, 그리는 중에 보인다.
+        page.evaluate("""()=>{const s=document.querySelector('.route-scene');s.style.display='none';
+          document.dispatchEvent(new CustomEvent('datemate:plan-draft',{detail:{region:'부산 해운대',start:'11:00'}}));
+          new MutationObserver((_,o)=>{if(s.dataset.state==='drawing'){o.disconnect();s.style.display='';}}).observe(s,{attributes:true,attributeFilter:['data-state']});}""")
+        page.wait_for_function("document.querySelector('.hero-preview-pill').textContent.includes('부산 해운대')", timeout=3000)
+        page.wait_for_function("document.querySelector('.route-scene').dataset.state==='idle'", timeout=6000)
+        page.wait_for_timeout(300)
+        got = page.evaluate("""()=>{const c=document.querySelector('.hero-preview').getBoundingClientRect(),r=document.querySelector('.scene-route').getBoundingClientRect();
+          return {card:[c.left,c.right],route:[r.left,r.right],pins:[...document.querySelectorAll('.scene-pin-at')].map(p=>p.getBoundingClientRect()).map(b=>b.left+b.width/2)};}""")
+        left, right = got["card"]
+        assert left <= got["route"][0] and got["route"][1] <= right, got
+        assert len(got["pins"]) == 3 and all(left <= x <= right for x in got["pins"]), got
+
+
 # 끝없이 도는 애니메이션이 바꾸는 속성: transform·opacity 만(합성 단계에서 움직인다). offset-path·offset-distance 로 걷던 때는
 # 매 프레임 메인 스레드에서 다시 그려 CPU 6배 느린 조건에서 가만히 둬도 27~43% 를 썼다(2026-12-25, route-scene.js 머리말).
 LOOP_PROPS = """document.getAnimations().filter(a=>a.effect&&a.effect.getComputedTiming().iterations===Infinity)

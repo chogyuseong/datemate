@@ -234,7 +234,9 @@
     new ResizeObserver(() => {
       clearTimeout(wait);
       wait = setTimeout(() => {
-        if (!fitWidth() || phase === 'drawing') return;
+        if (!fitWidth()) return;
+        // 그리는 중이면 새 자리에서 처음부터 다시 그린다. 그냥 넘기면 폭은 이미 저장돼 길이 옛 자리에 남는다.
+        if (phase === 'drawing') { draw(); return; }
         stopAll();
         const firstStop = placeShape();
         writeList();
