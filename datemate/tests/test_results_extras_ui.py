@@ -42,17 +42,17 @@ def test_theme_cards_show_theme_first(audit_page, width):
     # 태그는 values 가 채우는 조건만 적어 한두 개다('예산 가볍게'는 1인 예산 하나).
     for card in section.locator('.curation-card').all():
         assert 1 <= card.locator('.curation-tags span').count() <= 3
+    # 여섯 장을 한 번에 잰다. 폭을 바꾼 뒤 0.3초쯤 화면이 2px 움직여(고정 줄 여백의 transition), 한 장씩 재면 같은 줄도 1px 어긋나 보인다.
+    boxes = cards.evaluate_all('list=>list.map(c=>{const b=c.getBoundingClientRect();return {x:Math.round(b.x),y:Math.round(b.y),width:Math.round(b.width)}})')
+    lefts, tops, widths = ({box[key] for box in boxes} for key in ('x', 'y', 'width'))
     if width == 1440:
         # 3열 두 줄: 여섯 장이 빈칸 없이 맞는다.
-        lefts = {round(card.bounding_box()['x']) for card in cards.all()}
-        tops = {round(card.bounding_box()['y']) for card in cards.all()}
         assert len(lefts) == 3 and len(tops) == 2
-        assert len({round(card.bounding_box()['width']) for card in cards.all()}) == 1
+        assert len(widths) == 1
         for card in cards.all():
             assert card.evaluate('c=>[...c.children].every(s=>s.scrollWidth<=s.clientWidth+1)')
     else:
         # 휴대폰: 가로로 넘기는 한 줄(카드는 같은 줄, 목록만 옆으로 넘친다).
-        tops = {round(card.bounding_box()['y']) for card in cards.all()}
         assert len(tops) == 1
         assert section.locator('#curation-do').evaluate('g=>g.scrollWidth>g.clientWidth')
     assert no_overflow(page)
