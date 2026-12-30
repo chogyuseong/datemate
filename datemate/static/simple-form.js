@@ -682,7 +682,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     again.replaceChildren();again.hidden=!known;if(!known)return;
     const action=button('',()=>useSaved(saved),'primary full again-button');
     action.append(node('strong','지난번처럼 추천'),node('span',savedText(saved),'again-summary'));
-    again.append(action,node('p','날짜는 오늘로 맞춰서 바로 추천해요. 조건을 바꾸려면 아래에서 고르세요.','hint'));
+    again.append(action,node('p','오늘 날짜로 바로 추천해요. 시작 시각이 지났으면 내일로 맞춰요. 조건을 바꾸려면 아래에서 고르세요.','hint'));
   }
   let savedWait=null;
   function useSaved(saved){
