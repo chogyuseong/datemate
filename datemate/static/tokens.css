@@ -65,15 +65,15 @@
   --cat-activity: #005BB3;   --cat-activity-bg: #E5F2FF;   --cat-activity-ink: #03528E;
   --cat-festival: #6D3562;   --cat-festival-bg: #FEE9F8;   --cat-festival-ink: #763269;
 
-  /* 하늘 단계(sky.js). 위·가운데에는 글자가 놓인다(--sky-ink 4.5:1 이상), 아래(low)는 지평선. */
+  /* 하늘 단계(sky.js). 위·가운데에는 글자가 놓인다(--sky-ink 4.5:1 이상), 아래(low)는 지평선. 한낮·노을 직전은 2026-12-30 연하게(파랑이 지역 고르기·추천 단추보다 먼저 보였다). */
   --sky-morning-top: #A9D0F2; --sky-morning-mid: #FFE3CF; --sky-morning-low: #FFF3E8; --sky-morning-rail: #F2B48F;
-  --sky-day-top: #83BFF4;     --sky-day-mid: #BFE0FA;     --sky-day-low: #EDF7FE;     --sky-day-rail: #4C9FE6;
-  --sky-golden-top: #A9BFE6;  --sky-golden-mid: #FFD2A3;  --sky-golden-low: #FFE9CB;  --sky-golden-rail: #FF9F4A;
+  --sky-day-top: #D3E5F5;     --sky-day-mid: #ECF2F5;     --sky-day-low: #FFF6E8;     --sky-day-rail: #4C9FE6;
+  --sky-golden-top: #D5DDED;  --sky-golden-mid: #FCE6D0;  --sky-golden-low: #FFF3E3;  --sky-golden-rail: #FF9F4A;
   --sky-dusk-top: #22255A;    --sky-dusk-mid: #5B3570;    --sky-dusk-low: #E0707A;    --sky-dusk-rail: #E5566F;
   --sky-night-top: #0C0E2C;   --sky-night-mid: #1D2050;   --sky-night-low: #3B4084;   --sky-night-rail: #2B2E65;
   /* 도시(먼·가운데·가까운 건물)와 지면: 단계마다 하늘 색 계열(2026-12-28 2차 보완 — 낮·아침의 회색 도시가 칙칙했다). */
   --sky-morning-city-far: #E3CFCB; --sky-morning-city-mid: #C3B3BF; --sky-morning-city-near: #9D9AB4; --sky-morning-ground: #DDE7CC;
-  --sky-day-city-far: #B4D5EE;     --sky-day-city-mid: #8DB7D8;     --sky-day-city-near: #6A9CC4;     --sky-day-ground: #CBE5CF;
+  --sky-day-city-far: #DCE6EC;     --sky-day-city-mid: #C0D1DC;     --sky-day-city-near: #9FB7C8;     --sky-day-ground: #DFEBDC;
   --sky-golden-city-far: #E7B79B;  --sky-golden-city-mid: #C98F85;  --sky-golden-city-near: #9F6F7C;  --sky-golden-ground: #EED7A6;
   --sky-dusk-city-far: #A4486C;    --sky-dusk-city-mid: #6B3767;    --sky-dusk-city-near: #44295A;    --sky-dusk-ground: #2F2550;
   --sky-night-city-far: #2F3473;   --sky-night-city-mid: #232659;   --sky-night-city-near: #181A44;   --sky-night-ground: #14163A;

@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#83BFF4"><meta name="robots" content="noindex"><title>페이지를 찾을 수 없어요 · 데이트메이트</title><link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#D3E5F5"><meta name="robots" content="noindex"><title>페이지를 찾을 수 없어요 · 데이트메이트</title><link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <!-- 없는 주소를 브라우저로 열었을 때의 404 화면(2026-11-25 운영 QA-07). 앱(app/main.py http_error)과 Worker(cloudflare/edge.mjs notFound)가 같이 쓴다.
      스크립트 없이 이 파일 하나로 그린다(잠든 컨테이너 대신 Worker 가 답할 때도 같은 모양). -->
 <style>
 /* 이 화면은 tokens.css 를 읽지 않으므로 같은 값을 적어 둔다(--ink-primary, --ink-secondary, --brand-ink, --line, --bg-canvas, --brand-primary, --on-brand, --night,
    낮 하늘 --sky-day-top·--sky-day-mid). 검사: tests/test_palette.py
    2026-12-28 iOS 느낌 개편: 공유 화면처럼 낮 하늘 바탕 위 흰 묶음 카드, 처음 화면으로 가는 산호색 알약 단추. 노치·홈 표시줄 쪽은 safe-area 만큼 띄운다. */
-:root{color-scheme:light;--ink:#171928;--muted:#515465;--hong:#C61B49;--line:#E1E1E8;--platform:#F2F2F7;--brand-primary:#FC656D;--on-brand:#12132A;--night:#2B2E65;--sky-top:#83BFF4;--sky-mid:#BFE0FA}
+:root{color-scheme:light;--ink:#171928;--muted:#515465;--hong:#C61B49;--line:#E1E1E8;--platform:#F2F2F7;--brand-primary:#FC656D;--on-brand:#12132A;--night:#2B2E65;--sky-top:#D3E5F5;--sky-mid:#ECF2F5}
 *{box-sizing:border-box}
 html{background:var(--platform)}
 body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:linear-gradient(var(--sky-top),var(--sky-mid)) fixed;color:var(--ink);font-family:Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
