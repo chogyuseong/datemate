@@ -49,7 +49,8 @@ def test_replacing_a_place_offers_undo_in_the_toast(audit_page):
     assert page.locator('#toast .toast-text').inner_text() == '장소를 바꿨어요. 바로 되돌릴 수 있어요.'
     assert page.evaluate('selected.places.map(p=>p.name)') != before
     action = page.locator('#toast .toast-action')
-    assert action.inner_text() == '되돌리기' and action.bounding_box()['height'] >= 44
+    # 소수점 오차만 없앤다(CI 에서 43.99999237… 로 재진 적이 있다, 2026-12-29). 기준 44px 은 그대로.
+    assert action.inner_text() == '되돌리기' and round(action.bounding_box()['height'], 2) >= 44
     action.click()
     page.wait_for_function("b=>JSON.stringify(selected.places.map(p=>p.name))===JSON.stringify(b)", arg=before, timeout=20000)
 

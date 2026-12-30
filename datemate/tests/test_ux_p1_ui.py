@@ -54,7 +54,13 @@ def test_results_head_has_one_short_visit_note(audit_page):  # noqa: F811
     page, _, _ = audit_page
     real_detail(page)
     note = page.locator('.results-area .visit-check-note')
-    assert note.is_visible() and note.inner_text() == '방문 전 각 장소의 「네이버 지도 보기」에서 오늘 영업시간을 확인해 주세요.'
+    assert note.inner_text() == '방문 전 각 장소의 「네이버 지도 보기」에서 오늘 영업시간을 확인해 주세요.'
+    # 2026-12-29 점검 F6: 영업시간 안내는 한 번만. 조건 확인 칩 아래 안내(.results-checks-note)가 있으면 머리 안내는 숨긴다(예전: 휴대폰에서만).
+    checks = page.locator('#results .results-checks-note')
+    if checks.count():
+        assert checks.is_visible() and '영업시간' in checks.inner_text() and not note.is_visible()
+    else:
+        assert note.is_visible()
 
 
 def test_kakao_itinerary_copy(audit_page):  # noqa: F811
@@ -73,8 +79,8 @@ def test_kakao_itinerary_copy(audit_page):  # noqa: F811
     # 단추: 공유 줄 맨 앞, 누르면 링크를 만들어 함께 복사한다.
     page.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.copied=t;}}})")
     actions = page.locator('#plan-detail .share-actions')
-    assert actions.locator('button').first.inner_text() == '카톡용 일정·링크 복사'
-    actions.get_by_role('button', name='카톡용 일정·링크 복사').click()
+    assert actions.locator('button').first.inner_text() == '일정·링크 복사'  # 2026-12-29 점검 F3 이름 통일(예전 '카톡용 일정·링크 복사')
+    actions.get_by_role('button', name='일정·링크 복사').click()
     page.wait_for_function('!!window.copied')
     copied = page.evaluate('window.copied')
     assert '/shared#' in copied and names[0] in copied

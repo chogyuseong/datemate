@@ -13,10 +13,11 @@
    고칠 때: 다른 파일에 지도 규칙을 다시 만들지 말고 여기서 고친다. !important 는 이유를 적은 곳에만 있다. */
 
 /* ---------------------------------------------------------------- 지도 카드
-   801px 이상(오른쪽 패널): 머리글 아래에 붙어 따라오고(sticky) 화면 높이를 넘으면 카드 안에서 넘긴다.
+   801px 이상(오른쪽 패널, 화면 폭의 약 40% — home.css·results-flow.css): 머리글 아래에 붙어 따라오고(sticky) 화면 높이를 넘으면 카드 안에서 넘긴다.
+   2026-12-28 iOS 느낌 개편: 테두리 없는 흰 둥근 한 덩어리, 지도는 화면 높이에 맞춰 크게(아래 지도 칸), 그 바로 아래 공유 두 단추(7-4) — 예산·도보 요약은 그 아래.
    800px 이하(일정 뒤 자리): 보통 흐름. top·max-height·overflow 값은 그때 쓰이지 않지만 계산값 보존용으로 둔다. */
 .plan-map-card { position:sticky; top:calc(var(--site-header-height,88px) + 16px); max-height:calc(100dvh - var(--site-header-height,88px) - 32px);
-  overflow:auto; overscroll-behavior:contain; padding:20px; background:#fff; border:1px solid var(--line); border-radius:10px; box-shadow:none; }
+  overflow:auto; overscroll-behavior:contain; padding:18px; background:var(--bg-surface); border:0; border-radius:var(--radius-group); box-shadow:var(--shadow-card); }
 @media(max-width:800px) { .plan-map-card { position:static; top:24px; max-height:none; overflow:visible; } }
 .plan-map-slot { margin:16px 0; }
 .plan-map-slot .plan-map-card { position:static; max-height:none; overflow:visible; }
@@ -27,16 +28,23 @@
 .map-option-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
 .plan-map-card .map-option-tabs button { min-height:44px; padding:8px 4px; font-size:15px; border-radius:999px!important; }
 .plan-map-card .map-option-tabs button[aria-pressed=true] { box-shadow:none; text-decoration:underline; text-underline-offset:4px;
-  background:var(--night)!important; border-color:var(--night)!important; color:#fff!important; }
+  background:var(--night)!important; border-color:var(--night)!important; color:var(--bg-surface)!important; }
 .map-travel-mode { margin:4px 0 8px; font-size:14px; }
+/* '마우스 휠로 확대·축소' 안내는 마우스가 있는 기기(가리키며 올릴 수 있고 정밀한 포인터)에서만(2026-12-29 점검 F15 — 휴대폰·태블릿에는 맞지 않는 말). */
+@media not ((hover:hover) and (pointer:fine)) { .plan-map-card .map-zoom-hint { display:none; } }
 
-/* 지도 칸. 네이버 지도 높이: 기본 360px(720px 이하 290px), 지도 카드 안에서는 화면 높이의 40%(240~440px), 800px 이하 300px. */
+/* 지도 칸. 네이버 지도 높이: 기본 360px(720px 이하 290px), 지도 카드 안에서는 화면 높이에서 머리글·카드 머리(제목·탭·코스 이름)와
+   아래 공유 단추·예산·도보 막대 자리를 뺀 만큼(240~760px), 800px 이하 300px.
+   2026-12-29 점검 F10: 예전에는 공유 단추 자리만 빼서(− 330px, 최소 300px) 카드(780px)보다 내용이 길어 카드 안에 따로 스크롤이 생기고
+   예산·도보 요약이 가려졌다. 지금은 카드 머리(약 158px) + 지도 아래 공유 제목·단추·예산 머리·막대 둘(약 225px) + 카드 여백을 뺀다(− 440px).
+   1440×900 에서 약 372px, 1366×768 에서 240px — 두 화면 모두 공유 두 단추와 예산·도보 숫자가 칸 안 스크롤 없이 보인다(tests/test_results_critique_ui.py).
+   그 아래(항목별 지출·지도 설명·장소 목록)는 예전처럼 카드 안에서 넘겨 본다. */
 .plan-map { margin:18px 0; min-width:0; max-width:100%; overflow:hidden; }
 .plan-map-card .plan-map { margin:14px 0 0; }
 .naver-plan-map { position:relative; width:100%; max-width:100%; min-width:0; height:360px; overflow:hidden; contain:layout paint;
-  border:1px solid var(--line); border-radius:0; background:var(--platform); box-shadow:none; }
+  border:0; border-radius:var(--radius-lg); background:var(--platform); box-shadow:none; }
 @media(max-width:720px) { .naver-plan-map { height:290px; } }
-.plan-map-card .naver-plan-map { height:clamp(240px,40dvh,440px); }
+.plan-map-card .naver-plan-map { height:clamp(240px,calc(100dvh - var(--site-header-height,88px) - 440px),760px); }
 @media(max-width:800px) { .plan-map-card .naver-plan-map { height:300px; } }
 /* 지도 아래 설명 줄. 카드 안 글(p·summary·.hint·장소 목록)은 14px·줄 높이 1.8 로 맞춘다(같은 명시도라 이 순서가 중요하다:
    마지막 규칙이 .map-caption 의 13px 를 다시 14px 로 덮는다. 예전 화면 그대로). */
@@ -69,6 +77,20 @@
 .route-marker { display:flex; justify-content:center; align-items:center; width:38px; height:38px; border-radius:50%; border:3px solid #fff; box-shadow:none;
   background:var(--hong); color:#fff; font:bold 13px system-ui; white-space:nowrap; }
 .route-marker.route-start { background:var(--ink); }
+/* 출발·귀가 표시가 장소 번호와 겹칠 때 접은 모양(maps.js drawStops): 글자 없는 작은 점. 이름은 표시의 title 에 그대로. */
+.route-marker.route-tucked { width:14px; height:14px; border-width:2px; }
+/* 네이버 지도에서 고른 장소의 이름 알약(maps.js drawStops) — 공개 지도의 고른 이름표와 같은 모양. */
+.route-stop-name-tag, .leaflet-tooltip.route-stop-tooltip-focused { display:block; padding:4px 10px; border:0; border-radius:var(--radius-pill); background:var(--night); color:var(--white); box-shadow:var(--shadow-float); font:700 13px/1.4 system-ui; white-space:nowrap; }
+.route-stop-name-tag:empty { display:none; }
+/* 공개 지도(Leaflet) 이름표(2026-12-28 iOS 느낌 개편, maps.js): 장소 원 위에는 번호만(.route-stop-num — 원 가운데 흰 글자, 상자·꼬리 없음).
+   장소 이름은 화면 읽기용으로 같은 이름표 안에 있다. 일정에서 고른 장소만 원 오른쪽에 '번호 · 이름' 알약(.route-stop-tooltip-focused).
+   출발·귀가는 한 낱말 알약(.route-end-tip), 장소 원과 겹치면 접는다(.is-tucked — 점은 남고, 이름은 아래 장소 목록에 있다). 누름은 원이 받는다(이름표는 누름 없음). */
+.leaflet-tooltip.route-stop-num { padding:0; border:0; background:none; box-shadow:none; color:var(--white); font:800 13px/1 system-ui; }
+.leaflet-tooltip.route-stop-num::before, .leaflet-tooltip.route-end-tip::before, .leaflet-tooltip.route-stop-tooltip-focused::before { display:none; }
+.leaflet-tooltip.route-stop-tooltip-focused .route-stop-name { font-weight:600; }
+.leaflet-tooltip.route-end-tip { padding:2px 8px; border:0; border-radius:var(--radius-pill); background:var(--bg-surface); color:var(--ink); box-shadow:var(--shadow-card); font:700 12px/1.4 system-ui; }
+.leaflet-tooltip.route-end-tip.is-tucked { visibility:hidden; }
+@media(forced-colors:active) { .leaflet-tooltip.route-stop-num { color:CanvasText; } }
 .route-marker.route-stop-marker,.leaflet-interactive.route-stop-circle { cursor:pointer; }
 .route-marker.route-stop-merged { border-radius:19px; }
 /* 휴대폰·터치 화면에서는 누르는 자리를 44px 이상으로 넓힌다(보이는 크기는 그대로). */
@@ -78,6 +100,9 @@
 }
 /* 지도 안내 문구가 "주황색 번호"라고 부르는 주변 식당 표시. */
 .route-marker.restaurant-marker { font-size:11px; background:var(--status-warn); }
+/* 같은 식당이 여러 장소의 주변 식당에 들어 합친 표시(maps.js drawPlanMap): '1-3 외 1' 알약. 너비는 maps.js 의 기준점(28,19)과 함께 바꾼다.
+   두 자리 수('1-3 외 14')까지 들어가는 것을 tests/test_restaurant_marker_merge_ui.py 가 잰다. */
+.route-marker.restaurant-marker-merged { width:56px; padding:0; border-radius:19px; }
 .restaurant-map-info { padding:14px; max-width:260px; font-size:14px; color:var(--ink); }
 .restaurant-map-info p { margin:6px 0; }
 /* 축제: 노란 점선 알약, 고른 축제는 진하게(같은 명시도라 .festival-marker-chosen 이 뒤에 있어야 한다).
@@ -93,7 +118,7 @@
 .parking-divicon .parking-marker { position:absolute; left:0; top:0; transform:translate(-50%,-50%); }
 .parking-divicon:focus-visible .parking-marker { outline:3px solid var(--night); outline-offset:2px; }
 /* 지도에서 옮겨 온 장소 제목의 포커스 표시. 마우스로 누른 뒤의 스크립트 포커스는 :focus-visible 이 아니라 :focus 로 보인다(포커스가 떠나면 class 를 뗀다). */
-#plan-detail .timeline-card>h4.map-stop-target:focus { outline:3px solid var(--night); outline-offset:4px; border-radius:4px; }
+#plan-detail .timeline-card>h3.map-stop-target:focus { outline:3px solid var(--night); outline-offset:4px; border-radius:4px; }
 
 /* ---------------------------------------------------------------- 일정 안의 지도 링크 줄(네이버 지도에서 보기 등)
    단추가 아니라 밑줄 링크로 보이게 한다. display·width 의 !important 는 결과 화면 공통 단추 줄 규칙을 이기던 값(5-5 에서 정리). */

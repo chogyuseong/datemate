@@ -81,3 +81,32 @@ def test_fold_shows_one_untouched_block_with_the_bi_logo(audit_page):
     assert block.locator('.naver-image-item a').count() == 5, '링크 없는 항목은 그림·제목만(빼지 않음)'
     assert block.locator('img').first.get_attribute('referrerpolicy') == 'no-referrer'
     assert block.locator('.naver-result-foot > a.naver-powered').count() == 1
+
+
+def test_titles_stay_readable_in_a_narrow_place_card(audit_page):
+    """칸 수는 화면이 아니라 카드 너비로 정한다: 컴퓨터(1440px)의 좁은 장소 카드에서 3열이 되어 제목이 두세 글자마다 줄바꿈됐다(2026-12-29)."""
+    page, _, _ = audit_page
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    titles = ['도쿄유즈드 홍대 빈티지샵 | Tokyo used in hongdae open am 11:00 - pm 22:00 (연중무휴) 마포구 양화로 176 2층...',
+              '서울 이색 마라탕 맛집 추천 4', '서울특별시 마포구 양화로 176 와이즈파크 5층 (홍대입구역 인근) 매일 10:00 - 05:00', '독립영화전용관 인디스페이스, 3월 7일 이전 오픈!']
+    images = [dict(title=t, thumbnail=f'https://search.pstatic.net/{i}.png', link=f'https://img.example/{i}.png') for i, t in enumerate(titles)]
+    images[1]['link'] = None
+    images[3]['thumbnail'] = None
+    page.route('https://search.pstatic.net/**', lambda route: route.fulfill(status=200, content_type='image/png', body=b''))
+    for width, columns in ((187, 1), (255, 1), (480, 2), (760, 3)):  # 187·255: 1100·1440px 결과 화면의 장소 카드
+        state = page.evaluate("""([images,width])=>{document.querySelector('#img-width')?.remove();
+          const holder=document.createElement('section');holder.id='img-width';holder.className='place-photo-panel';holder.style.cssText='display:block;padding:0;border:0;width:'+width+'px';
+          const fold=document.createElement('details');fold.className='naver-images';fold.open=true;
+          const content=document.createElement('div');content.className='naver-images-content';
+          content.append(naverImageBlock({query:'반티엔야오 카오위 홍대점 서울특별시 마포구 양화로 176 (동교동)',search_url:'https://search.naver.com/'},images));
+          fold.append(content);holder.append(fold);document.querySelector('main').prepend(holder);
+          const captions=[...holder.querySelectorAll('figcaption')],items=[...holder.querySelectorAll('li')];
+          const words=captions.map(c=>{const text=c.firstChild,cut=[];for(const m of text.data.matchAll(/[가-힣]+/g)){const r=document.createRange();r.setStart(text,m.index);r.setEnd(text,m.index+m[0].length);if(r.getClientRects().length>1)cut.push(m[0]);}return cut;}).flat();
+          return {columns:new Set(items.map(i=>Math.round(i.getBoundingClientRect().left))).size,widths:captions.map(c=>Math.round(c.getBoundingClientRect().width)),
+            weights:[...new Set(captions.map(c=>getComputedStyle(c).fontWeight))],cut:words,clipped:captions.some(c=>c.scrollHeight>c.clientHeight+1||c.scrollWidth>c.clientWidth+1),
+            over:holder.scrollWidth-holder.clientWidth};}""", [images, width])
+        assert state['columns'] == columns, state
+        assert min(state['widths']) >= 110, state
+        assert state['weights'] == ['400'], state
+        assert state['cut'] == [], state
+        assert not state['clipped'] and state['over'] <= 0, state

@@ -1,7 +1,7 @@
 """가독성 6단계(2026-11-17): 지도 장소 번호를 누르면 일정의 그 장소로, 결과 화면 사진은 화면 근처에서 받기.
 
 1) 코스 지도(네이버 지도·Leaflet 대체 지도)의 장소 번호 표시(1..N)를 누르면 #plan-detail 의 같은 순번 장소 카드로 스크롤하고
-   카드 제목(h4)에 포커스가 간다. 출발·귀가 표시는 동작이 없고, 식당·축제 표시의 정보창은 그대로다.
+   카드 제목(h3, 2026-12-29 전에는 h4)에 포커스가 간다. 출발·귀가 표시는 동작이 없고, 식당·축제 표시의 정보창은 그대로다.
    네이버 지도는 가짜 SDK(map_stubs.NAVER_STUB)라 maps.js 가 등록한 click 처리를 직접 부른다.
 2) 결과 화면 장소 사진(placePhotoPanel eager)은 사진 목록만 바로 받고, 사진 바이트는 카드가 화면 근처에 올 때 받는다.
    인쇄 직전(beforeprint)에는 남은 사진을 시작하고, 아직 못 받은 사진 칸은 인쇄에서 뺀다."""
@@ -26,7 +26,7 @@ def release_finished_plan_jobs():
 
 # 포커스가 간 곳: 몇 번째 장소 카드의 제목인지(-1 = 장소 제목 아님), 제목이 화면 안에 보이고 가려지지 않았는지, 포커스 표시.
 FOCUSED = """()=>{const a=document.activeElement,stops=[...document.querySelectorAll('#plan-detail .stop')];
-  const index=stops.findIndex(s=>s.querySelector('.timeline-card>h4')===a);
+  const index=stops.findIndex(s=>s.querySelector('.timeline-card>h3')===a);
   if(index<0)return {index,tag:a?.tagName};
   const r=a.getBoundingClientRect(),top=document.elementFromPoint(r.left+Math.min(20,r.width/2),r.top+r.height/2);
   const style=getComputedStyle(a);
@@ -69,7 +69,7 @@ def test_naver_stop_marker_scrolls_to_the_place_card_and_focuses_its_title(audit
     before = page.evaluate('scrollY')
     for number in (places, 1):
         click_naver_marker(page, number)
-        page.wait_for_function("document.activeElement?.matches('#plan-detail .timeline-card>h4')")
+        page.wait_for_function("document.activeElement?.matches('#plan-detail .timeline-card>h3')")
         page.wait_for_timeout(700)  # 부드러운 스크롤(html scroll-behavior)이 끝날 때까지
         state = page.evaluate(FOCUSED)
         assert state['index'] == number - 1, state
@@ -81,7 +81,7 @@ def test_naver_stop_marker_scrolls_to_the_place_card_and_focuses_its_title(audit
         assert page.evaluate('scrollY') < before  # 지도(일정 뒤)에서 위의 장소 카드로 올라감
     # 포커스가 떠나면 잠시 붙인 tabindex 를 뗀다(제목이 Tab 순서·클릭 포커스에 남지 않게).
     page.evaluate("document.querySelector('#plan-detail .detail h2').tabIndex=-1;document.querySelector('#plan-detail .detail h2').focus()")
-    assert page.evaluate("[...document.querySelectorAll('#plan-detail .timeline-card>h4')].every(h=>!h.hasAttribute('tabindex')&&!h.classList.contains('map-stop-target'))")
+    assert page.evaluate("[...document.querySelectorAll('#plan-detail .timeline-card>h3')].every(h=>!h.hasAttribute('tabindex')&&!h.classList.contains('map-stop-target'))")
     assert not errors, errors
 
 
@@ -142,7 +142,7 @@ def test_leaflet_stop_circle_scrolls_to_the_place_card(audit_page, width):
         # 원 가운데를 지나는 이동선(route-leg)은 누름을 받지 않는다(전에는 선이 원 위에서 가운데 누름을 가져갔다).
         assert 'route-stop-circle' in target or 'route-hit-area' in target, (number, offset, target)
         page.mouse.click(point['x'] + offset, point['y'])
-        page.wait_for_function("document.activeElement?.matches('#plan-detail .timeline-card>h4')")
+        page.wait_for_function("document.activeElement?.matches('#plan-detail .timeline-card>h3')")
         page.wait_for_timeout(700)
         focused = page.evaluate(FOCUSED)
         assert focused['index'] == number - 1 and focused['inView'] and focused['uncovered'], (number, offset, focused)

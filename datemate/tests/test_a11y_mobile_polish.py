@@ -62,7 +62,7 @@ def test_focus_returns_to_the_same_place_after_the_plan_is_redrawn(audit_page):
     page.wait_for_function("document.activeElement&&document.activeElement!==document.body")
     where = page.evaluate("""()=>{const a=document.activeElement;const stops=[...document.querySelectorAll('#plan-detail .stop')];
       return {tag:a.tagName,stop:stops.indexOf(a.closest('.stop'))};}""")
-    assert where == {'tag': 'H4', 'stop': 1}, where
+    assert where == {'tag': 'H3', 'stop': 1}, where  # 장소 이름(2026-12-29 h4→h3, 제목 단계를 건너뛰지 않게)
 
 
 def test_input_borders_have_3_to_1_contrast_and_focus_stays_dark(audit_page):

@@ -2,7 +2,8 @@
    화면 읽기 프로그램은 본문의 실제 제목을 읽으므로 이 줄은 aria-hidden으로 둔다. */
 (() => {
   const media = matchMedia('(max-width: 800px)');
-  const selector = 'main h2, main h3, main legend, main .timeline-card h4, #plan-map-rail h2';
+  // 장소 카드 이름은 2026-12-29 부터 h3 라 'main h3' 에 든다(예전 h4 는 따로 적었다).
+  const selector = 'main h2, main h3, main legend, #plan-map-rail h2';
   const bar = document.createElement('div');
   bar.className = 'section-indicator';
   bar.setAttribute('aria-hidden', 'true');
@@ -48,7 +49,7 @@
       const rects = heading.getClientRects();
       // 숨겨졌거나 닫힌 펼침 안의 제목은 건너뛴다.
       if (!rects.length) continue;
-      // 장소 카드의 이름(h4)은 카드 머리 줄(번호·시간·태그·체류·순서 단추) 아래에 있다. 카드 위 끝이 판정선에 닿으면 그 장소로 본다
+      // 장소 카드의 이름(h3)은 카드 머리 줄(번호·시간·태그·체류·순서 단추) 아래에 있다. 카드 위 끝이 판정선에 닿으면 그 장소로 본다
       // (전에는 이름 위치로 판정해, 다음 카드 머리 줄이 보이는데도 앞 장소 이름이 남았다).
       const card = heading.parentElement?.classList.contains('timeline-card') ? heading.parentElement : null;
       // 카드는 판정선을 화면 남은 높이의 위쪽 30% 까지 내린다(107차 운영 확인: 카드 위 끝이 표시줄 22px 아래에 있어도 그 위 장소의

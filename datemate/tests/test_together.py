@@ -83,17 +83,19 @@ def test_shared_page_marks_unsent_changes_and_owner_sees_expiry(audit_page):
         shared = guest.new_page()
         shared.goto(base + '/shared#' + token)
         shared.wait_for_function("!document.getElementById('shared-form').hidden", timeout=30000)
-        selects = shared.locator('#shared-places select')
-        assert all(v == '' for v in selects.evaluate_all('els=>els.map(e=>e.value)')), '기본은 아직 안 정함'
+        # 2026-12-28 공유 화면 iOS 느낌 개편: 의견 고르기 칸(select)이 장소마다 단추 넷(role=group, aria-pressed)으로 바뀌어 단추를 누른다(값은 숨은 칸 input[name=장소 id]).
+        values = shared.locator('#shared-places input[type=hidden]')
+        groups = shared.locator('#shared-places [role=group]')
+        assert all(v == '' for v in values.evaluate_all('els=>els.map(e=>e.value)')), '기본은 아직 안 정함'
         dirty = shared.locator('.shared-dirty')
         assert '아직 전달한 의견이 없어요' in dirty.inner_text()
         shared.get_by_role('button', name='내 의견 전달하기').click()
         assert '한 곳 이상' in shared.locator('#shared-status').inner_text()
-        selects.first.select_option('yes')
+        groups.first.get_by_role('button', name='좋아요').click()
         assert '아직 전달하지 않은 곳이 1곳' in dirty.inner_text()
         shared.get_by_role('button', name='내 의견 전달하기').click()
         shared.wait_for_function("document.querySelector('.shared-dirty').textContent.includes('같아요')", timeout=15000)
-        selects.nth(1).select_option('no')
+        groups.nth(1).get_by_role('button', name='빼주세요').click()
         assert '아직 전달하지 않은 곳이 1곳' in dirty.inner_text(), '저장 뒤 다시 바꾸면 전달되지 않았다고 알린다'
         assert shared.evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth')
     finally:

@@ -28,7 +28,7 @@ def test_phone_section_bar_names_the_card_under_it(audit_page):
     generate(page)
     wait_for_selected_detail(page)
     names = page.evaluate(
-        "[...document.querySelectorAll('#plan-detail .stop .timeline-card>h4')].map(h=>h.textContent)"
+        "[...document.querySelectorAll('#plan-detail .stop .timeline-card>h3')].map(h=>h.textContent)"
     )
     assert len(names) >= 3, names
 

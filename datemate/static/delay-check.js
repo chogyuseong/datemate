@@ -305,6 +305,19 @@ function refreshSimulation(plan) {
   }
 }
 
+// 2026-12-29 점검 F8: 이 줄은 약속 당일(한국 날짜)이거나 이미 늦어짐·체류를 골라 본 상태(delaySim.on)일 때만 일정 위에 둔다.
+// 그 밖에는 아직 떠나지 않은 사람이라 일정 아래에 둔다(plan-detail.js renderDetail). 기능·기억한 값은 그대로다.
+const DELAY_KOREA_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
+
+function delaySimGoesFirst(plan) {
+  return delaySim.on || plan?.conditions?.visit_date === DELAY_KOREA_DAY.format(new Date());
+}
+
 function delaySimBar(plan) {
   const bar = node('div', undefined, 'delay-sim');
   bar.setAttribute('role', 'group');
@@ -499,13 +512,13 @@ function applyDelaySim(plan, data) {
     stop.classList.add('is-delay-sim');
     stop.querySelector('.timeline-stamp')?.append(delaySimStamp(row));
     const badges = delaySimBadges(row, plan.places[placeIndex]);
-    if (badges.length) stop.querySelector('.timeline-card>h4')?.after(delaySimBadgeLine(badges));
+    if (badges.length) stop.querySelector('.timeline-card>h3')?.after(delaySimBadgeLine(badges));
   }
   // 첫 문제에서 서버가 계산을 멈춘 뒤 장소(첫 장소 앞은 index=0 이라 없다).
   if (data.status === 'problem') stops.forEach((stop, i) => {
     if (i < data.index || done.has(i)) return;
     stop.classList.add('is-delay-sim');
-    stop.querySelector('.timeline-card>h4')?.after(delaySimBadgeLine([
+    stop.querySelector('.timeline-card>h3')?.after(delaySimBadgeLine([
       ['앞에서 문제가 생겨 계산하지 않았어요', 'skipped']
     ]));
   });

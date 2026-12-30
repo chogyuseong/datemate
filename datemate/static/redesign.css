@@ -11,11 +11,14 @@
 /* ---------- 1) 글자 ---------- */
 h1,h2 { letter-spacing:-.03em; }
 /* 시각·금액·거리 숫자는 자릿수마다 폭이 같게(줄마다 숫자 끝이 맞는다). */
-time,.timeline-stamp,.stats,.stop-cost,.quick-summary-text,.plan-card,.route-line,.curation-tags { font-variant-numeric:tabular-nums; }
+time, .timeline-stamp, .stats, .stop-cost, .plan-card, .route-line, .curation-tags { font-variant-numeric:tabular-nums; }
 
 /* ---------- 2) 머리글 ---------- */
 /* 반투명 흰 바탕 + 흐림(가이드 bg-white/85 + blur 16px). 흐림을 못 쓰는 브라우저는 85% 흰색만. */
 body > header { background:rgba(255,255,255,.85); -webkit-backdrop-filter:saturate(180%) blur(16px); backdrop-filter:saturate(180%) blur(16px); border-bottom:1px solid var(--line); }
+/* 2026-12-28 iOS 느낌 개편(index.html 머리글 class="glass"): 흐림은 머리글 자신이 아니라 ::before(material.css 1))에 둔다 — 머리글에 흐림이 있으면
+   그 안의 아래 메뉴(position:fixed)가 머리글 기준이 되어 휴대폰에서 흐림을 꺼야 했다(아래 3)). 피드백 화면(feedback.html)은 다음 차수라 예전 모양. */
+body > header.glass { background:none; -webkit-backdrop-filter:none; backdrop-filter:none; border-bottom:0; }
 .brand-icon { border-color:var(--accent-date); }
 /* 메뉴: 가운데 알약 묶음. 고른 메뉴는 --night 알약(흰 글자). */
 header nav { margin-inline:auto; gap:4px; padding:4px; border-radius:var(--radius-pill); background:var(--platform); }
@@ -53,6 +56,26 @@ header nav { border:1px solid var(--line); }
 header nav .nav,header nav a { gap:6px; }
 header nav .nav.active,header nav a.active,header nav a[aria-current=page] { color:var(--night); background:#fff; box-shadow:0 1px 3px color-mix(in srgb,var(--ink-primary) 10%,transparent); }
 header nav .nav-icon { display:none; }
+/* 2026-12-28 iOS 느낌 개편 1차 — 첫 화면의 머리글(하늘 위).
+   넓은 화면(1000px 이상): 좌우 여백이 있는 떠 있는 유리 알약(위 18px, 높이 64px). 메뉴는 가운데, 빠른 검색은 오른쪽 그대로.
+   휴대폰(720px 이하): 맨 위에서는 바탕 없이 하늘 위 글자(--sky-text, 하늘 단계를 따른다), 내리면(html.is-scrolled, header-mode.js 3)) 유리가 나타나고
+   큰 제목이 머리글 뒤로 들어가면(html.title-tucked) 가운데 작은 제목(.header-title, 화면 읽기에서는 숨김)이 올라온다. 결과·둘러보기 화면은 예전 띠 그대로. */
+.header-title { display:none; }
+@media(min-width:1000px) {
+  body:not(.show-date-plan):not(.show-explore) > header.glass { top:18px; height:64px; margin:18px max(24px,calc((100% - 1360px) / 2)) 0; padding:0 8px 0 18px; border-radius:32px; }
+}
+@media(max-width:720px) {
+  body > header.glass::before { transition:opacity .25s; }
+  body > header.glass .brand-name { transition:opacity .2s; }
+  html:not(.is-scrolled) body:not(.show-date-plan):not(.show-explore) > header.glass::before { opacity:0; }
+  html:not(.is-scrolled) body:not(.show-date-plan):not(.show-explore) > header.glass :is(.brand,.brand-name) { color:var(--sky-text); }
+  html:not(.is-scrolled) body:not(.show-date-plan):not(.show-explore) > header.glass .brand-name .brand-sub { color:var(--sky-text-soft); }
+  body:not(.show-date-plan):not(.show-explore) > header .header-title { display:block; position:absolute; left:64px; right:64px; top:50%; margin-top:-12px; color:var(--ink-primary); font-size:16px; font-weight:700; line-height:24px; text-align:center;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; visibility:hidden; opacity:0; transform:translateY(8px); transition:opacity .25s,transform .45s var(--spring),visibility 0s .25s; }
+  html.title-tucked body:not(.show-date-plan):not(.show-explore) > header .header-title { visibility:visible; opacity:1; transform:none; transition-delay:0s; }
+  html.title-tucked body:not(.show-date-plan):not(.show-explore) > header .brand-name { opacity:0; }
+}
+@media(max-width:720px) and (prefers-reduced-motion:reduce) { body > header :is(.header-title,.brand-name), body > header.glass::before { transition:none; } }
 /* 하단 바 규칙(3) 'body > header nav > :is(a,button.nav)', 이 파일 뒤쪽)보다 명시도를 높이려고 html 부터 적는다. */
 html body > header nav > button.nav-results { display:none; }
 @media(max-width:720px) {
@@ -69,7 +92,7 @@ html body > header nav > button.nav-results { display:none; }
 
 /* ---------- 3) 휴대폰 하단 바(720px 이하) ---------- */
 /* 머리글에는 브랜드만 남기고, 메뉴 네 개는 화면 아래 떠 있는 반투명 바로(엄지가 닿는 곳). 칸 높이 52px(터치 44px 이상).
-   본문 끝·알림(#toast)이 바에 가리지 않도록 body 아래 여백과 알림 위치를 함께 올린다. 바 높이를 바꾸면 --bottom-bar 를 고친다. */
+   본문 끝이 바에 가리지 않도록 body 아래 여백을 함께 올린다(알림은 화면 위에 뜬다, 20)). 바 높이를 바꾸면 --bottom-bar 를 고친다. */
 @media(max-width:720px) {
   :root { --bottom-bar:76px; }
   /* 흐림(backdrop-filter)이 있는 요소는 그 안의 position:fixed 기준이 된다 — 머리글에 흐림을 두면 바가 화면 아래가 아니라 머리글에 붙었다.
@@ -85,6 +108,19 @@ html body > header nav > button.nav-results { display:none; }
     display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:6px; overflow:visible;
     border:1px solid var(--line); border-radius:20px; background:rgba(255,255,255,.85); -webkit-backdrop-filter:saturate(180%) blur(16px); backdrop-filter:saturate(180%) blur(16px);
     box-shadow:0 8px 24px color-mix(in srgb,var(--ink-primary) 12%,transparent); }
+  /* 유리 머리글(index.html): 아래 메뉴도 유리 — 흐림은 ::before 에(머리글 흐림·아래 메뉴 흐림·추천 줄 흐림 셋이 동시에 보이는 전부). 모서리는 알약 모양으로. */
+  body > header.glass nav { isolation:isolate; border:0; border-radius:28px; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; }
+  body > header.glass nav::before { content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none;
+    background:var(--glass-fill); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); box-shadow:var(--glass-edge),var(--glass-shadow); }
+  /* 고른 칸 표시(2026-12-29 유리 이동 표시, header-mode.js placeNavIndicator): 메뉴의 ::after 하나가 고른 칸 뒤로 미끄러진다(옅은 남색 유리 —
+     흰 유리 메뉴 위라 흰 알약은 묻힌다. 새 흐림 없이 위쪽 빛·밝은 테두리·그림자). 층: 메뉴 유리 ::before(-1) < 표시(0) < 칸 글자(1).
+     자리는 메뉴의 인라인 변수(--mark-*), 고른 칸이 바뀌는 동안만 .mark-glide 로 전환·늘어남(17)의 nav-mark-stretch). 화면 읽기에는 잡히지 않는다(내용 없음). */
+  body > header nav > :is(a,button.nav) { position:relative; z-index:1; }
+  body > header nav::after { content:''; position:absolute; z-index:0; left:0; top:0; width:var(--mark-w,0px); height:var(--mark-h,0px); border-radius:14px;
+    translate:var(--mark-x,0px) var(--mark-y,0px); opacity:var(--mark-on,0); background:var(--glass-sheen),var(--glass-mark); box-shadow:var(--glass-mark-edge); pointer-events:none; transition:opacity .2s; }
+  body > header.glass nav::after { border-radius:22px; }
+  body > header nav.mark-glide::after { transition:translate var(--slide-time) var(--spring), width var(--slide-time) var(--spring), height var(--slide-time) var(--spring), opacity .2s; animation:nav-mark-stretch var(--slide-time); }
+  body > header nav.mark-glide.mark-again::after { animation-name:nav-mark-stretch-again; }
   /* 링크(a)와 단추(button)가 같은 칸 높이가 되도록. button.nav 로 써야 line.css 의 'header nav button.nav'(480px 이하 padding)보다 명시도가 높다. */
   body > header nav > :is(a,button.nav) { display:flex; align-items:center; margin:0; min-height:52px; justify-content:center; padding:4px; border-radius:14px; font-size:14px; line-height:1.3; letter-spacing:-.02em; text-align:center; white-space:normal; }
   /* 420px 이하: 안쪽 여백만 줄인다. 글자는 14px 아래로 줄이지 않는다(가독성 기준, tests/test_readability_ui.py).
@@ -98,85 +134,54 @@ html body > header nav > button.nav-results { display:none; }
     :root { --bottom-bar:92px; }
     body > header nav { align-items:stretch; }
   }
-  #toast { bottom:calc(var(--bottom-bar) + 16px + env(safe-area-inset-bottom)); }
 }
+@media(max-width:720px) and (prefers-reduced-motion:reduce), (max-width:720px) and (forced-colors:active) {
+  body > header nav::after, body > header nav.mark-glide::after, body > header nav.mark-glide.mark-again::after { transition:none; animation:none; }
+}
+@media(max-width:720px) and (forced-colors:active) { body > header nav::after { background:none; box-shadow:none; border:2px solid Highlight; } }
 @media print { body > header nav { display:none; } }
 
-/* ---------- 4) 히어로 커맨드 바 ---------- */
-/* 한 줄 입력 + '코스 찾기'를 둥근 막대 하나로. 아래 바로 시작 칩 4개(theme-cards.js HERO_QUICK_STARTS). 예전 노선 예시 자리(grid-area:line)를 쓴다. */
+/* ---------- 4) 바로 시작 칩 ---------- */
+/* 예전 한 줄 입력 막대(.hero-command)는 2026-11-26 에 빠졌고, 남은 칩 모양은 16) 과 home-stage.css 1) 이 맡는다(2026-12-28 죽은 규칙 정리). */
 .hero-start { grid-area:line; min-width:0; }
-.hero-command { display:flex; align-items:center; gap:8px; padding:6px 6px 6px 18px; border:1px solid var(--field-line); border-radius:var(--radius-pill); background:#fff; box-shadow:0 6px 20px color-mix(in srgb,var(--ink-primary) 8%,transparent); }
-.hero-command:focus-within { border-color:var(--night); box-shadow:0 0 0 4px var(--night-ring); }
-/* id 로 고른다: line.css 의 입력칸 공통 테두리 규칙(:is(input:not(...)…))이 클래스 선택자보다 명시도가 높다. 테두리는 바깥 막대(.hero-command)가 맡는다. */
-#hero-command-input { flex:1; min-width:0; height:48px; padding:0; border:0; border-radius:0; background:none; font-size:17px; color:var(--ink); text-overflow:ellipsis; }
-/* 안내 문구는 header-mode.js syncHeroPlaceholder 가 칸 폭에 맞춰 긴/짧은 것을 고른다. ellipsis 는 그래도 넘칠 때(글꼴 차이) 뚝 끊기지 않고 '…'로 끝내는 대비책. */
-#hero-command-input:focus { outline:none; }
-.hero-command button { flex:0 0 auto; min-height:48px; padding:0 22px; border-radius:var(--radius-pill); font-size:16px; font-weight:700; }
 .hero-quick { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
-.hero-quick button { min-height:44px; padding:8px 16px; border:1px solid var(--line); border-radius:var(--radius-pill); background:#fff; color:var(--ink); font-size:15px; font-weight:600; }
-.hero-quick button:hover { border-color:var(--accent-border); background:var(--accent-soft); }
-.hero-actions .text-link { color:var(--muted); }
-@media(max-width:600px) {
-  .hero-command { padding-left:14px; }
-  #hero-command-input { font-size:16px; }
-  .hero-command button { padding:0 16px; }
-  /* 칩 네 개는 두 줄 격자로(한 줄에 둘). */
-  .hero-quick { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .hero-quick button { padding:8px 10px; font-size:14px; }
-}
 
-/* ---------- 5) 테마 카드(벤토) ---------- */
-/* 2026-11-25 사용자 시안(Downloads/screencapture-gemini-*-09_02_25.png): 진한 그라데이션 카드에 흰 글자.
-   탭마다 여섯 장(2026-12-25): 데스크톱 3열×2줄, 601~1000px 2열×3줄, 600px 이하는 home.css 의 가로 넘김 그대로(카드 82%).
-   색: 카드마다 data-tone(theme-cards.js tone). 글자 대비는 그라데이션의 가장 밝은 곳에서도 흰 글자 4.5:1 이상이
-   되도록 어두운 막(::before, 아래쪽이 짙음)을 한 겹 깐다. 배지(흰 18% 알약)는 --tone-from 위에서 4.5:1 이상이 되게 시작 색을 골랐다 — 색을 밝게 바꾸면 tests/test_redesign_mockup_ui.py 의 대비 시험이 잡는다.
-   background-color 는 그라데이션을 못 그리는 경우(강제 색 모드·인쇄)의 바탕이자 대비 계산 기준(짙은 쪽)이다. */
+/* ---------- 5) 테마 카드 ---------- */
+/* 2026-12-28 iOS 느낌 개편: 갈색·보라 그라데이션(흰 글자) 대신 분류별 옅은 바탕 + 진한 분류 글자 + 오른쪽 아래로 크게 잘린 선 그림.
+   카드마다 data-tone(theme-cards.js tone)이 분류 이름(cafe·food·exhibition·walk·activity·festival·night)이고, 색은 tokens.css 의 --cat-*·--night 이다.
+   글자 대비는 tests/test_palette.py(--cat-*-ink·--ink-secondary 가 --cat-*-bg 위 4.5:1). 탭마다 여섯 장: 넓은 화면 3열×2줄, 601~1000px 2열, 600px 이하는 home.css 의 가로 넘김. */
 #curation .curation-heading { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px 24px; margin:0 0 20px; }
 #curation .curation-heading h2 { margin:0; font-size:30px; font-weight:800; }
-/* 탭은 머리말과 같은 줄 오른쪽(데스크톱). 마크업은 머리말 다음 형제라 음수 위 여백으로 올린다 — 머리말 높이(탭 높이 54px 에 맞춘 줄)와
-   아래 여백(20px)을 더한 값. 예전 영문 라벨('Curated for today')은 날짜 느낌이라 2026-12-25 에 뺐다. */
+/* 탭은 머리말과 같은 줄 오른쪽(데스크톱). 마크업은 머리말 다음 형제라 음수 위 여백으로 올린다 — 머리말 높이(탭 높이 54px 에 맞춘 줄)와 아래 여백(20px)을 더한 값. */
 @media(min-width:801px) {
   #curation .curation-heading { padding-right:min(420px,45%); min-height:54px; align-items:center; }
   #curation .curation-tabs { position:relative; margin:-74px 0 20px auto; }
 }
 #curation .curation-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; border-top:0; }
-#curation .curation-card { --tone:var(--card-aurora); --tone-from:var(--card-aurora-from); --tone-to:var(--card-aurora-to);
-  position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-height:184px; padding:22px 22px 20px; overflow:hidden;
-  border:0; border-radius:var(--radius-card); color:#fff; text-align:left;
-  background-color:var(--tone); background-image:radial-gradient(120% 140% at 100% 100%,var(--tone-to) 0%,transparent 60%),linear-gradient(135deg,var(--tone-from) 0%,var(--tone) 100%);
-  box-shadow:0 10px 24px color-mix(in srgb,var(--ink-primary) 12%,transparent); transition:box-shadow .2s,filter .2s; }
-/* home.css 의 예전 노선 동그라미(::before 22px·코랄 테두리)를 덮어쓰므로 크기·테두리·여백도 함께 지운다. */
-#curation .curation-card::before { content:''; position:absolute; inset:0; z-index:-1; width:auto; height:auto; margin:0; border:0; border-radius:0; background:linear-gradient(200deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.38) 100%); }
-#curation .curation-card::after { content:none; }
-#curation .curation-card:hover { filter:saturate(1.15) brightness(1.05); box-shadow:0 16px 32px color-mix(in srgb,var(--ink-primary) 22%,transparent); }
+#curation .curation-card { --tone-bg:var(--cat-cafe-bg); --tone-ink:var(--cat-cafe-ink); --tone-line:var(--cat-cafe);
+  position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:200px; padding:22px 24px; overflow:hidden;
+  border:0; border-radius:var(--radius-group); color:var(--tone-ink); text-align:left; background:var(--tone-bg); box-shadow:none; }
+/* home.css 의 예전 노선 동그라미(::before)·밑줄(::after)을 지운다. */
+#curation .curation-card::before, #curation .curation-card::after { content:none; }
 #curation .curation-card:focus-visible { outline:3px solid var(--night); outline-offset:3px; }
-#curation .curation-card[aria-pressed=true] { box-shadow:0 0 0 3px #fff,0 0 0 6px var(--night); }
-/* 계절 카드: 두 칸 너비. 배지는 위, 제목부터는 아래로(제목의 margin-top:auto) — 배지를 겹쳐 놓으면 좁은 화면에서 제목과 겹쳤다. */
-/* 2026-12-06: 상황 카드가 7장이 되어(활동 테마를 공방·실내 놀이로 나눔) 계절 카드도 한 칸 — 4열 두 줄에 8장이 빈칸 없이 맞는다. */
-/* 카드 안 글: 배지(반투명 흰 알약) → 제목(굵게) → 문구 → 태그(반투명 검은 알약). 모두 흰 글자. */
-#curation .curation-card .curation-badge { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:var(--radius-pill); background:rgba(255,255,255,.18); color:#fff; font-size:14px; font-weight:800; line-height:1.5; }
-#curation .curation-card .curation-mood { margin-top:auto; padding-right:44px; font-size:21px; font-weight:800; line-height:1.35; letter-spacing:-.03em; color:#fff; text-decoration:none; }
-#curation .curation-card .curation-copy { margin:0; font-size:15px; line-height:1.55; color:rgba(255,255,255,.92); }
-#curation .curation-card .curation-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; color:#fff; }
-#curation .curation-card .curation-tags span { padding:3px 10px; border-radius:var(--radius-pill); background:rgba(0,0,0,.3); font-size:14px; font-weight:700; line-height:1.5; }
-#curation .curation-card .curation-icon { position:absolute; top:18px; right:18px; display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.18); color:#fff; }
-#curation .curation-card:hover .curation-mood,#curation .curation-card[aria-pressed=true] .curation-mood { color:#fff; text-decoration:none; }
-/* 그라데이션 색(시안의 카드 순서대로). --tone 은 가장 짙은 색(흰 글자 대비 기준). 값은 tokens.css 의 --card-*. */
-#curation .curation-card[data-tone=aurora] { --tone:var(--card-aurora); --tone-from:var(--card-aurora-from); --tone-to:var(--card-aurora-to); }
-#curation .curation-card[data-tone=ocean] { --tone:var(--card-ocean); --tone-from:var(--card-ocean-from); --tone-to:var(--card-ocean-to); }
-#curation .curation-card[data-tone=sunset] { --tone:var(--card-sunset); --tone-from:var(--card-sunset-from); --tone-to:var(--card-sunset-to); }
-#curation .curation-card[data-tone=forest] { --tone:var(--card-forest); --tone-from:var(--card-forest-from); --tone-to:var(--card-forest-to); }
-#curation .curation-card[data-tone=dusk] { --tone:var(--card-dusk); --tone-from:var(--card-dusk-from); --tone-to:var(--card-dusk-to); }
-#curation .curation-card[data-tone=berry] { --tone:var(--card-berry); --tone-from:var(--card-berry-from); --tone-to:var(--card-berry-to); }
-#curation .curation-card[data-tone=lagoon] { --tone:var(--card-lagoon); --tone-from:var(--card-lagoon-from); --tone-to:var(--card-lagoon-to); }
-#curation .curation-card[data-tone=amber] { --tone:var(--card-amber); --tone-from:var(--card-amber-from); --tone-to:var(--card-amber-to); }
-#curation .curation-card[data-tone=bloom] { --tone:var(--card-bloom); --tone-from:var(--card-bloom-from); --tone-to:var(--card-bloom-to); }
-/* 2026-12-07: 같은 달에 함께 보이는 카드끼리 색이 겹치지 않게 나눴다 — 비 오는 날 실내(여름 ocean과), 실내 놀이(가을 amber와), 겨울(실내 놀이와). */
-#curation .curation-card[data-tone=rain] { --tone:var(--card-rain); --tone-from:var(--card-rain-from); --tone-to:var(--card-rain-to); }
-#curation .curation-card[data-tone=arcade] { --tone:var(--card-arcade); --tone-from:var(--card-arcade-from); --tone-to:var(--card-arcade-to); }
-#curation .curation-card[data-tone=frost] { --tone:var(--card-frost); --tone-from:var(--card-frost-from); --tone-to:var(--card-frost-to); }
-/* 탭: 흰 알약 안에 진한 알약(시안). */
-.curation-tabs { gap:4px; padding:4px; border:1px solid var(--line); border-radius:var(--radius-pill); background:#fff; width:max-content; max-width:100%; }
+#curation .curation-card[aria-pressed=true] { box-shadow:0 0 0 3px var(--bg-surface),0 0 0 6px var(--night); }
+#curation .curation-card .curation-badge { padding:2px 10px; border-radius:var(--radius-pill); background:var(--bg-surface); color:var(--tone-ink); font-size:14px; font-weight:700; line-height:1.5; }
+#curation .curation-card .curation-mood { margin-top:6px; padding-right:72px; font-size:21px; font-weight:780; line-height:1.3; letter-spacing:-.03em; color:var(--tone-ink); text-decoration:none; }
+#curation .curation-card .curation-copy { margin:0; padding-right:88px; font-size:15px; line-height:1.5; color:var(--ink-secondary); }
+#curation .curation-card .curation-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; padding-right:88px; }
+#curation .curation-card .curation-tags span { padding:2px 10px; border-radius:var(--radius-pill); background:var(--bg-surface); color:var(--tone-ink); font-size:14px; font-weight:650; line-height:1.5; }
+/* 그림: 카드 오른쪽 아래로 크게, 가장자리에서 잘린다(글자 쪽은 위 padding-right 로 비켜 둔다). */
+#curation .curation-card .curation-icon { position:absolute; z-index:-1; right:-14px; bottom:-18px; width:120px; height:120px; color:color-mix(in srgb,var(--tone-line) 85%,transparent); }
+#curation .curation-card .curation-icon svg { width:100%; height:100%; stroke-width:1.2; }
+#curation .curation-card:hover .curation-mood,#curation .curation-card[aria-pressed=true] .curation-mood { color:var(--tone-ink); text-decoration:none; }
+#curation .curation-card[data-tone=food] { --tone-bg:var(--cat-food-bg); --tone-ink:var(--cat-food-ink); --tone-line:var(--cat-food); }
+#curation .curation-card[data-tone=exhibition] { --tone-bg:var(--cat-exhibition-bg); --tone-ink:var(--cat-exhibition-ink); --tone-line:var(--cat-exhibition); }
+#curation .curation-card[data-tone=walk] { --tone-bg:var(--cat-walk-bg); --tone-ink:var(--cat-walk-ink); --tone-line:var(--cat-walk); }
+#curation .curation-card[data-tone=activity] { --tone-bg:var(--cat-activity-bg); --tone-ink:var(--cat-activity-ink); --tone-line:var(--cat-activity); }
+#curation .curation-card[data-tone=festival] { --tone-bg:var(--cat-festival-bg); --tone-ink:var(--cat-festival-ink); --tone-line:var(--cat-festival); }
+#curation .curation-card[data-tone=night] { --tone-bg:var(--night-soft); --tone-ink:var(--night); --tone-line:var(--night); }
+/* 탭: iOS 세그먼트 모양(옅은 바탕 한 줄). 고른 탭은 고른 것 색 하나(--night, 흰 글자 — tests/test_color_accent_ui.py). */
+.curation-tabs { gap:2px; padding:3px; border:0; border-radius:var(--radius-pill); background:var(--bg-hover); width:max-content; max-width:100%; }
 .curation-tabs [role=tab] { border:0; border-radius:var(--radius-pill); padding:8px 18px; }
 .curation-tabs [role=tab][aria-selected=true] { color:#fff; background:var(--night); }
 @media(max-width:1000px) { #curation .curation-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
@@ -185,14 +190,12 @@ html body > header nav > button.nav-results { display:none; }
   #curation .curation-grid .curation-card { min-height:200px; padding:18px; }
 }
 @media(max-width:480px) { .curation-tabs { width:100%; } .curation-tabs [role=tab] { padding:8px 6px; font-size:14px; } }
-@media(prefers-reduced-motion:reduce) { #curation .curation-card { transition:none; } }
-@media(forced-colors:active) { #curation .curation-card { border:1px solid CanvasText; } #curation .curation-card::before { content:none; } }
+@media(forced-colors:active) { #curation .curation-card { border:1px solid CanvasText; } }
 
 /* ---------- 6) 모서리: 단추·입력·칩·패널 ---------- */
 .primary,.secondary { border-radius:var(--radius-control); }
 :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) { border-radius:var(--radius-control); }
 .quick-chip,.chips span,.tag { border-radius:var(--radius-pill); }
-.preset-tags,.quick-summary { border-radius:var(--radius-card); }
 
 /* ---------- 7) 결과 화면(3단계) ---------- */
 /* 글자색 대비(흰 바탕 기준 4.5:1 이상, tests/test_redesign_results_ui.py 가 잰다): 줄어듦 초록 #047857(--accent-safe) · 문제 #9F1239 · 휴게 #6B4B00 ·
@@ -202,18 +205,12 @@ html body > header nav > button.nav-results { display:none; }
 #results .plan-option-tabs .option-deltas { display:flex; flex-wrap:wrap; gap:6px; }
 #results .plan-option-tabs .delta-badge { display:inline-flex; align-items:center; width:auto; padding:2px 10px; border-radius:var(--radius-pill); font-size:14px; font-weight:700; line-height:1.5; white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--ink); background:var(--platform); }
 #results .plan-option-tabs .delta-badge.is-less { color:var(--accent-safe); background:var(--status-safe-bg); }
-#results .plan-option-tabs .delta-badge.delta-base { background:#fff; box-shadow:inset 0 0 0 1px var(--field-line); }
+#results .plan-option-tabs .delta-badge.delta-base { background:var(--bg-surface); box-shadow:inset 0 0 0 1px var(--field-line); }
 
 /* 7-2) '+30분 늦어지면?' 토글(delay-check.js delaySimBar)과 장소 칸에 겹친 시각·배지. 단추는 .primary/.secondary 를 쓰지 않는다
    (line.css 의 !important 바탕색 때문에 켜짐 색을 줄 수 없다). 켜짐은 aria-pressed 로만 고른다. */
 .delay-sim { display:grid; gap:6px; margin:0 0 18px; padding:12px 14px; border:1px solid var(--line); border-radius:16px; background:#fff; }
-.delay-sim-toggle { justify-self:start; display:inline-flex; align-items:center; gap:10px; min-height:44px; padding:6px 18px 6px 8px; border:1px solid var(--line); border-radius:var(--radius-pill); background:#fff; color:var(--ink); font-size:16px; font-weight:700; }
-.delay-sim-toggle:hover { border-color:var(--ink); }
-.delay-sim-switch { position:relative; flex:0 0 auto; width:44px; height:26px; border-radius:var(--radius-pill); background:var(--muted); transition:background .15s; }
-.delay-sim-switch::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .15s; }
-.delay-sim-toggle[aria-pressed=true] { border-color:var(--night); }
-.delay-sim-toggle[aria-pressed=true] .delay-sim-switch { background:var(--night); }
-.delay-sim-toggle[aria-pressed=true] .delay-sim-switch::after { transform:translateX(18px); }
+
 .delay-sim .delay-sim-help,.delay-sim .delay-sim-basis { margin:0; font-size:14px; line-height:1.6; }
 .delay-sim-status { margin:0; font-size:15px; font-weight:600; line-height:1.6; color:var(--ink); overflow-wrap:anywhere; }
 .delay-sim-status.is-problem { padding:6px 10px; border-left:4px solid var(--status-danger); background:var(--status-danger-bg); }
@@ -230,12 +227,10 @@ html body > header nav > button.nav-results { display:none; }
 .delay-sim-badge.is-caution { color:var(--status-warn); background:var(--status-warn-bg); }
 .delay-sim-badge.is-info { color:var(--status-info); background:var(--status-info-bg); }
 .delay-sim-badge:is(.is-unknown,.is-skipped) { color:var(--muted); background:var(--platform); font-weight:600; }
-@media(prefers-reduced-motion:reduce) { .delay-sim-switch,.delay-sim-switch::after { transition:none; } }
 @media print { .delay-sim,.delay-sim-time,.delay-sim-badges { display:none; } }
 
 /* 7-3) 일정 카드 → 코스 지도(maps.js focusPlanMapStop). 고른 장소 표시: --night 칠 + 고리 + 조금 크게(지도 표시 자리·기준점은 그대로). */
 .route-marker.route-stop-marker.is-focused { background:var(--night); box-shadow:0 0 0 4px color-mix(in srgb,var(--night) 40%,transparent); transform:scale(1.15); }
-.leaflet-tooltip.route-stop-tooltip-focused { font-weight:800; border-color:var(--night); }
 .map-focus-note { margin:10px 0 0; }
 /* 데스크톱 오른쪽 패널: 강조한 표시가 지도에 바로 보이므로 안내 줄은 화면 읽기용으로만 둔다(보이게 두면 글이 들어올 때 지도가 아래로 밀려
    1440×900 에서 지도 아래 끝이 패널 밖으로 나갔다). 휴대폰은 지도까지 스크롤하므로 보이게 두고 돌아가기 단추를 함께 둔다. */
@@ -246,9 +241,10 @@ html body > header nav > button.nav-results { display:none; }
    체험 코스는 네이버 지도 링크가 없어 네 번째라 2열 칸을 그대로 채운다. */
 @media(max-width:480px) { .detail .stop .actions>.stop-map-focus:nth-child(odd) { grid-column:1 / -1; } }
 
-/* 7-4) 오른쪽 패널 코스 요약·공유(plan-results.js planRailSummary, 801px 이상에서만 만든다).
-   영수증 모양 세 줄([이름 · 덧말 | 값]) + 공유 단추 2열. 패널 높이를 아껴 1440×900 에서 아래 지도가 첫 화면에 다 보이게 한다. */
-.plan-rail-summary { margin:14px 0 0; padding:8px 14px 14px; border:1px solid var(--line); border-radius:16px; background:var(--platform); }
+/* 7-4) 오른쪽 패널 코스 요약·공유(plan-results.js planRailSummary, 801px 이상에서만 만든다). 지도 바로 아래.
+   2026-12-28 iOS 느낌 개편: 공유 두 단추가 맨 앞(큰 지도와 함께 첫 화면에), 그 아래 예산·도보 요약(지도를 가리지 않는 자리 — 카드 안에서 넘겨 본다).
+   지도 카드 안의 상자 속 상자를 없애려고 요약에는 테두리·바탕이 없다. 영수증 모양 세 줄([이름 · 덧말 | 값]). */
+.plan-rail-summary { margin:12px 0 0; padding:0; border:0; border-radius:0; background:none; }
 .rail-stats { margin:0; }
 .rail-stat { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 12px; min-width:0; padding:6px 0; border-bottom:1px solid var(--line); }
 .rail-stat dt { min-width:0; font-size:14px; font-weight:600; line-height:1.5; color:var(--muted); }
@@ -257,18 +253,18 @@ html body > header nav > button.nav-results { display:none; }
 .rail-stat dd .range-lines { display:inline; }
 .rail-stat dd .range-lines>span { display:inline-block; }
 .rail-stat dd .range-lines>span+span { margin-left:.3em; }
-.rail-share { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px; }
-/* 글자 14px: readability.css 의 main button.primary(15px)보다 명시도를 높여 두 단추가 패널 폭 안에서 한두 줄에 들어가게 한다. */
-.plan-rail-summary .rail-share button { min-height:44px; padding:8px 10px; font-size:14px; line-height:1.35; white-space:normal; }
+.rail-share { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0 18px; }
+/* 글자 15px·알약: 큰 지도 아래 바로 누르는 두 단추(공유 티켓은 산호 주 단추). */
+.plan-rail-summary .rail-share button { min-height:52px; padding:8px 12px; border-radius:var(--radius-pill); font-size:15px; font-weight:750; line-height:1.35; white-space:normal; }
 /* ---------- 9) 코스 만들기 폼(2026-11-25 HTML 시안 — 사용자가 대화에 붙인 Gemini 디자인, simple-form.js) ---------- */
-/* 머리말: 영문 라벨 + '코스 만들기', 오른쪽 한 줄 안내. 폼은 흰 카드 하나(20px 모서리) 안에 묶는다. 칩 색은 여기서만 정한다
-   (home.css 의 .quick-chip 규칙은 2026-11-25 에 !important 를 뺐다). */
+/* 머리말: '코스 만들기' + 오른쪽 한 줄 안내. 칩 색은 여기서만 정한다(home.css 의 .quick-chip 규칙은 2026-11-25 에 !important 를 뺐다).
+   2026-12-28 iOS 느낌 개편: 폼은 흰 카드 하나 — 한 줄 입력·세 단계·'모두 펼치기'·상세 조건·추천 줄·안내가 그 안에서 얇은 선으로 나뉜 줄이다
+   (예전 회색 판 안 흰 묶음들 '상자 속 상자'를 없앴다). 넓은 화면은 하늘 위에 뜬 카드(그림자), 휴대폰은 겹쳐 올라오는 판(home-stage.css 1)) 위 카드. */
 .conditions.panel { border:0; background:none; padding:0; box-shadow:none; }
 .planner-heading { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:4px 24px; margin:0 0 20px; }
-.planner-heading .eyebrow { flex-basis:100%; margin:0; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--hong); }
 .planner-heading h2 { margin:0; font-size:30px; font-weight:800; }
 .planner-heading .planner-lede { margin:0; font-size:15px; color:var(--muted); }
-#conditions.simple-plan-form { display:grid; gap:24px; padding:32px; border:1px solid var(--line); border-radius:var(--radius-card); background:#fff; box-shadow:0 1px 2px color-mix(in srgb,var(--ink-primary) 4%,transparent),0 6px 20px -6px color-mix(in srgb,var(--ink-primary) 6%,transparent); }
+#conditions.simple-plan-form { display:grid; gap:0; padding:0 0 10px; border:0; border-radius:var(--radius-group); background:var(--bg-surface); box-shadow:0 24px 60px color-mix(in srgb,var(--ink-primary) 18%,transparent); }
 #conditions.simple-plan-form>* { margin:0; }
 #conditions .simple-form-group { position:relative; margin:0; padding:0; border:0; background:none; }
 #conditions .simple-form-group>legend { float:none; display:flex; align-items:center; gap:6px; width:auto; min-height:32px; height:32px; margin:0 0 10px; padding:0; font-size:16px; font-weight:800; color:var(--ink); }
@@ -282,7 +278,14 @@ html body > header nav > button.nav-results { display:none; }
 #conditions .quick-chip:hover { border-color:var(--border-strong); background:var(--platform); }
 /* 고른 상태는 한 색(--night, 흰 글자). 2026-12-06 시안 A 의 한 색 규칙을 2026-12-25 색에서 --night 로 옮겼다. */
 #conditions .quick-chip[aria-pressed=true] { border-color:var(--night); background:var(--night); color:#fff; text-decoration:none; }
-#conditions .quick-chip.current-location { border:1px dashed var(--border-strong); background:#fff; }
+/* '내 위치 찾기'·'지도에서 고르기': '어디서' 맨 위 두 칸(그림 + 글, 누르는 높이 52px). */
+#conditions .locate-row { order:-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#conditions .locate-button { display:flex; align-items:center; justify-content:center; gap:8px; min-height:52px; margin:0; padding:8px 12px; border:0; border-radius:16px; background:var(--night-soft); color:var(--night); font-size:16px; font-weight:750; line-height:1.3; text-align:center; }
+#conditions .locate-button:hover { background:var(--bg-hover); }
+#conditions .locate-button:disabled { opacity:.6; cursor:wait; }
+#conditions .locate-button .ui-icon { display:grid; flex:0 0 auto; }
+/* 좁은 휴대폰(380px 이하): '지도에서 고르기'가 두 줄로 접히지 않게 안쪽 여백·글자를 조금 줄이고 한 줄로. */
+@media(max-width:380px) { #conditions .locate-button { gap:6px; padding-inline:8px; font-size:15px; white-space:nowrap; } }
 #conditions .quick-chip:disabled { background:var(--platform); color:var(--muted); border-color:transparent; text-decoration:none; cursor:not-allowed; opacity:.6; }
 #conditions .activity-group .quick-chip { border-color:var(--line); background:#fff; color:var(--muted); }
 #conditions .activity-group .quick-chip[aria-pressed=true] { border-color:var(--night); background:var(--night-soft); color:var(--night); }
@@ -322,10 +325,11 @@ html body > header nav > button.nav-results { display:none; }
 }
 #conditions .budget-note { margin:8px 0 0; }
 /* 한 줄 요청·상세 조건 접힘. */
-#conditions details.simple-dream,#conditions .simple-extra-options { margin:0; padding:0; border:1px solid var(--line); border-radius:16px; background:var(--platform); overflow:hidden; }
+#conditions details.simple-dream,#conditions .simple-extra-options { margin:0; padding:0; border:0; border-radius:0; background:none; }
+#conditions :is(.plan-steps,.simple-extra-options) { border-top:1px solid var(--line); }
 #conditions details.simple-dream>summary,#conditions .simple-extra-options>summary { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; min-height:52px; margin:0; padding:14px 20px; font-size:15px; font-weight:800; color:var(--ink); }
 #conditions details[open].simple-dream>summary,#conditions .simple-extra-options[open]>summary { border-bottom:1px solid var(--line); }
-#conditions details.simple-dream[open],#conditions .simple-extra-options[open] { padding-bottom:20px; background:#fff; }
+#conditions details.simple-dream[open],#conditions .simple-extra-options[open] { padding-bottom:20px; }
 #conditions details.simple-dream>:not(summary),#conditions .simple-extra-options>:not(summary) { margin:16px 20px 0; }
 /* 폭 100% 단추(.full, 한 줄 요청의 '이 마음으로 조건 채우기' #parse)는 위 좌우 여백 20px 이 더해져 카드 오른쪽 밖으로 나갔다
    (2026-12-22 3차 QA-22, 1366px: 카드 끝 1150·단추 끝 1169, 단추로 초점이 가면 카드 안 내용이 왼쪽으로 20px 밀렸다). 여백만큼 폭을 줄여 위 입력 칸과 같은 좌우 끝에 둔다. */
@@ -355,22 +359,19 @@ html body > header nav > button.nav-results { display:none; }
 #conditions #parse-notice:empty { display:none; }
 #conditions #submit-plan { display:flex; align-items:center; justify-content:center; min-height:56px; border:0; border-radius:16px; background:var(--brand-primary); color:var(--on-brand); font-size:17px; font-weight:800; }
 #conditions #submit-plan:hover { background:var(--brand-primary-hover); }
-/* 넓은 화면의 간격(2026-12-22 3차 QA-25): '지도에서 고르기'가 위 검색칸에, '내 데이터 관리' 카드(privacy-controls.js)가 코스 만들기 카드에 붙어 있었다(0px).
-   지도 단추 위 12px, 코스 만들기 칸(.conditions) 아래 28px. 휴대폰은 아래 @media(max-width:800px)(10px)와 home.css(.conditions 28px)가 정한 값 그대로.
-   결과 화면에서는 .conditions 가 hidden 이라(app.js) 아래 여백이 생기지 않는다. */
-#conditions #origin-location > button { margin-top:12px; }
+/* 넓은 화면의 간격(2026-12-22 3차 QA-25): '내 데이터 관리' 카드(privacy-controls.js)가 코스 만들기 카드에 붙어 있었다(0px) → 코스 만들기 칸(.conditions) 아래 28px.
+   결과 화면에서는 .conditions 가 hidden 이라(app.js) 아래 여백이 생기지 않는다. ('지도에서 고르기'는 2026-12-28 에 '어디서' 맨 위 .locate-row 로 옮겼다.) */
 #planner-section .conditions.panel { margin-bottom:28px; }
-#conditions .saved-decisions { justify-self:start; min-height:44px; padding:8px 14px; border:0; background:none; color:var(--muted); text-decoration:underline; text-underline-offset:4px; }
+#conditions .saved-decisions { justify-self:start; min-height:44px; margin:2px 8px 14px; padding:8px 14px; border:0; background:none; color:var(--muted); text-decoration:underline; text-underline-offset:4px; }
 @media(max-width:800px) {
-  #conditions.simple-plan-form { padding:20px 16px; }
+  #conditions.simple-plan-form { box-shadow:0 1px 3px color-mix(in srgb,var(--ink-primary) 8%,transparent); }
   .planner-heading h2 { font-size:25px; }
   #conditions .area-group>legend { padding-right:0; }
   #conditions .region-pick { position:static; margin:0 0 10px; }
-  /* 지역 칸(2026-11-27 아이폰 캡처): 동네 칩 바로 밑에 '데이트할 지역' 제목이 붙고, 칸(53px)과 '검색'(50px) 높이가 달랐고,
-     '지도에서 고르기'가 칸에 붙어 있었다 → 칩과 제목 사이 16px, 칸·검색 같은 높이(52px), 지도 단추 위 10px. 넓은 화면은 그대로. */
+  /* 지역 칸(2026-11-27 아이폰 캡처): 동네 칩 바로 밑에 '데이트할 지역' 제목이 붙고, 칸(53px)과 '검색'(50px) 높이가 달랐다
+     → 칩과 제목 사이 16px, 칸·검색 같은 높이(52px). 넓은 화면은 그대로. */
   #conditions .area-group #origin-location { margin-top:16px; }
   #conditions #origin-location .origin-search :is(input,.origin-search-button) { height:52px; min-height:52px; }
-  #conditions #origin-location > button { margin-top:10px; }
   #conditions .when-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #conditions .when-grid label:first-child { grid-column:1 / -1; }
   #conditions .budget-transport,#conditions .detail-row,#conditions .detail-row-3 { grid-template-columns:minmax(0,1fr); }
@@ -381,52 +382,56 @@ html body > header nav > button.nav-results { display:none; }
 /* 머리말: 영문 라벨 + '맞춤 코스 비교' + 조건 한 줄(#results-meta, plan-results.js). 핵심 수치(.results-kpis): 예산 사용률 막대·총 도보·총 소요.
    코스 탭은 흰 카드(고른 것은 진한 테두리), 일정은 장소마다 흰 카드(번호·종류 그림은 왼쪽), 구간은 가는 점선 + 초록 알약.
    레일·번호 자리 계산(--time·--rail)은 results.css 그대로 두고 색·굵기·카드 모양만 바꾼다. */
+/* 2026-12-28 iOS 느낌 개편: 머리말은 하늘(.results-sky, 12-1)) 위 — 글자색은 하늘 단계를 따른다(--sky-text, 아래 12-1)). 큰 제목. */
 .results-heading { display:flex; flex-wrap:wrap; align-items:flex-end; gap:4px 16px; }
-.results-heading .eyebrow { flex-basis:100%; margin:0; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--hong); }
-.results-heading h2 { margin:0; font-size:30px; font-weight:800; }
+.results-heading h2 { margin:0; font-size:36px; font-weight:800; letter-spacing:-.035em; line-height:1.2; color:var(--sky-text); text-wrap:balance; }
+.results-heading :is(#result-count,.visit-check-note) { color:var(--sky-text-soft); font-weight:600; }
 .results-heading .results-meta { flex-basis:100%; margin:2px 0 0; font-size:15px; color:var(--muted); font-variant-numeric:tabular-nums; }
 .results-heading .results-meta:empty { display:none; }
-.results-kpis { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 18px; }
-.results-kpis .kpi { display:flex; align-items:center; gap:12px; min-height:52px; padding:8px 16px; border:1px solid var(--line); border-radius:16px; background:var(--platform); font-size:15px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; }
+/* 핵심 수치(800px 이하에서만 보인다): 상자 없이 흰 한 덩어리 안 세 칸(예산 · 총 도보 · 총 소요) — 칸 사이 얇은 선. */
+.results-kpis { display:flex; flex-wrap:wrap; gap:0; margin:0 0 18px; padding:4px 0; border-radius:var(--radius-xl); background:var(--bg-surface); }
+.results-kpis .kpi { display:flex; align-items:center; gap:12px; min-height:52px; padding:8px 16px; border:0; border-radius:0; background:none; font-size:15px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; }
+.results-kpis .kpi+.kpi { box-shadow:inset 1px 0 0 var(--line); }
+.results-kpis .kpi-walk { color:var(--accent-safe); }
 .results-kpis .kpi-text { display:grid; }
 .results-kpis .kpi-label { font-size:14px; font-weight:600; color:var(--muted); }
 .results-kpis .kpi-bar { position:relative; width:84px; height:8px; border-radius:var(--radius-pill); background:var(--line); overflow:hidden; }
 .results-kpis .kpi-bar i { position:absolute; inset:0 auto 0 0; border-radius:inherit; background:var(--hong); }
 .results-kpis .kpi-bar.is-over i { background:var(--status-warn); }
-.results-kpis .kpi-walk { border-color:var(--status-safe-line); background:var(--status-safe-bg); color:var(--accent-safe); }
-/* 코스 탭: 흰 카드, 고른 것은 진한 테두리(시안). 탭 단추는 .primary/.secondary 를 쓰지만 바탕은 line.css 가 정하므로 테두리·그림자로만 구분한다. */
+/* 코스 탭: 흰 카드. 고른 코스는 밤하늘 색 고리(테두리 --tab-ring) + 떠오른 그림자(위로 3px, drop-shadow — .primary 의 box-shadow:none!important 를 피한다)
+   — 색만이 아니라 모양으로도 구분된다('선택됨' 알약·채운 노선 점과 함께). 고를 때 스프링, 움직임 줄이기면 자리만 바뀐다. */
 #results .plan-option-tabs { gap:12px; }
-#results .plan-option-tabs > button { border-radius:16px; box-shadow:0 1px 2px color-mix(in srgb,var(--ink-primary) 4%,transparent),0 6px 20px -6px color-mix(in srgb,var(--ink-primary) 6%,transparent); }
-#results .plan-option-tabs > button[aria-pressed=true] { box-shadow:0 0 0 2px var(--night),0 6px 20px -6px color-mix(in srgb,var(--ink-primary) 12%,transparent); }
+/* 움직임은 translate·scale 속성(line.css .primary 의 transform:none!important 와 따로 논다). */
+#results .plan-option-tabs > button { box-shadow:var(--shadow-card); transition:translate .45s var(--spring),scale .35s var(--spring); }
+#results .plan-option-tabs > button[aria-pressed=true] { --tab-ring:var(--night); filter:drop-shadow(0 10px 14px color-mix(in srgb,var(--ink-primary) 18%,transparent)); translate:0 -3px; }
+#results .plan-option-tabs > button:active { scale:.97; }
+@media(prefers-reduced-motion:reduce) { #results .plan-option-tabs > button { transition:none; translate:none; scale:none; } }
+@media(forced-colors:active) { #results .plan-option-tabs > button[aria-pressed=true] { outline:3px solid Highlight; } }
 /* 지연 미리 보기: '혹시 늦어지셨나요?' + 정시 · +15 · +30 · +60 알약(delay-check.js delaySimBar). */
-.delay-sim { gap:8px; padding:14px 16px; border-radius:16px; background:var(--platform); }
+.delay-sim { gap:8px; padding:14px 16px; border:0; border-radius:var(--radius-group); background:var(--bg-surface); }
 .delay-sim-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; }
 .delay-sim-title { font-size:15px; font-weight:800; color:var(--ink); }
-.delay-sim-pills { display:inline-flex; gap:4px; padding:4px; border:1px solid var(--line); border-radius:var(--radius-pill); background:#fff; }
+.delay-sim-pills { display:inline-flex; gap:2px; padding:3px; border:0; border-radius:var(--radius-pill); background:var(--bg-hover); }
 .delay-sim-pill { min-height:44px; min-width:64px; padding:6px 14px; border:0; border-radius:var(--radius-pill); background:none; color:var(--muted); font-size:15px; font-weight:800; font-variant-numeric:tabular-nums; }
 .delay-sim-pill:hover { color:var(--ink); }
-.delay-sim-pill[aria-pressed=true] { background:var(--night); color:#fff; }
+.delay-sim-pill[aria-pressed=true] { background:var(--night); color:var(--bg-surface); }
 .delay-sim-pill:focus-visible { outline:2px solid var(--night); outline-offset:2px; }
-/* 일정: 장소마다 흰 카드. 레일은 가는 회색 점선(시안), 번호는 진한 동그라미. */
-.detail .stop::before,.detail .route-line-block::before { border-left:2px dashed var(--border-strong); margin-left:3px; }
-.detail .stop .timeline-card { padding:18px 20px; border:1px solid var(--line); border-radius:var(--radius-card); background:#fff; box-shadow:0 1px 2px color-mix(in srgb,var(--ink-primary) 4%,transparent),0 6px 20px -6px color-mix(in srgb,var(--ink-primary) 6%,transparent); transition:box-shadow .2s; }
-.detail .stop .timeline-card:hover { box-shadow:0 4px 10px color-mix(in srgb,var(--ink-primary) 5%,transparent),0 18px 34px -10px color-mix(in srgb,var(--ink-primary) 11%,transparent); }
-.detail .stop-number { background:var(--ink); border-color:var(--ink); color:#fff; }
-.detail .timeline-stamp strong { color:var(--hong); }
-.detail .timeline-stamp .stop-kind { grid-column:1; display:grid; place-items:center; width:44px; height:44px; margin-top:8px; border-radius:14px; background:var(--bg-subtle); color:var(--ink-secondary); }
+/* 일정: 장소마다 흰 한 덩어리 카드(테두리 없이 둥근 모서리 + 옅은 그림자, 2026-12-28 iOS 느낌 개편). 레일은 results.css(하늘 색 띠). */
+.detail .stop .timeline-card { border:0; border-radius:var(--radius-group); background:var(--bg-surface); box-shadow:0 10px 30px -12px color-mix(in srgb,var(--ink-primary) 22%,transparent); transition:box-shadow .2s; }
+.detail .stop .timeline-card:hover { box-shadow:0 16px 36px -12px color-mix(in srgb,var(--ink-primary) 28%,transparent); }
+.detail .stop-number { background:var(--ink); border-color:var(--ink); color:var(--bg-surface); }
 .stop-kind[data-kind=cafe] { background:var(--cat-cafe-bg); color:var(--cat-cafe-ink); }
 .stop-kind[data-kind=meal] { background:var(--cat-food-bg); color:var(--cat-food-ink); }
 .stop-kind[data-kind=art] { background:var(--cat-exhibition-bg); color:var(--cat-exhibition-ink); }
 .stop-kind[data-kind=walk] { background:var(--cat-walk-bg); color:var(--cat-walk-ink); }
 .stop-kind[data-kind=make] { background:var(--cat-activity-bg); color:var(--cat-activity-ink); }
 .stop-kind[data-kind=play],.stop-kind[data-kind=rest] { background:var(--cat-activity-bg); color:var(--cat-activity-ink); }
-@media(max-width:800px) { .detail .timeline-stamp .stop-kind { display:none; } }
 /* 단추 막대: 고정·바꾸기(왼쪽, 옅은 바탕) / 네이버 지도(초록)·카카오맵 길찾기(파랑). */
 .detail .stop .actions>a.stop-map-link { border-color:var(--status-safe-line); background:var(--status-safe-bg); color:var(--accent-safe); }
 .detail .stop .actions>a.stop-kakao-link { border:1px solid var(--status-info-line); background:var(--status-info-bg); color:var(--status-info); }
-/* 구간 줄: 초록 알약(도보·이동 시간). */
-.detail .route-line { gap:8px 12px; }
-.detail .route-line-text { flex:0 1 auto; padding:4px 12px; border:1px solid var(--status-safe-line); border-radius:var(--radius-pill); background:var(--status-safe-bg); color:var(--accent-safe); font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+/* 구간 줄: 카드 사이 한 줄 글(이동 수단·분). 알약 상자 없이 — 공유 화면의 '걸어서 n분' 줄과 같은 자리. */
+.detail .route-line { gap:6px 12px; }
+.detail .route-line-text { flex:0 1 auto; padding:0; border:0; border-radius:0; background:none; color:var(--ink-secondary); font-size:15px; font-weight:650; font-variant-numeric:tabular-nums; }
 /* 오른쪽 패널 공유 카드 제목 + 공유 티켓(plan-results.js showPlanTicket). */
 .rail-share-title { margin:10px 0 0; font-size:14px; font-weight:700; line-height:1.4; color:var(--ink); }
 .plan-ticket { overflow:hidden; border-radius:24px; background:#fff; box-shadow:0 28px 60px -12px color-mix(in srgb,var(--ink-primary) 25%,transparent); }
@@ -462,29 +467,41 @@ html body > header nav > button.nav-results { display:none; }
 /* 결과 화면 아래 축제 카드: 흰 둥근 카드 3열 격자(시안의 최신 그림 — 처음 그림의 가로 띠에서 바꿨다). 카드 안 내용(포스터·기간·주소·요금·
    운영 시간·단추)은 그대로. 공유 화면(shared.html)은 이 파일을 읽지 않아 예전 격자 그대로다. 포스터는 세로가 많아 4:3 틀 안에 contain. */
 .festival-heading { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:2px 16px; }
-.festival-heading .eyebrow { flex-basis:100%; margin:0; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--hong); }
 .festival-heading h3 { margin:0; font-size:21px; font-weight:800; }
 .festival-heading .festival-strip-hint { margin:0; }
 #festival-section #festival-results { grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr)); gap:16px; }
-#festival-section .festival-card { align-content:start; padding:18px; border:1px solid var(--line); border-radius:var(--radius-card); background:#fff; box-shadow:0 1px 2px color-mix(in srgb,var(--ink-primary) 4%,transparent),0 6px 20px -6px color-mix(in srgb,var(--ink-primary) 6%,transparent); }
+/* 2026-12-28 iOS 느낌 개편: 카드는 테두리 없는 흰 한 덩어리(--radius-group), 단추는 알약. 고른 카드는 밤색 고리. 결과 없음·상태 글도 흰 덩어리 안에(빈 칸 대신). */
+#festival-section .festival-card { align-content:start; padding:18px; border:0; border-radius:var(--radius-group); background:var(--bg-surface); box-shadow:var(--shadow-card); }
+#festival-section .festival-card.festival-chosen { box-shadow:0 0 0 2px var(--night),var(--shadow-card); }
+#festival-section #festival-results > p { grid-column:1 / -1; margin:0; padding:24px; border-radius:var(--radius-group); background:var(--bg-surface); text-align:center; }
+#festival-status:empty { display:none; }
 #festival-section .festival-card .festival-photo-frame { border-radius:14px; overflow:hidden; background:var(--platform); }
 #festival-section .festival-card>strong { font-size:17px; }
-#festival-section .festival-card>button { justify-self:stretch; min-height:44px; border-radius:var(--radius-control); }
+#festival-section .festival-card :is(button,.festival-add>button) { justify-self:stretch; min-height:44px; border-radius:var(--radius-pill); }
+#festival-more { border-radius:var(--radius-pill); }
 
 /* ---------- 12) 장소 둘러보기(2026-11-25 HTML 시안 'Curated Directory') ---------- */
 /* 영문 라벨 + 제목, 검색 줄은 회색 상자 대신 둥근 칸들(시·도·활동 고르기는 select 그대로 — 17개 시·도·15개 활동이라 칩으로 펴면 너무 길다).
    장소 카드는 흰 둥근 카드(20px, 그림자). 실제 사진·공공 자료 출처는 그대로 둔다(시안의 종류 그림 대신 실제 사진). */
 .explore-heading { display:flex; flex-wrap:wrap; align-items:flex-end; gap:2px 16px; }
-.explore-heading .eyebrow { flex-basis:100%; margin:0; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--hong); }
 .explore-heading h2 { margin:0; font-size:30px; font-weight:800; }
-#explore-places .searchbar { padding:0; border:0; background:none; box-shadow:none; gap:12px; }
-#explore-places .searchbar :is(select,input) { min-height:48px; border-color:var(--line); border-radius:var(--radius-pill); background:#fff; padding-inline:18px; }
+/* 2026-12-28 iOS 느낌 개편: 검색 조건은 흰 묶음 한 덩어리(칸은 옅은 회색 알약), 카드는 테두리 없는 흰 한 덩어리 — 사진은 카드 위 가장자리까지,
+   사진이 없을 때의 회색 이름표(이름·분류·주소가 카드 글과 겹쳤다)는 빼고 안내·지도 링크·네이버 이미지 접기만 옅은 띠로. 찾는 중·결과 없음·오류 글도 흰 덩어리 안에. */
+#explore-places .searchbar { padding:14px 16px; border:0; border-radius:var(--radius-group); background:var(--bg-surface); box-shadow:var(--shadow-card); gap:10px 12px; }
+#explore-places .searchbar :is(select,input) { min-height:48px; border-color:transparent; border-radius:var(--radius-pill); background:var(--bg-subtle); padding-inline:18px; }
 #explore-places .searchbar select { padding-right:36px; }
 #explore-places .searchbar #search-button { min-height:48px; border-radius:var(--radius-pill); padding-inline:24px; }
-#catalog .place-card { border:1px solid var(--line); border-radius:var(--radius-card); background:#fff; box-shadow:0 1px 2px color-mix(in srgb,var(--ink-primary) 4%,transparent),0 6px 20px -6px color-mix(in srgb,var(--ink-primary) 6%,transparent); transition:box-shadow .2s; }
+#catalog .place-card { border:0; border-radius:var(--radius-group); background:var(--bg-surface); box-shadow:var(--shadow-card); transition:box-shadow .2s; }
 #catalog .place-card:hover { box-shadow:0 4px 10px color-mix(in srgb,var(--ink-primary) 5%,transparent),0 18px 34px -10px color-mix(in srgb,var(--ink-primary) 11%,transparent); }
-#catalog .place-card .place-photo-panel { border-radius:16px; overflow:hidden; }
-#catalog .place-card .include-place { border-radius:var(--radius-control); }
+#catalog .place-card .place-photo-panel { margin:-22px -22px 2px; width:auto; border-radius:0; overflow:hidden; }
+#catalog .place-card .place-photo { border-radius:0; }
+#catalog .place-photo-panel > .photo-empty-card { display:none; }
+#catalog .place-photo-panel > .photo-empty-body { padding:14px 22px 4px; background:var(--bg-subtle); }
+#catalog .place-photo-panel > .naver-images { margin:0; border:0; border-radius:0; background:var(--bg-subtle); }
+#catalog .place-photo-panel > .naver-images > summary { padding:8px 22px 12px; }
+#catalog > :is(p,.hint) { grid-column:1 / -1; margin:0; padding:28px 20px; border-radius:var(--radius-group); background:var(--bg-surface); text-align:center; }
+#catalog > button { grid-column:1 / -1; justify-self:center; min-height:48px; border-radius:var(--radius-pill); }
+#catalog .place-card :is(.include-place,button) { border-radius:var(--radius-pill); }
 #catalog .place-card>.tag { justify-self:start; align-self:flex-start; width:fit-content; }
 @media(max-width:600px) { .explore-heading h2 { font-size:25px; } }
 @media(prefers-reduced-motion:reduce) { #catalog .place-card { transition:none; } }
@@ -493,10 +510,10 @@ html body > header nav > button.nav-results { display:none; }
 /* 머리말 조건 칩 줄(#results-meta, plan-results.js resultsConditionChips) · 조건 충족 칩(.results-checks) · 오른쪽 '실시간 예산 · 도보 피로도'
    카드(.rail-bars·.rail-spend) · 장소 카드 태그·주소 · 구간 '✓ 구간 제한 충족' · 출발 전 체크리스트 진행 막대 · 코스 비교 표 카드. */
 .results-heading .results-meta { display:flex; flex-wrap:wrap; gap:6px; }
-.condition-chip { display:inline-flex; align-items:center; min-height:32px; padding:4px 12px; border:1px solid var(--line); border-radius:var(--radius-pill); background:#fff; font-size:14px; font-weight:700; color:var(--ink); }
-.condition-chip.is-area { border-color:var(--ink); background:var(--ink); color:#fff; }
+.condition-chip { display:inline-flex; align-items:center; min-height:32px; padding:4px 12px; border:1px solid transparent; border-radius:var(--radius-pill); background:var(--bg-surface); font-size:14px; font-weight:700; color:var(--ink); }
+.condition-chip.is-area { border-color:var(--ink); background:var(--ink); color:var(--bg-surface); }
 .condition-chip.is-safe { border-color:var(--status-safe-line); background:var(--status-safe-bg); color:var(--accent-safe); }
-.results-checks { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin:12px 0 18px; padding:10px 14px; border:1px solid var(--line); border-radius:16px; background:#fff; }
+.results-checks { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin:12px 0 18px; padding:0; border:0; border-radius:0; background:none; }
 .results-check-chips { display:flex; flex-wrap:wrap; gap:6px; }
 .check-chip { padding:3px 12px; border-radius:var(--radius-pill); font-size:14px; font-weight:700; }
 .check-chip.is-met { border:1px solid var(--status-safe-line); background:var(--status-safe-bg); color:var(--accent-safe); }
@@ -547,7 +564,7 @@ html body > header nav > button.nav-results { display:none; }
 
 /* 10) 장소 카드 — 2026-11-25 상세 결과 시안(Downloads screencapture-gemini-…-09_51_31·09_51_44.png).
    만드는 곳: plan-detail.js renderDetail 의 장소 반복. 카드(.timeline-card) 하나 안에
-     위 줄 .stop-head(번호 · .timeline-stamp 시각 · 태그) / 아이콘 타일 .stop-kind | h4 · .stop-address · .stop-meta | 가격 .stop-price / 그 아래 전부(사진·방문 팁·단추).
+     위 줄 .stop-head(번호 · .timeline-stamp 시각 · 태그) / 아이콘 타일 .stop-kind | h3 · .stop-address · .stop-meta | 가격 .stop-price / 그 아래 전부(사진·방문 팁·단추).
    예전 배치(results.css '시각 도장'·'순번 동그라미'·'내용 칸': .stop 이 시각|레일|내용 세 칸 grid, 굵은 세로 레일 ::before)를 여기서 덮는다.
    예전으로 돌리려면 이 10) 블록을 지우고 plan-detail.js 의 카드 순서를 이 커밋 전으로 되돌린다.
    아이콘 타일 열 폭(56px)을 바꾸면 휴대폰 규칙의 44px 도 같이 본다. */
@@ -565,7 +582,7 @@ html body > header nav > button.nav-results { display:none; }
 /* 아이콘 타일 | 이름·주소·요약 | 가격 */
 .detail .stop .timeline-card>.stop-kind { grid-column:1; grid-row:2 / span 3; display:grid; place-items:center; width:56px; height:56px; border-radius:16px; }
 .detail .stop .timeline-card>.stop-kind svg { width:26px; height:26px; }
-.detail .stop .timeline-card>h4 { grid-column:2; grid-row:2; margin:0 0 2px; font-size:20px; }
+.detail .stop .timeline-card>h3 { grid-column:2; grid-row:2; margin:0 0 2px; font-size:20px; }
 .detail .stop .timeline-card>.stop-address { grid-column:2; grid-row:3; margin:0 0 2px; }
 .detail .stop .timeline-card>.stop-meta { grid-column:2; grid-row:4; margin:0 0 12px; font-size:14px; color:var(--muted); }
 .detail .stop .timeline-card>.stop-price { grid-column:3; grid-row:2 / span 3; display:flex; flex-direction:column; align-items:flex-end; margin:0; text-align:right; }
@@ -615,7 +632,30 @@ html body > header nav > button.nav-results { display:none; }
       휴대폰은 머리글 아래에 '현재 구역 줄'(.section-indicator, shell.css)이 이미 붙어 있어 겹치지 않게 제자리에 두고, 공유·복사는 아래 막대에 있어 윗줄에서는 숨긴다.
    ② #results-actionbar: 720px 이하에서 코스가 있을 때(hidden 이 아닐 때) 메뉴 바(body > header nav, 3)) 대신 보인다. 높이는 메뉴 바와 같은 자리·같은 --bottom-bar.
       메뉴 바로 되돌리려면 아래 'nav 숨김' 규칙과 #results-actionbar 표시 규칙을 지운다. */
-.results-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:0 0 20px; padding:10px 0; background:var(--paper); }
+/* 12-1) 결과 화면 하늘(2026-12-28 iOS 느낌 개편, plan-results.js ResultsSky). 첫 장소 도착 시각의 하늘이 머리글·윗줄·제목 뒤에 깔리고
+   아래 220px 에서 바탕(--bg-canvas)으로 녹는다. 단계마다 한 층(i[data-stage]), 바뀔 때는 투명도만(코스를 바꾸면 그 코스의 시각).
+   가로는 border-image 바깥 그림(100vmax)으로 화면 끝까지 — 바깥 그림은 스크롤 넓이에 들지 않아 가로 넘침이 없다(home-stage.css .sky-layer 와 같은 방식).
+   글자는 하늘 위 띠(top·mid)에만 놓인다(제목·완료 한 줄 — 대비는 tests/test_results_ios_ui.py). 휴대폰의 가는 위쪽 색은 위(top). */
+.results-area { position:relative; isolation:isolate; }
+.results-sky { position:absolute; z-index:-1; left:0; right:0; top:0; height:0; pointer-events:none; }
+.results-sky > i { position:absolute; inset:0; opacity:0; transition:opacity .8s linear; border-image:var(--sky) fill 0 // 0 100vmax; }
+.results-sky > [data-stage=morning] { --sky:linear-gradient(var(--sky-morning-top) 160px,var(--sky-morning-mid) calc(100% - 240px),var(--bg-canvas)); }
+.results-sky > [data-stage=day] { --sky:linear-gradient(var(--sky-day-top) 160px,var(--sky-day-mid) calc(100% - 240px),var(--bg-canvas)); }
+.results-sky > [data-stage=golden] { --sky:linear-gradient(var(--sky-golden-top) 160px,var(--sky-golden-mid) calc(100% - 240px),var(--bg-canvas)); }
+.results-sky > [data-stage=dusk] { --sky:linear-gradient(var(--sky-dusk-top) 160px,var(--sky-dusk-mid) calc(100% - 240px),var(--bg-canvas)); }
+.results-sky > [data-stage=night] { --sky:linear-gradient(var(--sky-night-top) 160px,var(--sky-night-mid) calc(100% - 240px),var(--bg-canvas)); }
+#planner-section:not([data-sky]) .results-sky > [data-stage=day], #planner-section[data-sky=morning] .results-sky > [data-stage=morning], #planner-section[data-sky=day] .results-sky > [data-stage=day],
+#planner-section[data-sky=golden] .results-sky > [data-stage=golden], #planner-section[data-sky=dusk] .results-sky > [data-stage=dusk], #planner-section[data-sky=night] .results-sky > [data-stage=night] { opacity:1; }
+/* 하늘 위 글자색: html[data-sky](코스 만들기 시각)이 아니라 이 코스의 단계를 따른다. 결과 칸 밖(오른쪽 지도 칸)은 하늘이 없어 늘 진한 글자. */
+#planner-section[data-sky] .results-area { --sky-text:var(--sky-ink); --sky-text-soft:var(--sky-ink-soft); }
+#planner-section:is([data-sky=dusk],[data-sky=night]) .results-area { --sky-text:var(--sky-ink-night); --sky-text-soft:var(--sky-ink-night-soft); }
+/* 투명도 줄이기·강제 색상: 하늘 그림 없이 바탕만(글자는 진한 색). */
+@media(prefers-reduced-transparency:reduce) { .results-sky { display:none; } #planner-section[data-sky] .results-area { --sky-text:var(--sky-ink); --sky-text-soft:var(--sky-ink-soft); } }
+@media(forced-colors:active) { .results-sky { display:none; } }
+@media(prefers-reduced-motion:reduce) { .results-sky > i { transition:none; } }
+@media print { .results-sky { display:none; } }
+/* 윗줄: 떠 있는 유리 막대(.glass — plan-results.js 가 붙인다, 흐림은 ::before). 둥근 알약 모양, 칩·단추는 그 안에. */
+.results-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:0 0 20px; padding:8px 10px; border-radius:var(--radius-group); }
 .results-bar #edit-conditions { margin:0; min-height:44px; }
 .results-bar .results-meta { display:flex; flex-wrap:wrap; gap:6px; flex:1 1 320px; min-width:0; margin:0; font-size:15px; color:var(--muted); font-variant-numeric:tabular-nums; }
 .results-bar .results-meta:empty { display:none; }
@@ -623,26 +663,107 @@ html body > header nav > button.nav-results { display:none; }
 .results-bar-actions:empty { display:none; }
 .results-bar-actions button { min-height:44px; padding:8px 16px; border-radius:var(--radius-pill); font-weight:700; }
 @media(min-width:801px) {
-  .results-bar { position:sticky; top:var(--site-header-height,88px); z-index:20; margin:0 -12px 20px; padding:10px 12px; border-bottom:1px solid var(--line); }
+  .results-bar { position:sticky; top:calc(var(--site-header-height,88px) + 8px); z-index:20; margin:8px -4px 20px; padding:8px 12px; }
   /* 고정 윗줄(약 66px)이 있는 동안 '…로 이동'(scrollIntoView·앵커)이 내용을 윗줄 밑에 숨기지 않게 스크롤 여백을 그만큼 늘린다
      (readability.css 의 html scroll-padding-top = 머리글 + 16px). 윗줄 높이를 바꾸면 80px 도 같이 고친다. */
+  /* 지도 칸이 넓어져 윗줄이 좁다: 단추·칩 안쪽 여백을 줄여 1440px 에서 한 줄에 둔다(누르는 높이 44px 그대로). */
+  .results-bar { column-gap:8px; }
+  .results-bar .results-meta { gap:4px; flex-basis:auto; }
+  .results-bar .results-meta button { padding-inline:10px; }
+  .results-bar :is(#edit-conditions,.results-bar-actions button) { padding-inline:12px; }
   html:has(body.show-date-plan .results-area:not([hidden]) .results-bar) { scroll-padding-top:calc(var(--site-header-height,88px) + 80px); }
 }
-@media(max-width:800px) { .results-bar-actions { display:none; } }
+/* 윗줄 공유 두 단추는 뺀다 — 801px 이상은 오른쪽 지도 바로 아래(.rail-share), 휴대폰은 아래 막대에 같은 단추가 늘 보인다. 윗줄은 한 줄(칩은 옆으로 넘긴다)이라 내려 읽을 때 화면을 덜 가린다.
+   2026-12-29 점검 F5: 예전에는 1400px 이상에서 단추를 남겼는데, 지도 칸이 넓어 1440·1920px 에서도 윗줄이 두 줄(약 118px)이 되어 일정을 가렸다 — 모든 폭에서 뺀다.
+   지도 옆 칸의 같은 단추는 1366×768 에서도 칸 안 스크롤 없이 보인다(plan-map.css 지도 높이). */
+.results-bar-actions { display:none; }
+@media(min-width:801px) {
+  .results-bar:not(:has(> .condition-editor:not([hidden]))) { flex-wrap:nowrap; } /* 조건 고치기 창이 열리면 창은 칩 아래 줄로 */
+  .results-bar #edit-conditions { flex:none; }
+  .results-bar .results-meta { flex:1 1 0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  .results-bar .results-meta > * { flex:none; }
+}
+/* 2026-12-29 점검 F7: 칩 줄이 넘치면 남은 칩이 있는 쪽 끝을 흐리게 한다(condition-edit.js markMore 가 data-more 에 start·end). 끝까지 밀면 그쪽 흐림은 사라진다.
+   투명도 마스크라 색은 뜻이 없다(불투명한 토큰 색 하나). Tab 으로 칩에 가 있는 동안은 흐림을 걷는다 — 날짜 칩은 휴대폰 줄 폭(약 200px)과 거의 같아
+   흐린 자리를 비켜 둘 수 없다. 간 칩은 condition-edit.js 가 줄 안에 온전히 보이게 넘긴다. */.results-bar .results-meta[data-more="end"] { -webkit-mask-image:linear-gradient(to right,var(--ink-primary) calc(100% - 32px),transparent); mask-image:linear-gradient(to right,var(--ink-primary) calc(100% - 32px),transparent); }
+.results-bar .results-meta[data-more="start"] { -webkit-mask-image:linear-gradient(to left,var(--ink-primary) calc(100% - 32px),transparent); mask-image:linear-gradient(to left,var(--ink-primary) calc(100% - 32px),transparent); }
+.results-bar .results-meta[data-more="start end"] { -webkit-mask-image:linear-gradient(to right,transparent,var(--ink-primary) 32px,var(--ink-primary) calc(100% - 32px),transparent); mask-image:linear-gradient(to right,transparent,var(--ink-primary) 32px,var(--ink-primary) calc(100% - 32px),transparent); }
+.results-bar .results-meta:has(:focus-visible) { -webkit-mask-image:none; mask-image:none; }
+@media print { .results-bar .results-meta { -webkit-mask-image:none; mask-image:none; } }
+/* 조건 칩은 단추다(2026-12-26, condition-edit.js): 누르면 칩 줄 아래 #condition-editor(윗줄의 자식, 한 줄 전체)에 그 항목만 고치는 창이 열린다.
+   누르는 높이는 결과 화면의 다른 단추처럼 44px(윗줄 「조건 수정하기」와 같은 높이라 줄 높이는 그대로). 글자 옆 작은 화살표(V자)는 '눌러서 고칠 수 있음' 표시(테두리로 그림 — 글자가 아니라 낭독·글자 비교에 끼지 않는다). 인쇄에는 단추가 나오지 않으므로 .condition-print 글 한 줄. */
+button.condition-chip { min-height:44px; gap:6px; font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+button.condition-chip::after { content:''; width:6px; height:6px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-2px) rotate(45deg); opacity:.6; }
+button.condition-chip[aria-expanded="true"]::after { transform:translateY(1px) rotate(225deg); }
+button.condition-chip:not(.is-area):not(:disabled):hover { border-color:var(--ink-primary); }
+button.condition-chip[aria-expanded="true"] { box-shadow:0 0 0 3px var(--night-ring); }
+.condition-print { display:none; }
+.condition-editor { flex:1 0 100%; order:10; max-width:640px; max-height:calc(100vh - var(--site-header-height,88px) - 120px); overflow:auto; padding:18px; border:0; border-radius:var(--radius-group); background:var(--bg-surface); box-shadow:0 0 0 .5px var(--border-strong),var(--shadow-float); }
+.condition-editor-title { margin:0 0 2px; font-size:19px; color:var(--ink-primary); }
+.condition-editor-hint { margin:0 0 12px; font-size:13px; }
+.condition-editor-row { display:grid; grid-template-columns:minmax(150px,1.4fr) repeat(2,minmax(100px,1fr)); gap:0 10px; }
+.condition-editor-field { margin:0 0 10px; font-size:14px; font-weight:700; color:var(--ink-primary); }
+.condition-editor-field input { min-height:48px; border-radius:14px; font-size:16px; }
+.condition-editor-check { min-height:44px; margin:0 0 4px; gap:8px; font-size:15px; }
+.condition-editor-note { margin:0 0 8px; font-size:14px; color:var(--ink-secondary); }
+.condition-editor-error { margin:0 0 10px; font-size:14px; }
+.condition-editor-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:6px; }
+.condition-editor-actions button { min-height:44px; padding:8px 20px; border-radius:var(--radius-pill); font-weight:700; }
+@media(max-width:600px) { .condition-editor-row { grid-template-columns:1fr 1fr; } .condition-editor-row .is-date { grid-column:1 / -1; } }
+/* 지역 창: 인기 동네 칩(.quick-chip, home.css) · 검색 칸 · 결과 단추. 네이버 결과는 블록(.naver-result-block, naver-attribution.js) 안에. 흐린 항목 = 시·도를 몰라 고를 수 없음. */
+.condition-area-spots { margin-bottom:8px; }
+.condition-area-search-row { display:flex; align-items:flex-end; gap:8px; }
+.condition-area-search-row .condition-editor-field { flex:1; min-width:0; }
+.condition-area-search-row .condition-area-search { min-height:44px; margin-bottom:10px; padding:8px 18px; border-radius:var(--radius-pill); font-weight:700; }
+.condition-area-status { margin:0 0 8px; font-size:13px; }
+.condition-area-results { display:grid; gap:8px; max-height:260px; overflow:auto; margin-bottom:8px; }
+.condition-area-results:empty { display:none; }
+.condition-area-results .naver-result-body { display:grid; gap:8px; }
+.condition-area-result { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:44px; padding:10px 14px; border:1px solid var(--line); border-radius:16px; background:var(--bg-surface); color:var(--ink-primary); text-align:left; }
+.condition-area-result:hover,.condition-area-result:focus-visible { border-color:var(--night); }
+.condition-area-result[aria-pressed="true"] { border-color:var(--night); background:var(--night-soft); box-shadow:inset 0 0 0 1px var(--night); }
+.condition-area-result[aria-disabled="true"] { opacity:.55; cursor:not-allowed; }
+.condition-area-result strong,.condition-area-address { display:block; overflow-wrap:anywhere; }
+.condition-area-address { font-size:13px; color:var(--ink-secondary); }
+.condition-area-picked { margin:0 0 8px; font-size:14px; font-weight:700; color:var(--ink-primary); overflow-wrap:anywhere; }
+.condition-area-picked:empty { display:none; }
+@media(max-width:600px) { .condition-area-search-row { flex-wrap:wrap; } .condition-area-search-row .condition-area-search { width:100%; margin-top:-4px; } }
 .results-actionbar { display:none; }
+/* 휴대폰 결과 화면의 「메뉴」 단추(plan-results.js, 2026-12-29 점검 F16): 아래 막대가 메뉴 바를 대신할 때만 머리글 빠른 검색 옆에 보인다.
+   누르면(body.results-menu-open) 막대 자리에 원래 메뉴 바가 나타나고 막대는 숨는다. 열린 동안은 고른 것의 남색(한 색 한 뜻). :where 는 이 규칙이 아래 열림·좁은 화면 규칙을 이기지 않게 한다. */
+.results-menu-toggle { display:none; }
 @media(max-width:720px) {
+  body.show-date-plan:has(:where(.results-area:not([hidden]) .results-actionbar:not([hidden]))) > header .results-menu-toggle { display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    flex:0 0 auto; min-width:44px; min-height:44px; margin:0 8px 0 0; padding:0 14px 0 12px; border:1px solid var(--hairline); border-radius:var(--radius-pill); background:var(--bg-surface);
+    color:var(--ink-secondary); font-size:14px; font-weight:700; white-space:nowrap; }
+  body.show-date-plan > header .results-menu-toggle[aria-expanded="true"] { border-color:var(--night); background:var(--night-soft); color:var(--night); }
+  body.show-date-plan.results-menu-open .results-area:not([hidden]) .results-actionbar:not([hidden]) { display:none; }
+  body.show-date-plan.results-menu-open > header nav { animation:results-menu-in .22s var(--ease-out); }
+}
+@media(max-width:360px) { body.show-date-plan > header .results-menu-toggle { padding:0 10px; } }
+@media(max-width:720px) and (prefers-reduced-motion:reduce) { body.show-date-plan.results-menu-open > header nav { animation:none; } }
+@keyframes results-menu-in { from { opacity:0; translate:0 10px; } }
+@media print { .results-menu-toggle { display:none; } }
+@media(max-width:720px) {
+  /* 아래 막대: 떠 있는 유리(.glass, 흐림은 ::before). 막대 뒤 바탕색 그러데이션(::after — 막대 아래로 지나가는 글이 막대 둘레에서 바탕으로 녹는다,
+     누름은 막대 단추에만), 내용은 막대 높이만큼 아래 여백(results-flow.css ⑥)을 두어 마지막 줄이 가려지지 않는다. */
   body.show-date-plan .results-area:not([hidden]) .results-actionbar:not([hidden]) { position:fixed; z-index:41; left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom));
-    display:grid; grid-template-columns:1fr 1.2fr 1.2fr; gap:6px; padding:6px; border:1px solid var(--line); border-radius:20px;
-    background:rgba(255,255,255,.92); -webkit-backdrop-filter:saturate(180%) blur(16px); backdrop-filter:saturate(180%) blur(16px); box-shadow:0 8px 24px color-mix(in srgb,var(--ink-primary) 12%,transparent); }
-  body.show-date-plan:has(.results-area:not([hidden]) .results-actionbar:not([hidden])) > header nav { display:none; }
-  .results-actionbar button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:52px; margin:0; padding:4px 6px; border-radius:14px; font-size:15px; font-weight:800; white-space:nowrap; }
-  .results-actionbar .results-actionbar-map { border:1px solid var(--line); background:#fff; color:var(--ink); }
-  .results-actionbar .results-actionbar-copy { border:0; background:var(--ink); color:#fff; }
-  .results-actionbar .results-actionbar-ticket { border:0; background:var(--brand-primary); color:var(--on-brand); }
+    display:grid; grid-template-columns:1fr 1.2fr 1.2fr; gap:6px; padding:6px; border:0; border-radius:var(--radius-group); }
+  .results-actionbar::after { content:''; position:absolute; z-index:-2; left:-12px; right:-12px; bottom:calc(-10px - env(safe-area-inset-bottom)); height:calc(100% + 56px + env(safe-area-inset-bottom));
+    background:linear-gradient(transparent,var(--bg-canvas) 58%); pointer-events:none; }
+  /* 「메뉴」 단추로 연 동안(body.results-menu-open)은 메뉴 바를 그대로 보인다(위 .results-menu-toggle). */
+  body.show-date-plan:not(.results-menu-open):has(.results-area:not([hidden]) .results-actionbar:not([hidden])) > header nav { display:none; }
+  .results-actionbar button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:52px; margin:0; padding:4px 6px; border-radius:20px; font-size:15px; font-weight:800; white-space:nowrap; transition:scale .35s var(--spring); }
+  .results-actionbar button:active { scale:.95; }
+  .results-actionbar .results-actionbar-map { border:0; background:var(--bg-surface); color:var(--ink); }
+  /* 2026-12-29 점검 F3: 산호색은 '일정·링크 복사'(와 '이 코스로 결정')에만 — 공유 티켓은 지도 보기처럼 흰 보조 단추. 예전 검은 복사 단추도 이 규칙에 맞췄다. */
+  .results-actionbar .results-actionbar-copy { border:0; background:var(--brand-primary); color:var(--on-brand); }
+  .results-actionbar .results-actionbar-ticket { border:0; background:var(--bg-surface); color:var(--ink); }
 }
 @media(max-width:360px) { .results-actionbar button { font-size:14px; gap:4px; } .results-actionbar svg { display:none; } }
-@media print { .results-bar .results-bar-actions,body.show-date-plan .results-area:not([hidden]) .results-actionbar:not([hidden]) { display:none; } .results-bar { position:static; border:0; } }
-
+@media(prefers-reduced-motion:reduce) { .results-actionbar button { transition:none; scale:none; } }
+@media print { .results-bar .condition-editor { display:none; } .results-bar .condition-print { display:block; margin:0; color:var(--ink-primary); } }
+@media print { .results-bar .results-bar-actions,body.show-date-plan .results-area:not([hidden]) .results-actionbar:not([hidden]) { display:none; } .results-bar { position:static; border:0; } .results-bar::before { display:none; } }
 
 /* 14) 일정 끝 '귀가 동선 포함' 카드(plan-detail.js returnHomeCard). 스위치는 조건 화면으로 가는 단추(role=switch, aria-checked = 지금 코스에 귀가가 있는지). */
 .return-home-card { margin:4px 0 16px; padding:16px 18px; border:1px solid var(--line); border-radius:var(--radius-card); background:#fff; }
@@ -664,7 +785,7 @@ html body > header nav > button.nav-results { display:none; }
 @media print { .return-home-switch { display:none; } }
 
 /* ---------- 15) 처음 화면 — 2026-11-26 Gemini Canvas 시안(Downloads\datemate-시안-2026-11-26 01·11번) ----------
-   index.html .romance-hero: 왼쪽 .hero-copy(안내 알약 .hero-eyebrow · 제목 · 설명 · 아이콘 칩 #hero-quick), 오른쪽 .hero-preview(추천 동선 예시 카드).
+   index.html .romance-hero: 왼쪽 .hero-copy(제목 · 설명 · 아이콘 칩 #hero-quick), 오른쪽 .hero-preview(추천 동선 예시 카드).
    예전 규칙(home.css 의 .hero-copy 격자 'title photo' 등, 720px 이하 .hero p 11px)을 이 칸이 덮는다 — 선택자 앞에 main .romance-hero 를 붙여 명시도로 이긴다
    (이 파일은 !important 를 쓰지 않는다 — tests/test_css_structure.py IMPORTANT_LIMITS 'redesign.css': 0).
    글자는 모두 14px 이상·명암비 4.5 이상(tests/test_readability_ui.py). 그래서 시안의 작은 태그(10~11px)와 코랄 글자(#FF385C, 흰 바탕 3:1)는 쓰지 않고,
@@ -678,12 +799,12 @@ html body > header nav > button.nav-results { display:none; }
   --kind-walk:var(--cat-walk); --kind-walk-ink:var(--cat-walk-ink); --kind-walk-soft:var(--cat-walk-bg);
   --kind-play:var(--cat-activity); --kind-play-ink:var(--cat-activity-ink); --kind-play-soft:var(--cat-activity-bg);
 }
-body:not(.show-date-plan) .romance-hero { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); align-items:center; gap:56px; padding:64px 0 72px; }
+/* 2026-12-28 iOS 느낌 개편: 첫 화면 글은 하늘 위에 놓인다. 무대 배치·하늘·휴대폰 크기는 home-stage.css 1), 글자색 --sky-text 는 하늘 단계를 따른다(home-stage.css). */
 .romance-hero .hero-copy { display:block; padding:0; }
-main .romance-hero p.hero-eyebrow { display:inline-flex; align-items:center; gap:8px; margin:0 0 20px; padding:6px 14px; border:1px solid var(--hairline); border-radius:999px; background:#fff; color:var(--ink); font-size:14px; font-weight:600; line-height:1.4; }
-.hero-eyebrow-dot { width:8px; height:8px; flex:0 0 auto; border-radius:50%; background:var(--coral); }
-main .romance-hero h1 { margin:0 0 14px; font-size:52px; line-height:1.15; letter-spacing:-2px; font-weight:800; color:var(--obsidian); word-break:keep-all; }
-main .romance-hero .hero-description { margin:0 0 28px; font-size:17px; line-height:1.65; color:var(--ink-secondary); max-width:34em; }
+main .romance-hero h1 { margin:0; font-size:clamp(52px,4.6vw,72px); line-height:1.08; letter-spacing:-.04em; font-weight:800; color:var(--sky-text); word-break:keep-all; }
+/* 부제: 고른 날짜·시각(sky.js meetLine). 스크립트 전에는 빈 줄 높이만 잡는다(밀림 없음). */
+main .romance-hero p.hero-when { margin:10px 0 0; min-height:1.5em; font-size:21px; font-weight:600; line-height:1.5; color:var(--sky-text); }
+main .romance-hero .hero-description { margin:6px 0 22px; font-size:17px; line-height:1.65; color:var(--sky-text-soft); max-width:34em; }
 /* 첫 화면 대체 글꼴 폭 맞춤(2026-11-29 perf/font-swap-chips). 첫 화면 글은 Pretendard(core .woff2)가 붙기 전에 기기의 대체 글꼴로 먼저 그려지는데,
    한글 폭이 Pretendard(0.864em)보다 넓어(Malgun Gothic 1em, Noto Sans KR·CJK KR 0.92em) 줄이 더 생겼다가 글꼴이 붙으면 줄어 아래가 밀렸다
    (tests/font_swap_measure.py·js_split_measure.py, Windows 느린 조건 CLS: 바로 시작 칩 한 줄 더 → 예시 카드 -54~-108px = 390px 0.118·360px 0.106,
@@ -701,29 +822,34 @@ main .romance-hero .hero-description { margin:0 0 28px; font-size:17px; line-hei
 @font-face { font-family:'Datemate Fit Malgun'; src:local('Malgun Gothic'), local('MalgunGothic'); font-weight:100 550; font-display:swap; size-adjust:84.7%; }
 @font-face { font-family:'Datemate Fit Malgun'; src:local('Malgun Gothic Bold'), local('MalgunGothicBold'), local('Malgun Gothic'), local('MalgunGothic'); font-weight:551 900; font-display:swap; size-adjust:84.7%; }
 .romance-hero { font-family:"Pretendard","Apple SD Gothic Neo","Datemate Fit Noto","Datemate Fit Malgun",var(--font-body); }
-.romance-hero .hero-quick { margin-top:0; gap:10px; }
-.romance-hero .hero-quick button { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:8px 16px; border:1px solid var(--hairline); border-radius:999px; background:#fff; color:var(--ink); font-size:15px; font-weight:600; transition:border-color .15s, background-color .15s; }
-.romance-hero .hero-quick button:hover { border-color:var(--obsidian); background:var(--alabaster); }
+.romance-hero .hero-quick { margin-top:0; gap:8px; }
+.romance-hero .hero-quick button { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:8px 16px; border:0; border-radius:999px; background:var(--bg-surface); color:var(--ink-primary); font-size:15px; font-weight:600; box-shadow:0 2px 10px color-mix(in srgb,var(--ink-primary) 10%,transparent); }
 .hero-chip-icon { flex:0 0 auto; color:var(--kind-food-ink); }
 /* 바로 시작 칩 자리(index.html #hero-quick[data-placeholder]): JS 가 칩을 그리기 전까지 같은 칩으로 높이만 잡고 보이지 않게 둔다(첫 화면 CLS). */
 .hero-quick[data-placeholder] { visibility:hidden; }
-/* 추천 동선 예시 카드 */
-.hero-preview { min-width:0; padding:20px; border:1px solid var(--hairline); border-radius:22px; background:var(--alabaster); box-shadow:0 12px 32px color-mix(in srgb,var(--ink-primary) 6%,transparent); }
-.hero-preview-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; }
-main .romance-hero .hero-preview-head p { display:flex; align-items:center; gap:8px; margin:0; color:var(--ink); font-size:15px; font-weight:700; }
+/* 예시 일정 카드(넓은 화면 오른쪽, 불투명 흰 카드). 줄마다 왼쪽 레일 색 = 그 줄 시각의 하늘 단계(sky.js 가 data-sky 를 단다). 휴대폰은 home-stage.css 1) 이 '예시' 알약만 남긴다. */
+.hero-preview { min-width:0; padding:22px 22px 16px; border:0; border-radius:var(--radius-sheet); background:var(--bg-surface); box-shadow:0 24px 60px color-mix(in srgb,var(--ink-primary) 18%,transparent); }
+.hero-preview-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 8px; margin-bottom:8px; }
+main .romance-hero .hero-preview-head p { display:flex; align-items:center; gap:8px; margin:0; color:var(--ink-primary); font-size:17px; font-weight:750; }
 .hero-preview-head small { color:var(--ink-secondary); font-size:14px; font-weight:600; }
-.hero-preview-dot { width:8px; height:8px; border-radius:50%; background:var(--kind-walk); }
-.hero-preview-pill { padding:4px 12px; border:1px solid var(--hairline); border-radius:999px; background:#fff; color:var(--ink-secondary); font-size:14px; font-weight:600; }
-.hero-preview-list { display:grid; gap:0; margin:0; padding:0; list-style:none; }
-.hero-preview-stop { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:14px; padding:14px 16px; border:1px solid var(--hairline); border-radius:14px; background:#fff; }
-.hero-preview-mark { width:10px; height:10px; border-radius:50%; background:var(--kind-color,var(--coral)); }
-main .romance-hero p.hero-preview-time { display:flex; align-items:center; gap:8px; margin:0 0 2px; font-size:14px; font-weight:700; color:var(--kind-ink,var(--ink)); font-variant-numeric:tabular-nums; }
-.hero-preview-tag { padding:1px 8px; border-radius:6px; background:var(--kind-soft,var(--alabaster)); color:var(--kind-ink,var(--ink)); font-size:14px; font-weight:700; }
-.hero-preview-stop strong { display:block; font-size:16px; color:var(--obsidian); overflow-wrap:anywhere; }
-.hero-preview-price { font-size:15px; font-weight:700; color:var(--ink-secondary); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.hero-preview-dot { display:none; }
+.hero-preview-pill { color:var(--ink-secondary); font-size:14px; font-weight:600; }
+.hero-preview-list { display:grid; margin:0; padding:0; list-style:none; }
+.hero-preview-stop { --rail:var(--sky-day-rail); position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:2px 12px; padding:10px 8px 12px 36px; border:0; border-radius:14px; background:none; }
+.hero-preview-stop::after, .hero-preview-leg::after { content:''; position:absolute; left:12px; top:0; bottom:0; width:4px; background:var(--rail); }
+.hero-preview-list > :first-child::after { top:18px; border-radius:2px 2px 0 0; }
+.hero-preview-list > :last-child::after { bottom:18px; border-radius:0 0 2px 2px; }
+.hero-preview-mark { position:absolute; z-index:1; left:6px; top:14px; width:16px; height:16px; border:4px solid var(--rail); border-radius:50%; background:var(--bg-surface); }
+main .romance-hero p.hero-preview-time { display:flex; align-items:center; gap:8px; margin:0 0 2px; font-size:14px; font-weight:600; color:var(--ink-secondary); font-variant-numeric:tabular-nums; }
+.hero-preview-tag { padding:0 8px; border-radius:var(--radius-pill); background:var(--kind-soft,var(--alabaster)); color:var(--kind-ink,var(--ink)); font-size:14px; font-weight:700; }
+.hero-preview-stop strong { display:block; font-size:18px; font-weight:700; letter-spacing:-.02em; color:var(--ink-primary); overflow-wrap:anywhere; }
+.hero-preview-price { font-size:15px; font-weight:650; color:var(--ink-primary); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .hero-preview-price.is-free { color:var(--kind-walk-ink); }
-.hero-preview-leg { position:relative; margin:0 0 0 20px; padding:8px 0 8px 22px; color:var(--kind-walk-ink); font-size:14px; font-weight:700; }
-.hero-preview-leg:before { content:''; position:absolute; left:0; top:4px; bottom:4px; border-left:2px dashed var(--status-safe-line); }
+.hero-preview-leg { --rail:var(--sky-day-rail); position:relative; margin:0; padding:2px 0 2px 36px; color:var(--ink-secondary); font-size:14px; font-weight:600; }
+:is(.hero-preview-stop[data-sky=morning],.hero-preview-stop[data-sky=morning]+.hero-preview-leg) { --rail:var(--sky-morning-rail); }
+:is(.hero-preview-stop[data-sky=golden],.hero-preview-stop[data-sky=golden]+.hero-preview-leg) { --rail:var(--sky-golden-rail); }
+:is(.hero-preview-stop[data-sky=dusk],.hero-preview-stop[data-sky=dusk]+.hero-preview-leg) { --rail:var(--sky-dusk-rail); }
+:is(.hero-preview-stop[data-sky=night],.hero-preview-stop[data-sky=night]+.hero-preview-leg) { --rail:var(--sky-night-rail); }
 /* 분류 → 색. 결과 카드는 plan-detail.js stopKindKey 의 이름(cafe·meal·art·walk·make·play·rest·other), 처음 화면 예시는 같은 이름을 쓴다.
    만들기(make)는 체험 색, 휴식(rest)은 산책 색, 모르는 분류(other)는 옵시디언. */
 :is(.hero-preview-stop,.timeline-card,.route-stop-marker)[data-kind=cafe] { --kind-color:var(--kind-cafe); --kind-ink:var(--kind-cafe-ink); --kind-soft:var(--kind-cafe-soft); }
@@ -732,17 +858,6 @@ main .romance-hero p.hero-preview-time { display:flex; align-items:center; gap:8
 :is(.hero-preview-stop,.timeline-card,.route-stop-marker):is([data-kind=walk],[data-kind=rest]) { --kind-color:var(--kind-walk); --kind-ink:var(--kind-walk-ink); --kind-soft:var(--kind-walk-soft); }
 :is(.hero-preview-stop,.timeline-card,.route-stop-marker):is([data-kind=play],[data-kind=make]) { --kind-color:var(--kind-play); --kind-ink:var(--kind-play-ink); --kind-soft:var(--kind-play-soft); }
 :is(.hero-preview-stop,.timeline-card,.route-stop-marker)[data-kind=other] { --kind-color:var(--obsidian); --kind-ink:var(--obsidian); --kind-soft:var(--alabaster); }
-@media(max-width:900px) {
-  body:not(.show-date-plan) .romance-hero { grid-template-columns:minmax(0,1fr); gap:28px; padding:32px 0 40px; }
-  main .romance-hero h1 { font-size:38px; letter-spacing:-1.2px; }
-  main .romance-hero .hero-description { font-size:16px; margin-bottom:20px; }
-}
-@media(max-width:600px) {
-  .romance-hero .hero-quick { display:flex; flex-wrap:wrap; }
-  .romance-hero .hero-quick button { padding:8px 14px; font-size:14px; }
-  .hero-preview { padding:16px; border-radius:18px; }
-  .hero-preview-stop { padding:12px 14px; gap:10px; }
-}
 
 /* ---------- 17) 빠른 검색 ⌘K(quick-search.js) · 메뉴 미끄럼 표시(header-mode.js placeNavIndicator) — 2026-11-26 시안 ----------
    머리글 오른쪽 단추: 데스크톱은 돋보기 + '빠른 검색' + ⌘K 글쇠, 720px 이하는 돋보기만(44px 정사각). 팔레트는 <dialog> 화면 위 가운데.
@@ -751,22 +866,23 @@ main .romance-hero p.hero-preview-time { display:flex; align-items:center; gap:8
 .quick-search-open:hover { border-color:var(--obsidian); color:var(--obsidian); }
 .quick-search-open .quick-search-icon { color:var(--kind-food-ink); }
 .quick-search-open kbd { padding:2px 8px; border:1px solid var(--hairline); border-radius:8px; background:var(--alabaster); color:var(--ink-secondary); font:600 14px/1.3 inherit; font-family:inherit; }
-.quick-search { width:min(640px,calc(100vw - 32px)); max-height:min(70vh,560px); margin:12vh auto auto; padding:0; border:1px solid var(--hairline); border-radius:18px; background:#fff; color:var(--ink); box-shadow:0 24px 64px color-mix(in srgb,var(--ink-primary) 22%,transparent); overflow:hidden; }
+.quick-search { width:min(640px,calc(100vw - 32px)); max-height:min(70vh,560px); margin:12vh auto auto; padding:0; border-radius:var(--radius-group); overflow:hidden; }
 .quick-search[open] { display:flex; flex-direction:column; }
-.quick-search::backdrop { background:color-mix(in srgb,var(--ink-primary) 40%,transparent); }
-.quick-search-bar { display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--hairline); }
+/* 2026-12-28 iOS 느낌 개편: 회색 판 위에 흰 알약 검색 칸(.quick-search-bar)과 흰 묶음 목록. 고른 줄은 옅은 밤색 바탕 + 굵게. */
+.quick-search-bar { display:flex; align-items:center; gap:10px; margin:12px 12px 8px; padding:0 6px 0 16px; border-radius:var(--radius-pill); background:var(--bg-surface); }
 .quick-search-bar .quick-search-icon { flex:0 0 auto; width:20px; height:20px; color:var(--ink-secondary); }
 #quick-search-input { flex:1; min-width:0; min-height:44px; padding:0; border:0; background:none; font-size:17px; color:var(--obsidian); }
 /* 입력칸 공통 테두리·포커스 규칙(line.css 의 :is(input…):focus)을 끈다 — 테두리는 위쪽 막대(.quick-search-bar)의 아래 선이 맡고,
    키보드 위치는 목록의 고른 줄(--night 왼쪽 선)이 보여 준다. */
 html body #quick-search-input, html body #quick-search-input:focus { border:0; box-shadow:none; outline:none; background:none; }
-.quick-search-close { min-height:36px; padding:4px 10px; border:1px solid var(--hairline); border-radius:8px; background:var(--alabaster); color:var(--ink-secondary); font-size:14px; font-weight:600; }
-.quick-search-list { flex:1; margin:0; padding:6px 8px 8px; overflow:auto; list-style:none; }
+.quick-search-close { min-height:44px; padding:4px 14px; border:0; border-radius:var(--radius-pill); background:var(--bg-hover); color:var(--ink-secondary); font-size:14px; font-weight:650; }
+.quick-search-list { flex:1; margin:0 12px 12px; padding:4px 6px 6px; overflow:auto; list-style:none; border-radius:var(--radius-group); background:var(--bg-surface); }
+.quick-search-list:empty { display:none; }
 .quick-search-group { margin:10px 8px 4px; color:var(--ink-secondary); font-size:14px; font-weight:700; }
-.quick-search-option { display:flex; align-items:center; min-height:44px; padding:8px 12px; border-radius:10px; font-size:16px; color:var(--obsidian); cursor:pointer; overflow-wrap:anywhere; }
-.quick-search-option[aria-selected=true] { background:var(--alabaster); box-shadow:inset 3px 0 0 var(--night); font-weight:700; }
+.quick-search-option { display:flex; align-items:center; min-height:48px; padding:8px 12px; border-radius:16px; font-size:16px; color:var(--obsidian); cursor:pointer; overflow-wrap:anywhere; }
+.quick-search-option[aria-selected=true] { background:var(--night-soft); color:var(--night); font-weight:700; }
 .quick-search-empty { padding:20px 12px; color:var(--ink-secondary); font-size:15px; }
-.quick-search-help { margin:0; padding:10px 16px; border-top:1px solid var(--hairline); color:var(--ink-secondary); font-size:14px; }
+.quick-search-help { margin:0; padding:0 22px 14px; color:var(--ink-secondary); font-size:14px; }
 @media(max-width:720px) {
   .quick-search-open { width:44px; padding:0; justify-content:center; margin-left:auto; margin-right:8px; }
   .quick-search-open .quick-search-label, .quick-search-open kbd { display:none; }
@@ -778,17 +894,25 @@ html body #quick-search-input, html body #quick-search-input:focus { border:0; b
   html body > header nav { position:relative; }
   html body > header nav.has-indicator > :is(.nav,a).active, html body > header nav.has-indicator > a[aria-current] { background:none; box-shadow:none; }
   html body > header nav > :is(.nav,a) { position:relative; z-index:1; }
-  .nav-indicator { position:absolute; z-index:0; top:0; left:0; border-radius:999px; background:#fff; box-shadow:0 1px 3px color-mix(in srgb,var(--ink-primary) 12%,transparent); transition:transform .28s cubic-bezier(.2,.8,.2,1), width .28s cubic-bezier(.2,.8,.2,1), opacity .2s; pointer-events:none; }
+  .nav-indicator { position:absolute; z-index:0; top:0; left:0; border-radius:999px; background:var(--bg-surface); box-shadow:var(--glass-mark-edge-near); transition:opacity .2s; pointer-events:none; }
+}
+/* 2026-12-29 유리 이동 표시: 고른 칸이 바뀔 때만(header-mode.js 가 그동안 .is-gliding · 휴대폰은 메뉴에 .mark-glide) 스프링으로 미끄러지고
+   가는 동안 살짝 늘어났다(scale 1.12 × .95) 멈춘다. 첫 배치·크기 변화는 바로 그 자리. 늘어남은 이동보다 먼저 끝나(80%) 도착한 표시는 칸과 같은 크기다.
+   mark-again 은 이름만 다른 같은 움직임 — 이동 중에 다시 눌러도 늘어남이 처음부터 다시 돈다. */
+@keyframes nav-mark-stretch { 0%, 80%, 100% { scale:1; } 35% { scale:1.12 .95; } }
+@keyframes nav-mark-stretch-again { 0%, 80%, 100% { scale:1; } 35% { scale:1.12 .95; } }
+@media(min-width:721px) {
+  .nav-indicator.is-gliding { transition:translate var(--slide-time) var(--spring), width var(--slide-time) var(--spring), opacity .2s; animation:nav-mark-stretch var(--slide-time); }
+  .nav-indicator.is-gliding.mark-again { animation-name:nav-mark-stretch-again; }
 }
 @media(max-width:720px) { .nav-indicator { display:none; } }
-@media(prefers-reduced-motion:reduce) { .nav-indicator { transition:none; } }
+@media(prefers-reduced-motion:reduce), (forced-colors:active) { .nav-indicator, .nav-indicator.is-gliding, .nav-indicator.is-gliding.mark-again { transition:none; animation:none; } }
 
 /* ---------- 16) 결과 장소 카드 분류 색 · 체류 시간 단추 — 2026-11-26 시안(Downloads\datemate-시안-2026-11-26 02·12번) ----------
    plan-detail.js: .timeline-card[data-kind=cafe|food|culture|walk|play](stopKindKey), 위 줄 끝 .stay-stepper(stayStepper).
    카드 왼쪽 4px 색 띠 · 번호 동그라미 · 시각 글자색이 분류마다 다르다. 번호 바탕은 흰 글자 명암비 때문에 진한 색(--kind-*-ink, 4.5 이상).
    체류 단추는 15분씩, 바꾼 값은 코랄 테두리(is-changed). 단추 높이 44px(누르기 쉬운 크기). 지각 미리 보기와 같은 계산(delay-check.js changeStay). */
-.detail .stop .timeline-card[data-kind] { border-left:4px solid var(--kind-color); }
-.detail .timeline-card[data-kind] .stop-head .stop-number { background:var(--kind-ink); border-color:var(--kind-ink); color:#fff; }
+.detail .timeline-card[data-kind] .stop-head .stop-number { background:var(--kind-ink); border-color:var(--kind-ink); color:var(--bg-surface); }
 .detail .timeline-card[data-kind] .stop-head .timeline-stamp strong, .detail .timeline-card[data-kind] .stop-head .timeline-stamp small { color:var(--kind-ink); }
 .detail .timeline-card[data-kind] .stop-tag.step-category { background:var(--kind-soft); color:var(--kind-ink); border-color:transparent; }
 .stay-stepper { display:inline-flex; align-items:stretch; margin-left:auto; border:1px solid var(--hairline); border-radius:12px; background:#fff; overflow:hidden; }
@@ -831,12 +955,19 @@ html body #quick-search-input, html body #quick-search-input:focus { border:0; b
 .nav-count[hidden] { display:none; }
 @media(max-width:720px) { .nav-count { position:absolute; top:4px; right:calc(50% - 26px); margin:0; min-width:18px; height:18px; padding:0 5px; font-size:14px; } html body > header nav > button.nav-results { position:relative; } }
 
-/* ---------- 20) 되돌리기 단추가 있는 알림(app.js toast options.action / toast.pendingUndo) ----------
-   알림 바탕(--hong)과 같은 계열 안에서 흰 테두리 단추. 단추 높이 44px. 글이 길면 단추가 아래 줄로 내려간다. */
-#toast:has(.toast-action) { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; border-radius:18px; }
-#toast .toast-action { min-height:44px; padding:0 16px; border:1px solid rgba(255,255,255,.9); border-radius:999px; background:transparent; color:#fff; font-size:15px; font-weight:800; }
-#toast .toast-action:hover { background:rgba(255,255,255,.16); }
-#toast .toast-action:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+/* ---------- 20) 알림(#toast, app.js toast) — 2026-12-28 iOS 느낌 개편 ----------
+   흰 알약(흐림 없음 — 동시에 보이는 흐림 셋 이하)으로 화면 위 가운데, 머리글이 보이면 그 바로 아래(app.js 가 top 을 준다)에 뜬다. 아래 메뉴·추천 줄·고정 단추와 겹치지 않는다.
+   폭은 글 길이만큼, 최대 560px(좁은 화면은 양옆 16px). 예전에는 left:50% 때문에 폭이 화면 절반으로 묶여 짧은 글도 두 줄로 접혔다.
+   열린 모달 안으로 옮긴 알림(app.js toast)은 대화상자 아래쪽에 뜬다(위에는 닫기 단추·손잡이). 읽는 시간·화면 읽기(role=status)는 app.js 그대로.
+   되돌리기 단추(options.action / toast.pendingUndo)는 글 옆 밤색 알약(높이 44px), 글이 길면 아래 줄로 내려간다. */
+#toast { position:fixed; top:calc(16px + env(safe-area-inset-top)); left:0; right:0; z-index:100; display:none; width:fit-content; max-width:min(560px,calc(100vw - 32px)); margin:0 auto; padding:13px 22px; border-radius:26px; background:var(--bg-surface); color:var(--ink-primary); font-size:15px; font-weight:620; line-height:1.5; text-align:center; overflow-wrap:anywhere; box-shadow:0 0 0 .5px var(--border-strong),0 12px 34px color-mix(in srgb,var(--ink-primary) 22%,transparent); }
+dialog > #toast { top:auto; bottom:calc(16px + env(safe-area-inset-bottom)); }
+#toast:has(.toast-action) { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px 14px; padding:8px 8px 8px 20px; text-align:left; }
+#toast .toast-action { min-height:44px; padding:0 18px; border:0; border-radius:var(--radius-pill); background:var(--night); color:#fff; font-size:15px; font-weight:750; }
+#toast .toast-action:hover { background:var(--night-hover); }
+#toast .toast-action:focus-visible { outline:3px solid var(--night); outline-offset:2px; }
+@media(prefers-reduced-motion:no-preference) { #toast { animation:toast-in .5s var(--spring); } @keyframes toast-in { from { transform:translateY(-8px); opacity:0; } } }
+@media(forced-colors:active) { #toast { border:1px solid CanvasText; } }
 
 /* ---------- 21) 방문일 날씨(weather.js) — 2026-11-26 요구 문서 Phase 1. 날짜 줄 아래 칩 3개 + 비·눈일 때 실내 제안 줄 ---------- */
 #conditions .weather-choice { margin:4px 0 0; }
@@ -904,33 +1035,66 @@ html body #quick-search-input, html body #quick-search-input:focus { border:0; b
 }
 
 /* ---------- 26) 사진 없는 장소의 네이버 이미지 검색 결과(place-photos.js naverImageFold·naverImageBlock, app/naver_images.py) — 2026-11-26 ----------
-   사진 칸 아래 따로 접힌 칸(테두리 상자). 안에는 '네이버 검색결과' 블록 하나만(머리글·본문·바닥 BI). 썸네일 3열(휴대폰 2열), 받은 순서 그대로.
+   사진 칸 아래 따로 접힌 칸(테두리 상자). 안에는 '네이버 검색결과' 블록 하나만(머리글·본문·바닥 BI). 칸 수는 화면이 아니라 이 칸의 너비로 정한다(2026-12-29 — 좁은 장소 카드에서
+   3열이 되어 제목이 두세 글자마다 줄바꿈됐다): 기본은 한 줄에 하나(위 썸네일, 아래 제목), 210px 부터 왼쪽 썸네일·오른쪽 제목, 380px 부터 2열, 560px 부터 3열. 받은 순서 그대로.
    제목은 두 줄까지 보이되 잘라 다듬지 않는다(줄 넘침은 가리지 않고 줄바꿈 — 특약 1.2 '가공 없이'). */
-.naver-images { margin:10px 0 0; border:1px solid var(--border-strong); border-radius:var(--radius-md); background:var(--bg-surface); }
+.naver-images { margin:10px 0 0; border:0; border-radius:var(--radius-lg); background:var(--bg-subtle); }
 .naver-images > summary { display:flex; align-items:center; min-height:44px; padding:8px 14px; cursor:pointer; color:var(--ink-primary); font-size:14px; font-weight:700; }
-.naver-images-content { padding:0 10px 10px; }
+.naver-images-content { padding:0 10px 10px; container-type:inline-size; }
 .naver-images-content > .hint { margin:4px 4px 8px; }
-.naver-image-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0; padding:4px 0; list-style:none; }
-.naver-image-item figure { margin:0; }
+.naver-image-list { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin:0; padding:4px 0; list-style:none; }
+.naver-image-item figure { display:grid; grid-template-columns:minmax(0,1fr); gap:4px; align-items:start; margin:0; }
 .naver-image-item img { display:block; width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; border-radius:var(--radius-sm); background:var(--bg-subtle); }
-.naver-image-item figcaption { margin-top:4px; color:var(--ink-secondary); font-size:14px; line-height:1.45; overflow-wrap:anywhere; }
+.naver-image-item figcaption { color:var(--ink-secondary); font-size:14px; font-weight:400; line-height:1.5; word-break:keep-all; overflow-wrap:anywhere; }
+.naver-image-item figcaption:only-child { grid-column:1/-1; } /* 썸네일이 없는 항목 */
 .naver-image-item a { display:block; color:inherit; text-decoration:none; }
 .naver-image-item a:focus-visible { outline:3px solid var(--ink-primary); outline-offset:2px; border-radius:var(--radius-sm); }
-@media(max-width:600px) { .naver-image-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container (min-width:210px) and (max-width:379.98px) { .naver-image-item figure { grid-template-columns:72px minmax(0,1fr); gap:10px; } }
+@container (min-width:380px) { .naver-image-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container (min-width:560px) { .naver-image-list { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media print { .naver-images { display:none; } }
 
-/* ---------- 27) 장소 상세 서랍 · 바텀 시트(place-dialog.js showPlace → #dialog.place-drawer) — 2026-11-26 요구 문서 Phase 4 ----------
-   넓은 화면: 오른쪽에 붙는 서랍(폭 520px, 화면 높이). 720px 이하: 아래에 붙는 시트(높이 최대 88%, 위 모서리만 둥글게).
-   같은 <dialog> 라 키보드 가두기·Esc 닫기·포커스 되돌리기는 그대로. 들어오는 움직임은 '움직임 줄이기' 설정이면 끈다. */
-#dialog.place-drawer { position:fixed; inset:0 0 0 auto; margin:0; width:min(520px,100%); max-width:100%; height:100dvh; max-height:100dvh; border-radius:var(--radius-xl) 0 0 var(--radius-xl); border-right:0; box-shadow:var(--shadow-float); }
-#dialog.place-drawer[open] { animation:drawer-in .26s cubic-bezier(.2,.8,.2,1); }
-@keyframes drawer-in { from { transform:translateX(40px); opacity:.4; } to { transform:none; opacity:1; } }
-@media(max-width:720px) {
-  #dialog.place-drawer { inset:auto 0 0 0; margin:0; width:100%; height:auto; max-height:88dvh; border-radius:var(--radius-xl) var(--radius-xl) 0 0; border-right:1px solid var(--line); border-bottom:0; }
-  #dialog.place-drawer[open] { animation-name:sheet-in; }
-  @keyframes sheet-in { from { transform:translateY(48px); opacity:.4; } to { transform:none; opacity:1; } }
+/* ---------- 27) 장소 상세(place-dialog.js showPlace → #dialog.place-drawer) — 2026-12-28 iOS 느낌 개편(시안 '장소 상세') ----------
+   1000px 이상: 오른쪽에서 나오는 떠 있는 판(위·아래·오른쪽 16px 띄움, 폭 460px). 그보다 좁으면 아래 시트(손잡이로 끌어 닫기 — 대화상자 공통은 shell.css).
+   위에서부터 사진(.place-hero, 있을 때 — 장소 사진 칸이 그린 사진을 출처 줄과 함께 옮겨 온다), 이름 묶음(.place-head: 꼬리표·이름·분류와 코스 시각),
+   설명, 묶음 목록(dl.facts.group: 줄마다 왼쪽 이름·오른쪽 값, '미확인'은 주의 색), 단추 줄(.place-links 흰 알약), 자료 출처 묶음, 사진·영상, 질문.
+   손잡이는 사진 위에 겹친다. 닫기 단추는 흐림 없는 흰 원(동시에 보이는 흐림 셋 이하). 같은 <dialog> 라 키보드 가두기·Esc·포커스 되돌리기는 그대로. */
+#dialog.place-drawer[open] { inset:16px 16px 16px auto; margin:0; width:min(460px,calc(100vw - 32px)); max-width:none; height:auto; max-height:none; border-radius:36px; }
+#dialog.place-drawer .sheet-grab { position:absolute; inset:0 0 auto; z-index:2; }
+#dialog.place-drawer .dialog-top>button { background-color:color-mix(in srgb,var(--bg-surface) 90%,transparent); box-shadow:0 2px 10px color-mix(in srgb,var(--ink-primary) 18%,transparent); }
+#dialog.place-drawer #dialog-content { padding-top:26px; }
+.place-hero { margin:-26px -20px 16px; }
+.place-hero .place-photo .photo-viewport { min-height:230px; }
+.place-hero .place-photo img { height:230px; }
+.place-hero .place-photo figcaption { margin:8px 20px 0; }
+.place-hero[hidden] + .place-head { padding-right:52px; }
+.place-head h2 { margin:10px 0 2px; font-size:26px; line-height:1.25; letter-spacing:-.02em; }
+.place-head .place-sub { margin:0; color:var(--ink-secondary); font-variant-numeric:tabular-nums; }
+.place-head .place-sub:empty { display:none; }
+#dialog .place-desc { margin:12px 0 16px; }
+#dialog .facts.group { margin:0 0 14px; font-size:16px; line-height:1.5; }
+#dialog .fact-row { position:relative; display:flex; justify-content:space-between; align-items:baseline; gap:16px; min-height:52px; padding:13px 16px; }
+#dialog .fact-row + .fact-row::before { content:''; position:absolute; top:0; left:16px; right:0; height:1px; background:var(--line); }
+#dialog .fact-row dt { flex:none; margin:0; color:var(--ink-primary); }
+#dialog .fact-row dd { min-width:0; margin:0; text-align:right; font-weight:620; overflow-wrap:anywhere; }
+#dialog .fact-row .is-unknown { color:var(--status-warn); }
+#dialog .place-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0 0 14px; }
+#dialog .place-links > :first-child { grid-column:1 / -1; }
+#dialog .place-links a { display:flex; align-items:center; justify-content:center; min-height:52px; padding:8px 14px; border-radius:var(--radius-pill); background:var(--bg-surface); color:var(--ink-primary); font-weight:650; text-align:center; text-decoration:none; }
+#dialog .place-links a:hover { background:var(--bg-subtle); }
+#dialog-content > h3 { margin:24px 4px 10px; font-size:18px; }
+#dialog .place-photo-panel { grid-template-columns:minmax(0,1fr); }
+#dialog .place-photo-panel > .photo-empty-card { display:none; }
+@media(max-width:999px) {
+  #dialog.place-drawer[open] { inset:auto 0 0 0; width:100%; max-width:100%; max-height:calc(100dvh - 24px); border-radius:var(--radius-sheet) var(--radius-sheet) 0 0; transition:transform .45s var(--spring); }
+  #dialog.place-drawer .sheet-grab { display:grid; }
+  #dialog.place-drawer .dialog-top { top:16px; }
 }
-@media(prefers-reduced-motion:reduce) { #dialog.place-drawer[open] { animation:none; } }
+@media(prefers-reduced-motion:no-preference) {
+  #dialog.place-drawer[open] { animation:drawer-in .55s var(--spring); }
+  @keyframes drawer-in { from { transform:translateX(calc(100% + 32px)); } }
+}
+@media(max-width:999px) and (prefers-reduced-motion:no-preference) { #dialog.place-drawer[open] { animation-name:sheet-up; } }
 
 /* 작은 휴대폰(2026-11-24 사용자 피드백 '아이폰 SE 기준 글자가 너무 커요'). 900px 이하 첫 화면 제목 38px 은 320~375px 폭에서 줄의 대부분을 차지하고,
    바로 시작 칩이 한 줄에 하나씩 쌓이며, 아래 메뉴 '장소 둘러보기'가 두 줄로 넘어갔다. 389px 이하에서는 제목을 폭에 맞춰(375px ≈ 32px, 320px 28px)

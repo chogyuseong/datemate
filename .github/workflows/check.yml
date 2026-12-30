@@ -1,5 +1,9 @@
 name: Application checks
-on: [push, pull_request]
+# A PR branch is checked once, by pull_request; push covers main after the merge.
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -61,11 +65,15 @@ jobs:
           --ignore-vuln PYSEC-2026-4405
           --ignore-vuln PYSEC-2026-4406
           --ignore-vuln CVE-2026-137940
-  test:
+  # The whole suite, split by file over six machines per storage (about 50 minutes in one piece).
+  test-part:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
+      fail-fast: false
       matrix:
         storage: [sqlite, postgres]
+        part: [0, 1, 2, 3, 4, 5]
     services:
       postgres:
         image: postgres:17-bookworm
@@ -94,7 +102,21 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python -m pip check
       - run: python scripts/format_sources.py --check
-      - run: python -m pytest tests -q
+      - name: Run this part of the tests
+        run: |
+          mapfile -t files < <(ls tests/test_*.py | awk -v p=${{ matrix.part }} 'NR % 6 == p')
+          test "${#files[@]}" -gt 0
+          python -m pytest "${files[@]}" -q
+  # Branch protection requires these two names. They pass only when every part passed.
+  test:
+    needs: test-part
+    if: always()
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        storage: [sqlite, postgres]
+    steps:
+      - run: test "${{ needs.test-part.result }}" = success
   container:
     runs-on: ubuntu-latest
     steps:

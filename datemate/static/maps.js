@@ -64,7 +64,11 @@ function renderPlanMapCard(){
       selected=plan;locks=new Set(Object.keys(plan.conditions.locked||{}).map(Number));
       api('/plans/'+plan.id+'/feedback',{kind:'selection'}).catch(()=>{});
       // 코스를 바꾸면 장소 카드·지도 표시가 차례로 들어온다(plan-detail.js markStopEntrance, 2026-12-25 화면 개편 — 코스 탭과 같게).
+      // 누른 순간 지도 카드를 새로 그리므로, 그리기 전 고른 탭 자리에서 새 카드의 고른 탭으로 표시를 옮긴다(slide-mark.js).
+      const oldTabs=tab.parentElement,oldOn=oldTabs?.querySelector(':scope>button[aria-pressed="true"]'),slideFrom=typeof SlideMark!=='undefined'&&oldOn?SlideMark.box(oldTabs,oldOn):null,slideInk=slideFrom?getComputedStyle(tab).color:'';
       markStopEntrance();renderResults();renderDetail();
+      const newTabs=document.querySelector('.plan-map-card .map-option-tabs');
+      if(slideFrom&&newTabs)SlideMark.move(newTabs,slideFrom,newTabs.querySelector(':scope>button[aria-pressed="true"]'),{key:'.plan-map-card .map-option-tabs',ink:slideInk});
       // 지도 카드가 새로 그려져 누른 탭이 사라지므로 새 카드의 고른 코스 탭으로 포커스를 돌린다. 다시 그린 직후에 바로 한 번
       // (그사이 포커스가 BODY 에 머물지 않게), 스크롤을 되돌린 다음 화면 갱신에서 한 번 더(2026-11-25 운영 QA-04).
       const focusTab=()=>{const tab=document.querySelector('.plan-map-card .map-option-tabs > button[aria-pressed="true"]');if(tab&&document.activeElement!==tab)tab.focus({preventScroll:true});};
@@ -182,12 +186,12 @@ function festivalMapNote(note,items,plan){
 }
 
 /* 지도의 장소 번호 표시(1..N, 출발·귀가 제외)를 누르면 코스 상세(#plan-detail)의 같은 순번 장소 카드로 스크롤하고
-   카드 제목(h4)에 키보드 포커스를 옮긴다(데스크톱 오른쪽 패널·휴대폰 일정 뒤 지도 모두). 스크롤은 behavior 를 주지 않아
-   html 의 scroll-behavior(동작 줄이기면 auto)를 따르고, 머리 가림은 html 의 scroll-padding-top 이 맡는다.
+   카드 제목(h3)에 키보드 포커스를 옮긴다(데스크톱 오른쪽 패널·휴대폰 일정 뒤 지도 모두). 스크롤은 festivals.js scrollIntoViewSettled 가
+   맡는다(동작 줄이기면 바로, 늦게 길어지는 칸이 있어도 끝까지). 머리 가림은 html 의 scroll-padding-top 이 맡는다.
    제목은 원래 포커스를 받지 않으므로 tabindex=-1 을 잠시 붙이고(이미 있으면 그대로), 포커스가 떠나면 우리가 붙인 것만 뗀다.
-   포커스 표시는 plan-map.css(.timeline-card>h4.map-stop-target:focus) — 마우스로 누른 뒤의 스크립트 포커스는 :focus-visible 이 아니라서 따로 둔다. */
+   포커스 표시는 plan-map.css(.timeline-card>h3.map-stop-target:focus) — 마우스로 누른 뒤의 스크립트 포커스는 :focus-visible 이 아니라서 따로 둔다. */
 function focusPlanStop(index){
-  const stop=document.querySelectorAll('#plan-detail .stop')[index],title=stop?.querySelector('.timeline-card>h4');
+  const stop=document.querySelectorAll('#plan-detail .stop')[index],title=stop?.querySelector('.timeline-card>h3');
   if(!title)return false;
   if(!title.classList.contains('map-stop-target')){
     const added=!title.hasAttribute('tabindex');
@@ -195,7 +199,7 @@ function focusPlanStop(index){
     title.classList.add('map-stop-target');
     title.addEventListener('blur',()=>{title.classList.remove('map-stop-target');if(added)title.removeAttribute('tabindex');},{once:true});
   }
-  stop.scrollIntoView({block:'start'});
+  scrollIntoViewSettled(stop);
   title.focus({preventScroll:true});
   return true;
 }
@@ -223,7 +227,7 @@ function focusPlanMapStop(index){
     none:`지도를 불러오지 못해 ${name} 위치를 표시하지 못했어요. 장소 목록의 네이버 지도 링크를 이용해 주세요.`,nowhere:`${name}는 위치 정보가 없어 지도에 표시하지 못해요.`}[state];
   if(back){back.hidden=!mobile;back.dataset.index=String(index);back.textContent=`${index+1}번 일정으로 돌아가기`;}
   if(mobile){
-    (status||wrap||card).scrollIntoView({block:'start'});
+    scrollIntoViewSettled(status||wrap||card);
     back?.focus({preventScroll:true});
   }else if(wrap){
     // 패널 카드(넘김 가능) 안에서 지도 칸(.naver-plan-map, 공개 지도도 같은 class)이 보이게 필요한 만큼만 넘긴다(안내 줄은 패널에서 화면 읽기 전용, redesign.css).
@@ -313,14 +317,16 @@ function drawPlanMap(plan,afterCanvas=null){
   caption.setAttribute('role','status');
   const festivalNote=node('p','','hint map-festival-note');festivalNote.hidden=true;
   wrap.append(canvas,...below,caption,parkingNote,festivalNote);
-  wrap.showMapFallback=()=>fallback('네이버 지도 인증에 실패했습니다. Dynamic Map 권한과 등록 웹 주소를 확인해 주세요.');
+  // 2026-12-29 점검 F9: 사용자에게는 할 수 있는 일만 쉬운 말로 보이고, 개발자용 원인(인증·키·권한)은 console 에만 남긴다(fallback 의 둘째 값).
+  const MAP_UNAVAILABLE='지금은 네이버 지도를 불러올 수 없어요. 아래 지도와 각 장소의 「네이버 지도 보기」로 위치를 확인해 주세요.';
+  wrap.showMapFallback=()=>fallback(MAP_UNAVAILABLE,'네이버 지도 인증 실패: 등록 웹 주소와 Dynamic Map 권한을 확인하세요.');
   requestAnimationFrame(()=>render());
   async function render(force=false){
     if(!wrap.isConnected)return;
     clearFestivals();wrap.updateFestivals=()=>{};
     clearParking();
     dropMap();applyFocus=null;wrap.dataset.mapState='loading';
-    if(!statusData?.map_js_key){fallback('네이버 지도 클라이언트 ID가 설정되지 않았습니다.');return;}
+    if(!statusData?.map_js_key){fallback(MAP_UNAVAILABLE,'네이버 지도 클라이언트 ID(NAVER_MAPS_JS_KEY_ID)가 설정되지 않았습니다.');return;}
     canvas.textContent='네이버 지도를 불러오는 중…';
     wrap.replaceChildren(canvas,...below,caption,parkingNote,festivalNote);
     try{
@@ -335,17 +341,20 @@ function drawPlanMap(plan,afterCanvas=null){
       const start=points.find(located);
       if(!start){fallback('지도에 표시할 위치가 없어요.');return;}
       const map=new naver.maps.Map(canvas,{center:coord(start),zoom:14,zoomControl:true,scrollWheel:true});activeMap=map;
-      const bounds=new naver.maps.LatLngBounds();
+      // 코스 범위: 출발·장소·귀가, 자동차 실제 도로 경로, 코스에 넣은 축제(아래 updateFestivals). 주변 식당은 따로(foodCoords, 아래 fitView).
+      const bounds=new naver.maps.LatLngBounds(),ends=[],courseCoords=[];
+      const extendCourse=at=>{bounds.extend(at);courseCoords.push(at);};
       points.forEach((point,i)=>{
         if(!located(point))return;
-        bounds.extend(coord(point));
+        extendCourse(coord(point));
         // 장소 번호(1..N)는 아래 drawStops 가 화면 거리에 따라 묶어 그린다. 여기서는 출발·귀가만(누름 동작 없음).
         if(i>0&&i<=plan.places.length)return;
         const label=i===0?'출발':'귀가';
         // 장소명은 HTML에 삽입하지 않고 텍스트·title로만 전달한다.
         // 쌓임 순서: 코스 표시(130) < 축제 표시(150·고른 축제 300).
-        new naver.maps.Marker({map,position:coord(point),title:label+' · '+point.name,zIndex:130,
+        const end=new naver.maps.Marker({map,position:coord(point),title:label+' · '+point.name,zIndex:130,
           icon:{content:'<span class="route-marker '+(i===0?'route-start':'')+'">'+label+'</span>',anchor:new naver.maps.Point(19,19)}});
+        ends.push({end,point,label,start:i===0,tucked:false});
       });
       // 장소 번호(1..N) 표시: 눌러서 일정의 그 장소로 간다(role=button·고정 이름·손가락 커서). 묶는 기준·함께 맞출 값은 위 planStopGroups 머리 주석.
       // drawStops 는 지금 확대 수준에서 번호를 묶어 '전부 지우고 다시' 그린다. 부르는 곳은 둘:
@@ -382,7 +391,24 @@ function drawPlanMap(plan,afterCanvas=null){
           // 그래서 이번 누름 처리가 다 끝난 뒤(setTimeout)에 장소 제목으로 옮긴다.
           naver.maps.Event.addListener(marker,'click',()=>setTimeout(()=>focusPlanStop(members[0])));
           stopMarkers.push(marker);
+          // 고른 장소만 번호 오른쪽에 이름 알약(2026-12-28 iOS 느낌 개편 — 공개 지도의 .route-stop-tooltip-focused 와 같다). 다른 번호에는 이름을 보이지 않는다
+          // (이름표끼리 겹치지 않게). 보안: content 는 고정 문구뿐이고 이름은 만든 뒤 textContent 로 넣는다. 화면 읽기는 번호 표시의 aria-label·title 이 말한다.
+          if(lit){
+            const tag=new naver.maps.Marker({map,position:new naver.maps.LatLng(lat,lon),zIndex:141,clickable:false,
+              icon:{content:'<span class="route-stop-name-tag" aria-hidden="true"></span>',anchor:new naver.maps.Point(-width/2-6,13)}});
+            const box=typeof tag.getElement==='function'?tag.getElement()?.querySelector?.('.route-stop-name-tag'):null;
+            if(box)box.textContent=members.map(i=>plan.places[i].name).join(' / ');
+            stopMarkers.push(tag);
+          }
         });
+        // 출발·귀가 표시가 장소 번호와 화면에서 겹치면(번호 표시 지름 안) 글자 없는 작은 점으로 접는다(2026-12-28 iOS 느낌 개편). 이름은 title 그대로.
+        let offset;try{offset=p=>map.getProjection().fromCoordToOffset(coord(p));offset(start);}catch{return;}
+        for(const item of ends){
+          const at=offset(item.point),near=stops.some(({place})=>{const p=offset(place);return Math.hypot(p.x-at.x,p.y-at.y)<STOP_MERGE_PX;});
+          if(near===item.tucked||typeof item.end.setIcon!=='function')continue;item.tucked=near;
+          item.end.setIcon(near?{content:'<span class="route-marker route-tucked'+(item.start?' route-start':'')+'"></span>',anchor:new naver.maps.Point(7,7)}:
+            {content:'<span class="route-marker '+(item.start?'route-start':'')+'">'+item.label+'</span>',anchor:new naver.maps.Point(19,19)});
+        }
       };
       let actual=0;
       for(const {from,to,leg} of planSegments(plan)){
@@ -391,11 +417,49 @@ function drawPlanMap(plan,afterCanvas=null){
         if(!located(from)||!located(to))continue;
         const isRoad=style==='road';
         const path=isRoad?leg.path.map(([lon,lat])=>new naver.maps.LatLng(lat,lon)):[coord(from),coord(to)];
-        if(isRoad){actual++;path.forEach(p=>bounds.extend(p));}
+        if(isRoad){actual++;path.forEach(extendCourse);}
         new naver.maps.Polyline({map,path,strokeColor:isRoad?mapColor('--brand-ink','#C61B49'):mapColor('--ink-secondary','#515465'),strokeWeight:isRoad?5:3,
           strokeOpacity:.9,strokeStyle:LINE_DASH.naver[style]});
       }
-      map.fitBounds(bounds,{top:45,right:45,bottom:45,left:45});
+      /* 지도 범위 맞추기(2026-12-29): 코스가 먼저다. 예전에는 주변 식당을 받으면 식당까지 넣어 다시 맞춰 한 단계 축소됐고, 가까운 장소 번호가
+         '1·2'로 합쳐졌다(1440x900 에서 지도가 482→372px 로 낮아진 뒤 자주). 이제 식당까지 넣은 범위의 확대 수준을 맞추기 전에 미리 계산해,
+         장소 번호 묶음(planStopGroups 그대로)이 코스만 맞췄을 때보다 더 합쳐지면 코스 범위로만 맞춘다. 지도는 한 번만 움직인다.
+         미리 계산: 네이버 지도는 한 단계에 2배(정수 단계)라, 지금 확대 수준의 화면 좌표를 2^단계차 배 하면 그 수준의 좌표가 된다.
+         fitBounds 가 고르는 단계 = 범위가 여백(45px)을 뺀 지도 칸에 들어가는 가장 큰 단계. 투영이 없는 SDK 는 계산하지 않고 예전처럼 식당까지 맞춘다. */
+      const PAD={top:45,right:45,bottom:45,left:45};
+      let foodCoords=[],ownView=null,userMoved=false;
+      // 식당을 받은 뒤 설명 줄(아래 식당 받기에서 정한다). 식당 일부가 지금 지도 밖이면(코스 범위로 맞췄거나 사용자가 옮긴 경우) 줄이거나 옮기면 보인다고 알린다.
+      let foodNote=()=>{};
+      const stopPlaces=plan.places.filter(located);
+      const fitScale=(coords,proj)=>{
+        const at=coords.map(c=>proj.fromCoordToOffset(c)),xs=at.map(p=>+p.x),ys=at.map(p=>+p.y);
+        const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys),room=[canvas.clientWidth-PAD.left-PAD.right,canvas.clientHeight-PAD.top-PAD.bottom];
+        if(!(room[0]>0&&room[1]>0)||![w,h].every(Number.isFinite))throw Error('지도 크기 없음');
+        const zoom=map.getZoom?.(),most=2**(Number.isFinite(zoom)?21-zoom:10),fit=Math.min(w>0?room[0]/w:Infinity,h>0?room[1]/h:Infinity);
+        return Number.isFinite(fit)?Math.min(2**Math.floor(Math.log2(fit)),most):most;
+      };
+      const groupsAt=(proj,scale)=>planStopGroups(stopPlaces,place=>{const at=proj.fromCoordToOffset(coord(place));return {x:at.x*scale,y:at.y*scale};}).length;
+      const foodMergesStops=()=>{try{const proj=map.getProjection();return groupsAt(proj,fitScale([...courseCoords,...foodCoords],proj))<groupsAt(proj,fitScale(courseCoords,proj));}catch{return false;}};
+      // 맞춘 뒤의 확대 수준·가운데. 식당을 기다리는 사이 사용자가 끌거나 확대·축소했는지(또는 일정 카드에서 장소를 골랐는지) 이것과 비교해 본다.
+      const viewNow=()=>({zoom:map.getZoom?.(),center:map.getCenter?.()});
+      const userTookOver=()=>{
+        if(userMoved||focused!==null)return true;
+        const now=viewNow(),own=ownView||{};
+        if(Number.isFinite(own.zoom)&&now.zoom!==own.zoom)return true;
+        return Boolean(own.center&&now.center&&(Math.abs(now.center.lat()-own.center.lat())>1e-9||Math.abs(now.center.lng()-own.center.lng())>1e-9));
+      };
+      // 돌려주는 값: 식당까지 범위에 넣었는지. foodOnly: 식당을 넣을 수 있을 때만 맞춘다(코스 범위는 이미 맞춰 두었으니 다시 맞추지 않는다).
+      const fitView=(foodOnly=false)=>{
+        const withFood=foodCoords.length>0&&!foodMergesStops();
+        if(foodOnly&&!withFood)return false;
+        let target=bounds;
+        if(withFood){target=new naver.maps.LatLngBounds();[...courseCoords,...foodCoords].forEach(at=>target.extend(at));}
+        map.fitBounds(target,PAD);ownView=viewNow();
+        return withFood;
+      };
+      fitView();
+      naver.maps.Event.addListener(map,'dragstart',()=>{userMoved=true;});
+      naver.maps.Event.addListener(map,'pinchstart',()=>{userMoved=true;});
       // 장소 번호는 화면 거리로 묶으므로 fitBounds 로 확대 수준이 정해진 뒤에 그리고, 확대 수준이 바뀔 때마다 다시 묶는다(drawStops 주석).
       drawStops();
       naver.maps.Event.addListener(map,'zoom_changed',drawStops);
@@ -423,7 +487,8 @@ function drawPlanMap(plan,afterCanvas=null){
             icon:{content:'<span class="route-marker festival-marker'+(chosen?' festival-marker-chosen':'')+'">축제</span>',anchor:new naver.maps.Point(24,13)}});
           const info=new naver.maps.InfoWindow({content:festivalMapInfo(festival,plan)});naver.maps.Event.addListener(marker,'click',()=>info.open(map,marker));
           festivalMarkers.push(marker);
-          if(chosen&&!bounds.hasLatLng?.(position)){bounds.extend(position);map.fitBounds(bounds,{top:45,right:45,bottom:45,left:45});}
+          // 코스에 넣은 축제는 코스 범위에 든다(식당보다 먼저 받았든 나중에 받았든). 식당은 위 fitView 규칙대로 함께 넣거나 뺀다.
+          if(chosen&&!bounds.hasLatLng?.(position)){extendCourse(position);foodNote(fitView());}
         }
         festivalMapNote(festivalNote,items,plan);
       };
@@ -449,14 +514,24 @@ function drawPlanMap(plan,afterCanvas=null){
           }}
           for(const {food,labels} of locations.values()){
             const label=labels.join(' / ');
+            // 여러 장소의 주변 식당에 든 같은 식당(합친 표시): 장소 번호 합침(.route-stop-merged)처럼 알약에 '1-3 외 1'로 짧게 보인다.
+            // 2026-12-29 133번째 배포 운영 확인: '2-2 / 2-1 / 3-3'이 38px 동그라미 밖으로 나와 옆 표시와 겹쳤다.
+            // 전체 번호는 title·정보창 제목, 화면 읽기 글(.visually-hidden — 보이는 짧은 글은 aria-hidden)에 그대로 둔다.
+            // 보안: content 에는 번호·고정 문구만(식당 이름은 title·정보창 텍스트로만). 너비 56px = plan-map.css .restaurant-marker-merged, 기준점은 그 가운데.
+            const merged=labels.length>1,width=merged?56:38;
+            const text=merged?'<span aria-hidden="true">'+labels[0]+' 외 '+(labels.length-1)+'</span><span class="visually-hidden">'+label+'</span>':label;
             const marker=new naver.maps.Marker({map,position:coord(food),title:label+' · '+food.name,
-              icon:{content:'<span class="route-marker restaurant-marker">'+label+'</span>',anchor:new naver.maps.Point(19,19)}});
+              icon:{content:'<span class="route-marker restaurant-marker'+(merged?' restaurant-marker-merged':'')+'">'+text+'</span>',anchor:new naver.maps.Point(width/2,19)}});
             const content=node('div',undefined,'restaurant-map-info');content.append(node('strong',label+' · '+food.name),node('p',food.address||''),placeMapLink('네이버 지도에서 메뉴보기 ↗',food));
             const info=new naver.maps.InfoWindow({content});naver.maps.Event.addListener(marker,'click',()=>info.open(map,marker));
-            bounds.extend(coord(food));count++;
+            foodCoords.push(coord(food));count++;
           }
-          if(count)map.fitBounds(bounds,{top:45,right:45,bottom:45,left:45});
-          caption.textContent=originalCaption+' 보라색 원: 각 코스 반경 500m · 주황색 번호: 식당 '+count+'곳 (일정 미포함).';
+          foodNote=withFood=>{
+            const view=map.getBounds?.(),outside=foodCoords.length>0&&(typeof view?.hasLatLng==='function'?foodCoords.some(at=>!view.hasLatLng(at)):!withFood);
+            caption.textContent=originalCaption+' 보라색 원: 각 코스 반경 500m · 주황색 번호: 식당 '+count+'곳 (일정 미포함).'+(outside?' 식당 일부는 지도 밖에 있어요. 지도를 줄이거나 옮기면 보여요.':'');
+          };
+          // 사용자가 이미 지도를 움직였거나 장소를 골랐으면 화면을 빼앗지 않는다(설명 줄만 고친다).
+          foodNote(count&&!userTookOver()?fitView(true):false);
         }).catch(()=>{caption.textContent=originalCaption+' 주변 식당 표시를 불러오지 못했어요.';});
         // 쌓임 순서: 식당 < 주차장 P(110) < 코스(130) < 축제(150). 표시 글자는 고정 문자열, 이름은 title·정보창 텍스트로만.
         watchParking(lots=>lots.map(lot=>{
@@ -468,14 +543,15 @@ function drawPlanMap(plan,afterCanvas=null){
         }));
       }
     }catch(error){if(wrap.isConnected){
-      const reasons={'지도 인증 실패':'네이버 지도 인증에 실패했습니다. 등록 웹 주소와 Dynamic Map 권한을 확인해 주세요.',
-        '지도 응답 시간 초과':'지도 서버의 응답이 늦어 연결이 중단됐습니다.',
-        '지도 로딩 실패':'네이버 지도 스크립트를 받지 못했습니다. 네트워크나 콘텐츠 차단 설정을 확인해 주세요.'};
-      fallback(reasons[error.message]||'네이버 지도 화면을 표시하지 못했습니다. 다시 연결해 주세요.');
+      const reasons={'지도 인증 실패':[MAP_UNAVAILABLE,'네이버 지도 인증 실패: 등록 웹 주소와 Dynamic Map 권한을 확인하세요.'],
+        '지도 응답 시간 초과':['지도 서버의 응답이 늦어요. 잠시 뒤 「지도 다시 연결」을 눌러 주세요.','네이버 지도 응답 시간 초과'],
+        '지도 로딩 실패':['네이버 지도를 받지 못했어요. 인터넷 연결을 확인하거나 광고 차단 기능을 잠시 끈 뒤 「지도 다시 연결」을 눌러 주세요.','네이버 지도 스크립트를 받지 못함(네트워크·콘텐츠 차단)']};
+      fallback(...(reasons[error.message]||['네이버 지도를 보여 드리지 못했어요. 「지도 다시 연결」을 눌러 주세요.',error]));
     }}
   }
-  function fallback(message){
+  function fallback(message,cause){
     if(disposed||!wrap.isConnected)return;
+    if(cause)console.warn('[지도]',cause);
     clearFestivals();wrap.updateFestivals=()=>{};festivalNote.hidden=true;
     clearParking();
     dropMap();applyFocus=null;wrap.dataset.mapState='loading';
@@ -509,12 +585,16 @@ function drawPlanMap(plan,afterCanvas=null){
           const path=named&&circle.getElement?.();if(path){path.setAttribute('role','button');path.setAttribute('aria-label',stopMarkerLabel(index+1));}};
         const touch=matchMedia('(max-width:720px),(pointer:coarse)').matches;
         if(touch)map.createPane('routeHits').style.zIndex='385';
-        // 출발·귀가 원(누름 동작 없음, 묶지 않음).
+        // 출발·귀가 원(누름 동작 없음, 묶지 않음). 이름표는 '출발'·'귀가' 한 낱말만 보이고 장소 이름은 화면 읽기용(2026-12-28 iOS 느낌 개편 —
+        // 예전에는 '출발 · 서울 성수역 지역 중심' 이 번호 이름표와 겹쳤다). 장소 번호와 화면에서 가까우면(아래 drawLeafletStops) 이름표를 접는다.
+        const endTips=[];
         points.filter(point=>stopIndex(point)<0).forEach(point=>{
           const origin=point===plan.conditions.origin;
           if(touch)L.circleMarker([point.lat,point.lon],{pane:'routeHits',radius:22,stroke:false,fillColor:'#fff',fillOpacity:0,className:'route-hit-area'}).addTo(map);
-          L.circleMarker([point.lat,point.lon],{radius:9,color:origin?mapColor('--ink-primary','#171928'):mapColor('--brand-ink','#C61B49'),fillColor:'#fff',fillOpacity:1,weight:3}).addTo(map)
-            .bindTooltip(node('span',(origin?'출발':'귀가')+' · '+point.name),{permanent:true,direction:'top'});
+          const tip=node('span',origin?'출발':'귀가');tip.append(node('span',' · '+point.name,'visually-hidden'));
+          const end=L.circleMarker([point.lat,point.lon],{radius:7,color:'#fff',fillColor:origin?mapColor('--ink-primary','#171928'):mapColor('--brand-ink','#C61B49'),fillOpacity:1,weight:3}).addTo(map)
+            .bindTooltip(tip,{permanent:true,direction:'top',offset:[0,-6],className:'route-end-tip'});
+          endTips.push(end);
         });
         // 장소 번호 원: 네이버 지도(drawStops)와 같은 planStopGroups 로 화면에서 겹치는 번호를 '2·3' 원 하나로 묶는다(2026-11-18 가독성 8단계).
         // 화면 좌표는 map.latLngToContainerPoint, 확대·축소(zoomend)마다 다시 묶는다. 지도 칸 크기가 0 이면(숨겨진 칸) 모든 점이 한자리로
@@ -529,15 +609,22 @@ function drawPlanMap(plan,afterCanvas=null){
           const size=map.getSize();
           const groups=planStopGroups(stops.map(s=>s.place),place=>{if(!size.x||!size.y)throw Error('지도 크기 없음');return map.latLngToContainerPoint([place.lat,place.lon]);});
           leafletGroups=groups.map(members=>members.map(m=>stops[m].index));
+          // 출발·귀가 이름표: 장소 번호 원과 화면에서 겹치면(이름표 높이를 더해 46px 안) 접는다(점은 그대로, 이름은 화면 읽기에 남는다).
+          if(size.x&&size.y)for(const end of endTips){const at=map.latLngToContainerPoint(end.getLatLng());
+            const near=stops.some(({place})=>{const p=map.latLngToContainerPoint([place.lat,place.lon]);return Math.abs(p.x-at.x)<46&&at.y-p.y<52&&p.y-at.y<24;});
+            end.getTooltip()?.getElement()?.classList.toggle('is-tucked',near);}
           groups.forEach(members=>{
             const indexes=members.map(m=>stops[m].index),numbers=indexes.map(i=>i+1),label=numbers.join('·'),merged=indexes.length>1;
             // 일정 카드에서 고른 장소(focused)가 든 원은 크게, --night 로 칠해 강조하고 맨 위로 올린다(aria-current).
             const lit=focused!==null&&indexes.includes(focused);
             const at=[indexes.reduce((s,i)=>s+plan.places[i].lat,0)/indexes.length,indexes.reduce((s,i)=>s+plan.places[i].lon,0)/indexes.length];
             if(touch)goToStop(L.circleMarker(at,{pane:'routeHits',radius:22,stroke:false,fillColor:'#fff',fillOpacity:0,className:'route-hit-area'}).addTo(stopLayer),indexes[0],false);
-            const circle=L.circleMarker(at,{radius:lit?12:9,color:lit?mapColor('--night','#2B2E65'):mapColor('--brand-ink','#C61B49'),fillColor:lit?mapColor('--night','#2B2E65'):'#fff',fillOpacity:1,weight:lit?4:3,className:'route-stop-circle'+(merged?' route-stop-merged-circle':'')+(lit?' is-focused':'')}).addTo(stopLayer);
+            const circle=L.circleMarker(at,{radius:lit?15:13,color:'#fff',fillColor:lit?mapColor('--night','#2B2E65'):mapColor('--brand-ink','#C61B49'),fillOpacity:1,weight:3,className:'route-stop-circle'+(merged?' route-stop-merged-circle':'')+(lit?' is-focused':'')}).addTo(stopLayer);
             // 툴팁은 글자 노드로만(장소 이름은 외부 검색 결과). 합친 원은 '2·3 · 이름A / 이름B'.
-            circle.bindTooltip(node('span',label+' · '+indexes.map(i=>plan.places[i].name).join(' / ')),{permanent:true,direction:'top',className:lit?'route-stop-tooltip-focused':''});
+            // 2026-12-28 iOS 느낌 개편: 원 위에는 번호만 보이고(이름표끼리·이름표와 원이 겹치지 않게) 이름은 화면 읽기용으로 둔다.
+            // 일정 카드에서 고른 장소(lit)만 원 오른쪽에 번호와 이름을 함께 보인다. 글 내용(textContent)은 예전과 같다.
+            const tip=node('span');tip.append(node('b',label),node('span',' · '+indexes.map(i=>plan.places[i].name).join(' / '),lit?'route-stop-name':'visually-hidden'));
+            circle.bindTooltip(tip,lit?{permanent:true,direction:'right',offset:[14,0],className:'route-stop-tooltip-focused'}:{permanent:true,direction:'center',className:'route-stop-num'});
             goToStop(circle,indexes[0],true);
             // 합친 원의 화면 읽기 이름: 네이버 지도와 같은 문구(앞 번호로 간다는 것).
             if(merged)circle.getElement?.()?.setAttribute('aria-label',label+'번 장소 · 눌러서 일정에서 '+numbers[0]+'번부터 보기');

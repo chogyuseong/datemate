@@ -7,7 +7,49 @@
    2026-12-25 화면 개편(docs/superpowers/plans/2026-12-25-living-ui.md Task 1): 폼이 첫 화면으로 올라오며 세 단계로 묶였다 —
    어디서(지역) → 언제(날짜·시간·날씨) → 어떻게(예산·이동 수단·활동). 단계마다 머리(button.plan-step-head)에 고른 값을 적고, 기본은 지금 단계 하나만 펼친다.
    '모두 펼치기'는 이 브라우저에 기억한다(localStorage datemate:form-steps='all'). 추천 단추는 아래 고정 줄(.plan-submit-bar)에서 늘 보인다.
-   고른 값이 바뀌면 document 에 'datemate:plan-draft'(region·date·start·end·budget)를 보낸다 — 첫 화면 예시 그림(route-scene.js)이 듣는다. */
+   고른 값이 바뀌면 document 에 'datemate:plan-draft'(region·date·start·end·budget)를 보낸다 — 첫 화면 예시 그림(route-scene.js)·하늘(sky.js)이 듣는다.
+   2026-12-28 iOS 느낌 개편 1차: 세 단계를 한 덩어리 묶음 목록(div.plan-steps.group)에 넣고 머리에 그림(핀·시계·조절)을 단다. '어디서' 맨 위에
+   '내 위치 찾기'·'지도에서 고르기' 큰 단추 두 개(.locate-row), '언제'에 시작 시각 막대(input.start-range — start·end 칸과 같은 값·같은 이벤트)를 더했다. */
+// 현재 위치 읽기. 조건 화면의 '내 위치 찾기' 단추(아래 useCurrentLocation)와 지도에서 고르기 창의 '내 위치 찾기'(location-picker.js)가 함께 쓴다.
+// 코스 장소는 출발지 반경 2.5km(기본) 안에서 찾으므로 오차 1km 이내(PRECISE_METERS)면 같은 동네로 보고 바로 쓴다.
+// 20km(ROUGH_LIMIT_METERS)를 넘으면 IP·통신사 기준 위치라 다른 시·군·시·도일 수 있어 그 위치로 정하지 않는다.
+const PRECISE_METERS=1000,ROUGH_LIMIT_METERS=20000;
+const LOCATION_HELP={
+  1:'위치 권한이 허용되지 않았어요. 브라우저 주소창 왼쪽의 사이트 정보(자물쇠) 아이콘에서 위치를 ‘허용’으로 바꾼 뒤 다시 눌러 주세요.',
+  2:'기기가 현재 위치를 알아내지 못했어요. 기기의 위치 서비스를 켜고(Windows: 설정 › 개인 정보 및 보안 › 위치) 와이파이를 켠 뒤 다시 눌러 주세요.',
+  3:'현재 위치를 확인하는 데 시간이 너무 오래 걸렸어요. 잠시 뒤 다시 눌러 주세요.'
+};
+const LOCATION_RETRY='정확한 위치를 받지 못해 대략적인 위치로 한 번 더 확인하고 있어요…';
+function readPosition(options){return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,options));}
+function distanceText(meters){if(meters<1000)return '약 '+Math.max(100,Math.round(meters/100)*100)+'m';const km=meters/1000;return '약 '+(km<10?Math.round(km*10)/10:Math.round(km))+'km';}
+// 정확한 위치(GPS·와이파이)를 먼저 새로 요청하고, 시간 초과일 때만 낮은 정확도로 한 번 더 시도한다(onRetry: 다시 시도하기 직전에 부른다).
+// 실패하면 Error(사용자용 안내 글, code = 위치 오류 번호).
+async function readCurrentPosition(onRetry){
+  try{return await readPosition({enableHighAccuracy:true,timeout:15000,maximumAge:0});}
+  catch(error){
+    if(error?.code!==3)throw Object.assign(Error(LOCATION_HELP[error?.code]||'현재 위치를 확인하지 못했어요.'),{code:error?.code});
+    onRetry?.();
+    try{return await readPosition({enableHighAccuracy:false,timeout:20000,maximumAge:60000});}
+    catch(again){throw Object.assign(Error(LOCATION_HELP[again?.code]||LOCATION_HELP[3]),{code:again?.code});}
+  }
+}
+// 인기 동네 칩과 지역 검색 결과 다루기. 조건 화면(아래)과 결과 화면의 지역 칩 창(condition-edit.js, 2026-12-26)이 함께 쓴다.
+// 칩 가운데 preset 이 있는 것은 이름 있는 출발지(theme-cards.js AREA_PRESETS)를 그대로 쓴다(값을 한 곳에서 관리).
+// 연남·서촌은 AREA_PRESETS 에 없어 기준 역 좌표를 여기 둔다(연남 = 2호선 홍대입구역, 서촌 = 3호선 경복궁역 — 서촌은 theme-cards.js
+// HERO_QUICK_STARTS 와 같은 값). 출발지 이름은 시·도로 시작해야 서버의 지역 일치 검증을 통과한다. 칩마다 {label,state,origin,lat,lon}.
+const AREA_SPOTS=[
+  {label:'서울 성수',preset:'서울 성수'},
+  {label:'서울 연남·홍대',state:'서울',origin:'서울 연남 홍대입구역 지역 중심',lat:37.5572,lon:126.9245},
+  {label:'서울 서촌·안국',state:'서울',origin:'서울 서촌 경복궁역 지역 중심',lat:37.5757,lon:126.9735},
+  {label:'부산 해운대',preset:'부산 해운대'},
+  {label:'강릉 안목',preset:'강릉 안목해변'},
+  {label:'경주 황리단길',preset:'경주 황리단길'},
+  {label:'제주 애월',preset:'제주 애월'}
+].map(spot=>spot.preset?{...spot,...AREA_PRESETS[spot.preset]}:spot);
+// 지역 검색(/locations/search) 결과의 시·도. 모르면 ''(그 결과는 고를 수 없다).
+function pointRegion(point){return regionFromAddress(point.road_address)||regionFromAddress(point.jibun_address)||regionFromAddress(point.name);}
+// 출발지 이름은 시·도로 시작해야 서버의 시·도·주소 일치 검증을 통과한다.
+function pointOriginName(point,area){const address=String(point.road_address||point.jibun_address||point.name||'').trim();return regionFromAddress(address)===area?address:area+' '+address;}
 document.addEventListener('DOMContentLoaded',()=>{
   const form=document.getElementById('conditions');
   const retained=document.createElement('div');retained.hidden=true;retained.id='automatic-plan-settings';
@@ -17,6 +59,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   form.append(again);
   function group(title,required=false,note=''){const section=node('fieldset',undefined,'simple-form-group'),legend=node('legend',title);if(note)legend.append(node('small',note,'legend-note'));if(required)legend.append(node('span','필수','field-requirement'));section.append(legend);form.append(section);return section;}
   function take(name){return form.elements[name]?.closest('label');}
+  // 단추·단계 머리의 선 그림(장식, 화면 읽기는 건너뛴다). 색은 글자색(currentColor).
+  function icon(paths){const box=document.createElement('span');box.className='ui-icon';box.setAttribute('aria-hidden','true');
+    box.innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;return box;}
   function chip(text,action){const item=button(text,action,'quick-chip');item.setAttribute('aria-pressed','false');return item;}
   function chipRow(label){const row=node('div',undefined,'quick-chips');row.setAttribute('role','group');row.setAttribute('aria-label',label);return row;}
   const pad=n=>String(n).padStart(2,'0');
@@ -29,19 +74,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const unlimited=form.elements.budget_unlimited;
   function setUnlimited(on){if(!unlimited||unlimited.checked===on)return;unlimited.checked=on;unlimited.dispatchEvent(new Event('change',{bubbles:true}));}
 
-  // 1. 어디로 갈까요?: 인기 동네 칩(시안 순서) + 오른쪽 '전국 17 시·도' 고르기 + 현재 위치·지역 칸 검색·지도에서 고르기.
-  // 칩 가운데 preset 이 있는 것은 이름 있는 출발지(theme-cards.js AREA_PRESETS)를 그대로 쓴다(값을 한 곳에서 관리).
-  // 연남·서촌은 AREA_PRESETS 에 없어 기준 역 좌표를 여기 둔다(연남 = 2호선 홍대입구역, 서촌 = 3호선 경복궁역 — 서촌은 theme-cards.js
-  // HERO_QUICK_STARTS 와 같은 값). 출발지 이름은 시·도로 시작해야 서버의 지역 일치 검증을 통과한다.
-  const HOTSPOTS=[
-    {label:'서울 성수',preset:'서울 성수'},
-    {label:'서울 연남·홍대',state:'서울',origin:'서울 연남 홍대입구역 지역 중심',lat:37.5572,lon:126.9245},
-    {label:'서울 서촌·안국',state:'서울',origin:'서울 서촌 경복궁역 지역 중심',lat:37.5757,lon:126.9735},
-    {label:'부산 해운대',preset:'부산 해운대'},
-    {label:'강릉 안목',preset:'강릉 안목해변'},
-    {label:'경주 황리단길',preset:'경주 황리단길'},
-    {label:'제주 애월',preset:'제주 애월'}
-  ];
+  // 1. 어디로 갈까요?: 인기 동네 칩(AREA_SPOTS, 이 파일 맨 위) + 오른쪽 '전국 17 시·도' 고르기 + 현재 위치·지역 칸 검색·지도에서 고르기.
   // '시·도 직접 선택'은 좌표를 지어내지 않는다: 고른 시·도의 중심가 이름으로 위치 검색(/locations/search)을 돌려 결과에서 고르게 한다.
   // 검색어를 바꾸려면 여기만 고친다(첫 결과가 엉뚱하면 사용자가 칸에 다시 검색할 수 있다).
   const REGION_HUBS={서울:'시청역',부산:'서면역',대구:'동성로',인천:'송도 센트럴파크',광주:'충장로',대전:'은행동',울산:'삼산동',세종:'나성동',경기:'수원역',
@@ -65,19 +98,20 @@ document.addEventListener('DOMContentLoaded',()=>{
       if(statusData)run();else areaStatus.textContent='장소 정보를 불러오지 못했어요. 새로고침한 뒤 다시 눌러 주세요.';
     });
   }
-  // 칩마다 출발지(state·origin·lat·lon). preset 칩은 AREA_PRESETS 의 값을 읽는다.
-  const spots=HOTSPOTS.map(spot=>spot.preset?{...spot,...AREA_PRESETS[spot.preset]}:spot);
-  const areaChips=spots.map(spot=>{
+  const areaChips=AREA_SPOTS.map(spot=>{
     const item=chip(spot.label,()=>whenReady(()=>{
       applyArea(spot.state,{name:spot.origin,lat:spot.lat,lon:spot.lon});
       areaStatus.textContent=withObjectParticle(spot.label)+' 데이트할 지역으로 골랐어요.';refresh();advance('where');
     }));
     item.dataset.area=spot.label;item.spot=spot;return item;
   });
-  const here=button('현재 위치',useCurrentLocation,'quick-chip current-location');
-  areaRow.append(...areaChips,here);
+  // 내 위치 찾기(누를 때만 위치 권한을 묻는다). 지도에서 고르기 단추와 나란히 '어디서' 맨 위(.locate-row)에 둔다 — 아래 1-1 에서 옮긴다.
+  const here=button('',useCurrentLocation,'locate-button current-location');
+  here.append(icon('<path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>'),node('span','내 위치 찾기'));
+  const locateRow=node('div',undefined,'locate-row');locateRow.append(here);
+  areaRow.append(...areaChips);
   const locationChoice=node('div',undefined,'location-choice');locationChoice.hidden=true;
-  region.append(areaRow,areaStatus,locationChoice,document.getElementById('origin-location'),node('p','목록에 없는 곳은 위 칸에 동네·역·주소를 입력해 검색하거나 ‘지도에서 고르기’로 골라 주세요. 고른 위치가 코스의 시작 기준이 돼요.','hint'));
+  region.append(locateRow,areaRow,areaStatus,locationChoice,document.getElementById('origin-location'),node('p','목록에 없는 곳은 위 칸에 동네·역·주소를 입력해 검색하거나 ‘지도에서 고르기’로 골라 주세요. 고른 위치가 코스의 시작 기준이 돼요.','hint'));
   // 고른 시·도의 중심가로 찾는다(시·도 직접 선택, 글의 시·도로 찾기 chooseRequestRegion).
   function findInRegion(name){
     whenReady(()=>{
@@ -96,6 +130,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const searchRow=node('div',undefined,'origin-search');
   const searchButton=button('검색',()=>searchOrigin(),'secondary origin-search-button');
   originLabel.before(searchRow);searchRow.append(originLabel,searchButton);
+  mapButton.classList.remove('secondary','full');mapButton.classList.add('locate-button');mapButton.prepend(icon('<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'));
   const searchStatus=node('p','','hint origin-search-status');searchStatus.id='origin-search-status';searchStatus.setAttribute('role','status');
   const resultList=node('ul',undefined,'origin-search-results');resultList.id='origin-search-results';resultList.setAttribute('role','listbox');resultList.setAttribute('aria-label','지역 검색 결과');resultList.hidden=true;
   originInput.setAttribute('role','combobox');originInput.setAttribute('aria-autocomplete','list');originInput.setAttribute('aria-expanded','false');
@@ -103,14 +138,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   // 장소 이름으로 찾은 결과(네이버 지역 검색)는 '네이버 검색결과' 블록 안에 목록을 둔다(naver-attribution.js naverResultBlock).
   // 주소 검색(지오코딩) 결과와 접힌 상태에서는 목록을 블록 없이 이 자리에 둔다.
   const resultHolder=node('div',undefined,'origin-search-holder');resultHolder.append(resultList);
-  mapButton.before(searchStatus,resultHolder);
+  mapButton.before(searchStatus,resultHolder);locateRow.append(mapButton);
   // 목록을 누르는 동안 입력칸의 포커스를 잃지 않게 한다(잃으면 입력 중인 글이 원래 지역으로 되돌아간다).
   resultList.addEventListener('mousedown',event=>event.preventDefault());
   let searchResults=[],activeIndex=-1,searching=false,appliedOrigin=locationState.origin;
   const selectedName=()=>locationState.origin?.name||'';
-  function regionOf(point){return regionFromAddress(point.road_address)||regionFromAddress(point.jibun_address)||regionFromAddress(point.name);}
-  // 출발지 이름은 시·도로 시작해야 서버의 시·도·주소 일치 검증을 통과한다.
-  function originNameOf(point,area){const address=String(point.road_address||point.jibun_address||point.name||'').trim();return regionFromAddress(address)===area?address:area+' '+address;}
+  const regionOf=pointRegion,originNameOf=pointOriginName;
   function closeResults(){searchStatus.classList.remove('visually-hidden');resultHolder.replaceChildren(resultList);resultList.hidden=true;resultList.replaceChildren();searchResults=[];activeIndex=-1;originInput.setAttribute('aria-expanded','false');originInput.removeAttribute('aria-activedescendant');}
   function setActive(index){
     activeIndex=index;
@@ -208,17 +241,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(!searching&&!originHost.contains(document.activeElement)&&resultList.hidden&&originInput.value!==selectedName())originInput.value=selectedName();
   }
 
-  // 1-2. 현재 위치. 오차(coords.accuracy)를 보고, 정확하지 않으면 조용히 적용하지 않고 고르게 한다.
-  // 코스 장소는 출발지 반경 2.5km(기본) 안에서 찾으므로 오차 1km 이내면 같은 동네로 보고 바로 쓴다.
-  // 20km 를 넘으면 IP·통신사 기준 위치라 다른 시·군·시·도일 수 있어 적용 버튼 없이 검색으로 안내한다.
-  const PRECISE_METERS=1000,ROUGH_LIMIT_METERS=20000;
-  const LOCATION_HELP={
-    1:'위치 권한이 허용되지 않았어요. 브라우저 주소창 왼쪽의 사이트 정보(자물쇠) 아이콘에서 위치를 ‘허용’으로 바꾼 뒤 다시 눌러 주세요.',
-    2:'기기가 현재 위치를 알아내지 못했어요. 기기의 위치 서비스를 켜고(Windows: 설정 › 개인 정보 및 보안 › 위치) 와이파이를 켠 뒤 다시 눌러 주세요.',
-    3:'현재 위치를 확인하는 데 시간이 너무 오래 걸렸어요. 잠시 뒤 다시 눌러 주세요.'
-  };
-  function readPosition(options){return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,options));}
-  function distanceText(meters){if(meters<1000)return '약 '+Math.max(100,Math.round(meters/100)*100)+'m';const km=meters/1000;return '약 '+(km<10?Math.round(km*10)/10:Math.round(km))+'km';}
+  // 1-2. 현재 위치(읽기·안내 글·기준값은 이 파일 맨 위 readCurrentPosition). 오차(coords.accuracy)를 보고, 정확하지 않으면 조용히 적용하지 않고 고르게 한다.
   function closeLocationChoice(){locationChoice.hidden=true;locationChoice.replaceChildren();}
   function toSearch(text){areaStatus.textContent=text+' 아래 ‘데이트할 지역’ 칸에 동네·역·주소를 입력해 검색할 수도 있어요.';originInput.focus();}
   function applyHere(area,origin,meters){
@@ -244,14 +267,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     here.disabled=true;areaStatus.textContent='현재 위치를 확인하고 있어요…';
     try{
       let position;
-      // 정확한 위치(GPS·와이파이)를 먼저 새로 요청하고, 시간 초과일 때만 낮은 정확도로 한 번 더 시도한다.
-      try{position=await readPosition({enableHighAccuracy:true,timeout:15000,maximumAge:0});}
-      catch(error){
-        if(error?.code!==3){toSearch(LOCATION_HELP[error?.code]||'현재 위치를 확인하지 못했어요.');return;}
-        areaStatus.textContent='정확한 위치를 받지 못해 대략적인 위치로 한 번 더 확인하고 있어요…';
-        try{position=await readPosition({enableHighAccuracy:false,timeout:20000,maximumAge:60000});}
-        catch(again){toSearch(LOCATION_HELP[again?.code]||LOCATION_HELP[3]);return;}
-      }
+      try{position=await readCurrentPosition(()=>{areaStatus.textContent=LOCATION_RETRY;});}
+      catch(error){toSearch(error.message);return;}
       const lat=position.coords.latitude,lon=position.coords.longitude,meters=Number(position.coords.accuracy);
       let data=null;
       try{data=await api('/locations/region',{lat,lon});}catch{}
@@ -268,7 +285,34 @@ document.addEventListener('DOMContentLoaded',()=>{
   const when=node('div',undefined,'field-grid when-grid');
   when.append(take('visit_date'),take('start'),take('end'));
   const whenNote=node('p','','hint choice-note date-note');whenNote.setAttribute('role','status');
-  form.append(when,whenNote);
+  // 2-0. 시작 시각 막대(08:00~22:00, 30분 단위). 정확한 시각 칸(start·end)은 아래에 그대로 두고, 막대는 같은 값을 쓴다 —
+  // 밀면 start 와 end 칸에 값을 넣고 칸과 똑같이 input·change 를 보낸다(setValue). 끝 시각은 길이를 그대로 두고 함께 옮기되
+  // 검증 범위(끝 ≤ 23:59, 끝 > 시작)를 넘으면 23:59 로 줄인다. 바뀐 시작–끝은 막대 옆 글(.start-range-text)에 늘 적는다.
+  // 막대 바탕은 그날 하늘 단계 띠(sky.js railGradient — 고른 날의 해 뜨고 지는 시각을 따른다).
+  const RANGE_FROM=480,RANGE_TO=1320,hhmm=m=>`${pad(Math.floor(m/60))}:${pad(m%60)}`;
+  const spoken=m=>{const h=Math.floor(m/60),mm=m%60;return `${h<12?'오전':'오후'} ${h%12||12}시${mm?` ${mm}분`:''}`;};
+  const rangeBox=node('div',undefined,'start-range-box');
+  const rangeHead=node('div',undefined,'start-range-head'),rangeText=node('output','','start-range-text');
+  const range=Object.assign(document.createElement('input'),{type:'range',min:RANGE_FROM,max:RANGE_TO,step:30,className:'start-range',id:'start-range'});
+  rangeText.htmlFor=range.id;
+  rangeHead.append(Object.assign(node('label','만나는 시각','start-range-label'),{htmlFor:range.id}),rangeText);
+  rangeBox.append(rangeHead,range);
+  function syncRange(){
+    const {start,end,visit_date:date}=form.elements,from=minutes(start.value||'11:00'),to=minutes(end.value||'19:00');
+    const at=Math.max(RANGE_FROM,Math.min(RANGE_TO,from));
+    if(Number(range.value)!==at)range.value=String(at);
+    const text=`${start.value}–${end.value}`;
+    if(rangeText.textContent!==text)rangeText.textContent=text;
+    range.setAttribute('aria-valuetext',`${spoken(from)} 시작, ${spoken(Math.max(from,to))} 끝`);
+    const rail=typeof DatemateSky==='object'?DatemateSky.railGradient(date.value,RANGE_FROM,RANGE_TO):'';
+    if(rail&&range.style.getPropertyValue('--rail')!==rail)range.style.setProperty('--rail',rail);
+  }
+  range.addEventListener('input',()=>{
+    const {start,end}=form.elements,from=minutes(start.value),length=Math.max(30,minutes(end.value)-from),next=Number(range.value);
+    setValue('start',hhmm(next));setValue('end',hhmm(Math.min(1439,next+length)));syncRange();
+  });
+  form.append(rangeBox,when,whenNote);
+  for(const name of ['start','end','visit_date'])form.elements[name].addEventListener('input',syncRange);
   // 방문일 날씨(선택, weather.js): 날짜 줄 바로 아래. 비·눈이면 실내 위주 제안.
   window.mountWeatherChoice?.(whenNote);
   // 지난 시작 시각을 맞출 때 고르는 다음 시간대(예전 시간대 칩과 같은 값).
@@ -369,14 +413,17 @@ document.addEventListener('DOMContentLoaded',()=>{
   const STEP_KEY='datemate:form-steps';
   const storedAll=()=>{try{return localStorage.getItem(STEP_KEY)==='all';}catch{return false;}};
   let showAll=storedAll();
-  const whenParts=[];for(let item=when;item&&item!==budgetTransport;item=item.nextElementSibling)whenParts.push(item);
+  const whenParts=[];for(let item=rangeBox;item&&item!==budgetTransport;item=item.nextElementSibling)whenParts.push(item);
   const steps={};
+  const STEP_ICONS={where:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+    when:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',how:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'};
   function makeStep(key,number,title,parts){
     const section=node('section',undefined,'plan-step');section.dataset.step=key;
     const head=button('',()=>setStep(key,!isOpen(key),true),'plan-step-head');
     const body=node('div',undefined,'plan-step-body');body.id='plan-step-'+key;
     head.setAttribute('aria-controls',body.id);
-    const num=node('span',String(number),'plan-step-num');num.setAttribute('aria-hidden','true');
+    // 번호 자리(.plan-step-num)에 단계 그림. 단계 순서는 화면 읽기에서 머리 글('어디서'·'언제'·'어떻게')로 알 수 있다.
+    const num=icon(STEP_ICONS[key]);num.classList.add('plan-step-num');num.dataset.number=String(number);
     const text=node('span',undefined,'plan-step-text'),value=node('span','','plan-step-value');
     text.append(node('span',title,'plan-step-title'),value);
     const mark=node('span',undefined,'plan-step-mark');mark.setAttribute('aria-hidden','true');
@@ -386,13 +433,15 @@ document.addEventListener('DOMContentLoaded',()=>{
     return section;
   }
   const stepWhere=makeStep('where',1,'어디서',[]),stepWhen=makeStep('when',2,'언제',[]),stepHow=makeStep('how',3,'어떻게',[]);
-  region.before(stepWhere,stepWhen,stepHow);
+  // 세 단계는 한 덩어리 묶음 목록(iOS 설정 앱처럼 흰 바탕 하나, 줄 사이 얇은 선 — material.css .group).
+  const stepGroup=node('div',undefined,'plan-steps group');stepGroup.append(stepWhere,stepWhen,stepHow);
+  region.before(stepGroup);
   steps.where.body.append(region);steps.when.body.append(...whenParts);steps.how.body.append(budgetTransport,activity);
   const nextHow=button('다음: 예산 · 이동 수단',()=>{setStep('when',false);setStep('how',true,true);steps.how.head.focus({preventScroll:true});},'secondary plan-step-next');
   steps.when.body.append(nextHow);
   const stepsToggle=button('모두 펼치기',()=>setAll(!showAll),'plan-steps-toggle');
   const stepsBar=node('div',undefined,'plan-steps-bar');stepsBar.append(stepsToggle);
-  stepHow.after(stepsBar);
+  stepGroup.after(stepsBar);
   function isOpen(key){return !steps[key].body.hidden;}
   function setStep(key,open,animate=false){
     const step=steps[key];if(!step)return;
@@ -506,7 +555,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const submit=document.getElementById('submit-plan');submit.textContent='3가지 맞춤 코스 비교하기 →';
   // 아래 고정 줄(2026-12-25): 고른 조건 요약 + 추천 단추. 폼이 화면에 있는 동안 화면 아래(하단 메뉴 위)에 붙어 늘 보인다(home-stage.css).
   // 요약은 긴 글(넓은 화면)과 짧은 글(600px 이하, 두 줄 안에 다 보이게)을 함께 두고 home-stage.css 가 하나만 보인다.
-  const submitBar=node('div',undefined,'plan-submit-bar'),submitSummary=node('p','','plan-submit-summary');
+  const submitBar=node('div',undefined,'plan-submit-bar glass'),submitSummary=node('p','','plan-submit-summary');
   const summaryLong=node('span','','plan-submit-long'),summaryShort=node('span','','plan-submit-short');submitSummary.append(summaryLong,summaryShort);
   submitBar.append(submitSummary,submit);
   // 줄이 보이는 동안 html 의 --plan-bar = 줄 높이 + 아래 띄움 10px. 알림·scroll-padding 이 쓴다(QA-28·31, home-stage.css 4)). 숨으면 지운다.
@@ -573,7 +622,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const note=free?'예산 상한 없이 코스를 찾아요.':match?`1인 ${won(match.per)}까지 · ${count}명 합계 ${won(total)}으로 찾아요.`
       :Number.isFinite(total)&&f.budget.value!==''?`전체 예산 ${won(total)}(직접 입력) · 1인 약 ${won(Math.round(total/count/1000)*1000)}`:'예산을 골라 주세요.';
     if(budgetNote.textContent!==note)budgetNote.textContent=note;
-    syncSteps();
+    syncRange();syncSteps();
   }
   // 단계 머리·고정 줄 요약과 예시 그림에 보내는 초안(datemate:plan-draft). 값이 바뀔 때만 보낸다.
   function areaLabel(){

@@ -162,13 +162,12 @@ def test_phone_results_head_and_budget_card_are_tidy(audit_page):
         page.set_viewport_size({"width": width, "height": 874})
         page.wait_for_timeout(50)
         box = lambda s: page.locator(s).bounding_box()  # noqa: E731
-        head, title, count = box(".results-heading"), box("#results-title"), box("#result-count")
+        head, title = box(".results-heading"), box("#results-title")
         festival = box("#festival-jump")
-        # 결과 수는 제목 아래 제 줄, 왼쪽 정렬.
-        assert count["y"] >= title["y"] + title["height"] - 1, width
-        assert abs(count["x"] - head["x"]) < 2, (width, count, head)
-        # 축제 단추는 결과 수 아래에서 머리와 같은 왼쪽 끝으로 줄을 맞춘다.
-        assert festival["y"] >= count["y"] + count["height"] - 1, width
+        # 2026-12-29 점검 F6: 코스가 있으면 결과 수는 제목('…3가지를 찾았어요')과 겹쳐 숨긴다(예전: 제목 아래 제 줄).
+        assert not page.locator("#result-count").is_visible(), width
+        # 축제 단추는 제목 아래에서 머리와 같은 왼쪽 끝으로 줄을 맞춘다.
+        assert festival["y"] >= title["y"] + title["height"] - 1, width
         assert abs(festival["x"] - head["x"]) < 2, (width, festival, head)
         assert festival["height"] >= 44, width
         # 예산 사용률: 글자 줄과 막대를 나눈다 — 막대는 글자 아래, 카드 안쪽 폭을 거의 다 쓴다.
@@ -204,16 +203,16 @@ def test_phone_area_search_row_is_spaced_and_aligned(audit_page):
         page.wait_for_timeout(50)
         box = lambda s: page.locator(s).bounding_box()  # noqa: E731
         chips, host = box("#conditions .area-group .quick-chips"), box("#origin-location")
-        field, search, row, picker = (
+        field, search, picker = (
             box("#origin-location .origin-search input"),
             box("#origin-location .origin-search-button"),
-            box("#origin-location .origin-search"),
-            box("#origin-location > button"),
+            box("#conditions .locate-row"),
         )
         # 동네 칩 아래 '데이트할 지역' 제목과 틈.
         assert host["y"] - (chips["y"] + chips["height"]) >= 12, (width, chips, host)
         # 지역 칸과 '검색' 단추는 같은 높이·같은 줄.
         assert abs(field["height"] - search["height"]) < 1, (width, field, search)
         assert abs(field["y"] - search["y"]) < 1, (width, field, search)
-        # '지도에서 고르기'는 검색 줄에서 떨어져 있다.
-        assert picker["y"] - (row["y"] + row["height"]) >= 8, (width, row, picker)
+        # '지도에서 고르기'는 2026-12-28 iOS 느낌 개편에서 '어디서' 맨 위 두 단추 줄(.locate-row, '내 위치 찾기'와 나란히)로 옮겼다.
+        # 예전 기준(검색 줄과 붙지 않는다)은 그 줄이 동네 칩 위에 떨어져 있는지로 본다.
+        assert chips["y"] - (picker["y"] + picker["height"]) >= 8, (width, picker, chips)

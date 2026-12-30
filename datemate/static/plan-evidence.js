@@ -103,7 +103,23 @@ function optionComparison(items){
     if(current)pick.append(node('span','현재 보고 있는 코스','comparison-current'));
     else{const go=button('이 코스 보기',()=>{const tab=document.querySelector(`#results .plan-option-tabs > button[data-option="${i+1}"]`);if(tab)tab.click();},'secondary comparison-pick');go.setAttribute('aria-label',`코스 ${i+1} 보기`);pick.append(go);}
     row.append(pick);body.append(row);
-  });scroll.append(table);scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label','코스 비교 표 · 가로로 넘겨 확인');wrap.append(node('p','비용과 이동 시간을 비교해 보세요. 도보·대중교통·자전거는 직선거리로 추정한 시간이고, 자동차는 네이버 길찾기로 조회한 구간만 길찾기로 표시해요. 표는 좌우로 넘길 수 있어요.','hint'),scroll);return wrap;
+  });scroll.append(table);scroll.setAttribute('role','region');
+  const hint=node('p','비용과 이동 시간을 비교해 보세요. 도보·대중교통·자전거는 직선거리로 추정한 시간이고, 자동차는 네이버 길찾기로 조회한 구간만 길찾기로 표시해요.','hint'),swipe=node('span',' 표는 좌우로 넘길 수 있어요.','table-swipe-hint');
+  hint.append(swipe);wrap.append(hint,scroll);syncTableScroll(scroll,swipe,'코스 비교 표');return wrap;
+}
+// 표가 실제로 가로로 넘칠 때만 '좌우로 넘길 수 있어요'를 보이고, 키보드로 넘기도록 Tab 멈춤(tabindex)과 '가로로 넘겨 확인' 이름을 단다
+// (2026-12-29 점검 F15: 넓은 화면에서도 넘길 것 없는 표에 안내와 빈 멈춤이 있었다). 창 폭이 바뀌면 ResizeObserver 로 다시 잰다.
+// 닫힌 접힘 안에서는 크기 변화를 알려 주지 않아(그리지 않는 칸) 접힘을 펼칠 때(toggle) 다시 잰다. 문서에 붙기 전(폭 0)은 넘치지 않는 것으로 둔다.
+document.addEventListener('toggle',event=>{if(event.target.open)event.target.querySelectorAll?.('.table-scroll').forEach(scroll=>scroll.syncOverflow?.());},true);
+function syncTableScroll(scroll,hint,label){
+  const update=()=>{
+    const over=scroll.clientWidth>0&&scroll.scrollWidth>scroll.clientWidth+1;
+    hint.hidden=!over;
+    if(over)scroll.tabIndex=0;else scroll.removeAttribute('tabindex');
+    scroll.setAttribute('aria-label',over?label+' · 가로로 넘겨 확인':label);
+  };
+  update();scroll.syncOverflow=update;
+  if(typeof ResizeObserver==='function'){const watch=new ResizeObserver(update);watch.observe(scroll);if(scroll.firstElementChild)watch.observe(scroll.firstElementChild);}
 }
 // 확인 상태를 쉬운 말의 항목으로 보여준다. state: ok(확인됨) · check(확인 필요) · info(참고)
 // '위치' 줄(2026-11-20): 공공 자료 판정만 보여 준다(app/place_identity.py — 소상공인 상가정보, 행안부 인허가 일반음식점·휴게음식점).

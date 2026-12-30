@@ -192,7 +192,8 @@ function planPhotoPreview(plan){
   if(plan.conditions.mode==='demo')return row;
   for(const place of plan.places.slice(0,3)){
     const item=node('div',undefined,'plan-photo-item');
-    item.append(node('strong',place.name,'plan-photo-name'),placePhotoPanel(place,plan.conditions.mode,false,true),placeBlogPanel(place,plan.conditions.mode));
+    // 코스 카드 제목(h3) 아래라 사진·검색 결과 제목은 h4(2026-12-29 점검 F13 — 제목 단계를 건너뛰지 않게).
+    item.append(node('strong',place.name,'plan-photo-name'),placePhotoPanel(place,plan.conditions.mode,false,true,{level:4}),placeBlogPanel(place,plan.conditions.mode,4));
     row.append(item);
   }
   return row;
@@ -203,7 +204,8 @@ function planPhotoPreview(plan){
    — 접힘 제목에 '이 장소 사진인지 확인 안 됨'을 적는다(블록 밖, 칸 제목). 썸네일은 네이버 주소 그대로(no-referrer), 누르면 원본 그림을 새 창으로.
    펼칠 때 한 번만 부르고, 결과 없음·실패는 블록 없이 우리 안내 한 줄. */
 const placeImageRequests=new Map();
-function naverImageFold(place){
+// level: 검색 결과 제목의 단계(placePhotoPanel 의 level 그대로).
+function naverImageFold(place,level=5){
   const fold=node('details',undefined,'naver-images');
   fold.append(node('summary','네이버 이미지 검색 결과 보기 · 이 장소 사진인지 확인 안 됨'));
   const content=node('div',undefined,'naver-images-content');fold.append(content);
@@ -216,13 +218,13 @@ function naverImageFold(place){
       const data=await placeImageRequests.get(place.id);
       const images=Array.isArray(data.images)?data.images:[];
       if(!images.length){content.replaceChildren(node('p',data.message||'이미지 검색 결과가 없어요.','hint'));return;}
-      content.replaceChildren(naverImageBlock(data,images));
+      content.replaceChildren(naverImageBlock(data,images,level));
     }catch(error){loaded=false;content.replaceChildren(node('p','이미지 검색 결과를 불러오지 못했어요. 다시 펼쳐 주세요.','hint'));}
   });
   return fold;
 }
-function naverImageBlock(data,images){
-  const block=naverResultBlock('이미지 검색',data.search_url,{tag:'div',className:'naver-image-block',heading:node('h5',`‘${data.query}’ 이미지 검색 결과 ${images.length}건`,'naver-result-title')});
+function naverImageBlock(data,images,level=5){
+  const block=naverResultBlock('이미지 검색',data.search_url,{tag:'div',className:'naver-image-block',heading:node('h'+level,`‘${data.query}’ 이미지 검색 결과 ${images.length}건`,'naver-result-title')});
   const list=node('ul',undefined,'naver-image-list');
   for(const image of images){
     const item=node('li',undefined,'naver-image-item');
@@ -236,7 +238,10 @@ function naverImageBlock(data,images){
   return block;
 }
 
-function placePhotoPanel(place,photoMode,full=false,eager=false){
+// level: 패널 안 하위 제목(사진 제목·이미지 검색 결과 제목)의 단계. 기본 h5, 결과 화면 장소 카드는 이름(h3) 아래라 4(plan-detail.js).
+// imageHost: 사진이 없을 때의 '네이버 이미지 검색 결과' 접힘을 패널 대신 넣을 곳. 식당 카드는 좁은 사진 칸 대신 카드 전체 폭의 줄에 둔다
+//   (2026-12-29: 사진 칸 안에서 펼치면 옆 정보 칸까지 그 높이로 늘어 큰 빈칸이 생겼다, meal-suggestions.js restaurantCard). 없으면 패널 끝.
+function placePhotoPanel(place,photoMode,full=false,eager=false,{level=5,imageHost=null}={}){
   const panel=node('section',undefined,'place-photo-panel');panel.setAttribute('aria-label',place.name+' 사진과 설명');
   if(place.demo||photoMode==='demo'){
     panel.append(node('p','가상 장소 · 실제 사진을 붙이지 않습니다.','hint'));return panel;
@@ -250,11 +255,11 @@ function placePhotoPanel(place,photoMode,full=false,eager=false){
   const emptyBody=(...parts)=>{const body=node('div',undefined,'photo-empty-body');body.append(...parts);return body;};
   async function load(){try{
     let data=await fetchPlacePhotos(place,photoMode,refreshNext);refreshNext=false;
-    panel.replaceChildren();
+    panel.replaceChildren();imageHost?.replaceChildren();
     // 사진이 없으면 빈 사진 칸 대신 이름·주소 카드와 네이버 지도 링크를 둔다(2026-11-19, 전에는 네이버 이미지 검색 결과 링크).
     if(!data.photos.length){const empty=node('div',undefined,'photo-empty-card');empty.append(node('strong',place.name),node('p',place.category||'장소'),node('p',place.address||'주소는 장소 정보에서 확인해 주세요.'));panel.append(empty,emptyBody(node('p',data.message||'해당 장소의 사진을 찾지 못했습니다.','photo-status'),photoMapLink(place),...(data.photo_retry?[retry()]:[])));
       // 사진이 없으면 접힌 '네이버 이미지 검색 결과'(2026-11-26, 아래 naverImageBlock). 펼칠 때만 부른다.
-      panel.append(naverImageFold(place));
+      if(imageHost)imageHost.replaceChildren(naverImageFold(place,level));else panel.append(naverImageFold(place,level));
       return;}
     const photo=data.photos[0],figure=node('figure',undefined,'place-photo'),img=node('img');
     img.alt=photo.title+' — '+place.name;img.loading=eager?'eager':'lazy';img.decoding='async';img.width=640;img.height=420;
@@ -266,7 +271,7 @@ function placePhotoPanel(place,photoMode,full=false,eager=false){
     const credits=photoCredits(photo);
     const viewport=node('div',undefined,'photo-viewport');viewport.append(imageLink);figure.append(viewport,credits);
     let current=0,counter=null,busy=false,suppressClickUntil=0;
-    const copy=node('div',undefined,'place-photo-copy');copy.append(node('span','장소 사진','photo-eyebrow'),node('h5',photo.title),node('p',photo.caption||place.description||'원문에서 확인한 장소 사진입니다.'));
+    const copy=node('div',undefined,'place-photo-copy');copy.append(node('span','장소 사진','photo-eyebrow'),node('h'+level,photo.title),node('p',photo.caption||place.description||'원문에서 확인한 장소 사진입니다.'));
     if(place.description&&place.description!==photo.caption)copy.append(node('p',place.description,'hint'));
     copy.append(...photoMeta(photo,full));
     // 결과 화면의 장소 카드: 사진과 출처 줄만 보이고 사진 제목·설명·확인 시점은 '사진 정보' 하나로 접는다(2026-11-17 가독성 정리).
@@ -280,7 +285,7 @@ function placePhotoPanel(place,photoMode,full=false,eager=false){
       if(counter)counter.textContent=`${current+1} / ${data.photos.length}`;
       imageLink.setAttribute('aria-label',photoOpenLabel(next.title,place.name));
       // 머리 글자는 사진의 역할만(예: '외관 · 제목 기준'). 사진 구분(업체 등록 등)은 아래 photoMeta 의 '사진 구분' 줄에 한 번만 둔다.
-      copy.replaceChildren(node('span',next.image_role?next.image_role+' · 제목 기준':'장소 사진','photo-eyebrow'),node('h5',next.title),node('p',next.caption||place.description||''));
+      copy.replaceChildren(node('span',next.image_role?next.image_role+' · 제목 기준':'장소 사진','photo-eyebrow'),node('h'+level,next.title),node('p',next.caption||place.description||''));
       if(place.description&&place.description!==next.caption)copy.append(node('p',place.description,'hint'));
       copy.append(...photoMeta(next,full));
       credits.replaceChildren(...photoCredits(next).childNodes);loading.remove();

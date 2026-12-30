@@ -417,3 +417,43 @@ def test_search_failure_keeps_the_screen_steady_and_tight(audit_page, width, hei
       return f?f.getBoundingClientRect().top-p.getBoundingClientRect().bottom:0}""")
     assert gap <= 60, gap
     assert errors == []
+
+
+# 결과가 나온 뒤 축제 수가 오면 머리말의 축제 바로가기 글이 길어진다('서울 축제 보기 ↓' → '서울 축제 18건 보기 ↓').
+# 2026-12-29 133번째 배포 운영 확인(1440px 밀림 합 0.127): 길어진 단추가 제목 줄에서 다음 줄로 내려가며 아래 결과 전체가 47px 밀렸다
+# (로컬 재현 0.039). 넓은 화면에서도 바로가기는 제목 아래 제 줄에서 시작한다(results-flow.css ⑤ 아래). 축제 응답을 결과 뒤로 붙잡아 둔다.
+FESTIVAL_ROWS = [dict(id=f'f{i}', title=f'점검 축제 {i}', start='2026-10-01', end='2026-10-31', region='서울', address='서울특별시 성동구 점검로',
+                      source_url='https://korean.visitkorea.or.kr/search/search_list.do?keyword=x', image_url=None, image_license=None,
+                      lat=37.54 + i * .001, lon=127.05) for i in range(18)]
+
+
+@pytest.mark.parametrize('width,height', [(390, 844), (768, 1024), (1440, 900)])
+def test_late_festival_count_does_not_push_the_results_down(audit_page, width, height):
+    page, base, errors = audit_page
+    page.set_viewport_size({'width': width, 'height': height})
+    default_folds(page, base, plan_more_open=False)
+    held = []
+    page.route('**/api/festivals?*', lambda route: held.append(route))
+    # 운영에서 잰 흐름 그대로: '서울 성수' 칩 → 실제 장소 코스(제목 '서울 맞춤 데이트 코스 3가지를 찾았어요').
+    page.locator('#conditions').get_by_role('button', name='서울 성수', exact=True).click()
+    page.wait_for_timeout(300)
+    page.evaluate("form.elements.visit_date.value='2026-10-24';form.elements.start.value='11:00';form.elements.end.value='19:00';")
+    page.wait_for_timeout(300)
+    page.locator('#submit-plan').click()
+    page.wait_for_function('selected?.id&&!document.querySelector("#submit-plan").disabled', timeout=45000)
+    wait_for_selected_detail(page)
+    assert page.evaluate('selected.conditions.mode') == 'real'
+    page.wait_for_timeout(800)
+    page.evaluate(SHIFTS)
+    assert held, '축제 요청이 없었다'
+    for route in held:
+        route.fulfill(json=dict(status='available', festivals=FESTIVAL_ROWS, total_matches=18, truncated=False, message=''))
+    page.wait_for_function("document.querySelector('#festival-jump').textContent.includes('18건')")
+    page.wait_for_timeout(800)
+    total, big = shift_total(page)
+    assert total <= 0.005, (width, total, big)
+    # 휴대폰 배치(결과 수 아래 제 줄, 왼쪽 끝)는 그대로, 데스크톱은 제목 아래 왼쪽 끝에서 시작한다(768px 은 제목 옆 그대로).
+    title, jump = page.locator('#results-title').bounding_box(), page.locator('#festival-jump').bounding_box()
+    below = jump['y'] >= title['y'] + title['height'] - 1 and abs(jump['x'] - title['x']) < 2
+    assert below == (width != 768), (width, title, jump)
+    assert errors == []

@@ -14,11 +14,22 @@
 #results > .plan-option-tabs { margin:0 0 12px; }
 #results > .condition-differences { margin:0 0 12px; }
 #results > .condition-differences > .condition-summary { margin:0; }
+/* 2026-12-29 점검 F2: 넓힌 조건은 한 줄씩 목록(recommendation-feedback.js). 요약 칸 안 문단·목록 사이를 붙여 높이를 늘리지 않는다. */
+#results > .condition-differences > .condition-summary > p { margin:0; }
+#results > .condition-differences > .condition-summary > .adjustment-list { margin:2px 0 0; }
+#results > .condition-differences > .condition-summary > .adjustment-more { margin:2px 0 0; }
 #results > .condition-differences > details.condition-more { margin:6px 0 0; padding:0; border-top:1px solid var(--border-subtle); }
 #results > .condition-differences > details.condition-more > summary { display:flex; align-items:center; min-height:44px; padding:4px 0; font-weight:700; cursor:pointer; }
 #results > .condition-differences > details.condition-more[open] > summary { margin-bottom:4px; }
 #results > .results-kpis { margin:0 0 12px; }
 #results > .results-checks { margin:0 0 12px; }
+/* 2026-12-29 점검 F6: 맨 위에서 같은 말을 한 번씩만.
+   · 영업시간 안내는 조건 확인 칩 아래에 같은 말이 있으면 머리말 쪽을 뺀다(예전에는 휴대폰에서만). 칩이 없는 코스에서는 머리말에 그대로 보인다 —
+     어느 경우든 접히지 않은 곳에 한 번은 보인다(제품 원칙 1).
+   · 완료 안내 '추천 완료 · N개의 일정'(#progress)은 코스가 있으면 제목과 같은 말이라 눈에서만 숨긴다(plan-results.js resultsStatus 가 .is-quiet).
+     role=status 라 화면 읽기에는 그대로 알린다. 0개·실패·검색 중에는 붙지 않는다. */
+.results-area:has(#results .results-checks-note) .results-heading .visit-check-note { display:none; }
+.results-area > #progress.is-quiet:not(.is-searching):not(:empty) { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
 @media(max-width:800px) {
   /* 코스 탭: 가로로 넘기는 한 줄. 카드 폭 86% 라 다음 코스 끝이 보여 넘길 수 있다는 것을 안다. 넘침은 이 줄 안에서만(문서 가로 넘침 0).
@@ -27,7 +38,6 @@
     margin-inline:-2px; padding:4px 2px 10px; scrollbar-width:thin; }
   /* 카드 폭 88%·안쪽 여백 12px: 390px 에서 '코스 3 · 산책 대신 휴식 넣은 코스 + 조건 넓힘' 이 한 줄에 들어가 줄 높이(가장 긴 카드)가 한 줄만큼 낮다. */
   #results > .plan-option-tabs > button { position:relative; flex:0 0 88%; width:auto; max-width:360px; gap:4px; padding:11px 12px; scroll-snap-align:start; }
-  #results > .plan-option-tabs > button[aria-pressed=true] { padding-left:9px; }
   #results > .plan-option-tabs .option-label { gap:4px 6px; }
   #results > .plan-option-tabs .delta-badge { padding:1px 8px; }
   #results > .plan-option-tabs > button:only-child { flex-basis:100%; max-width:none; }
@@ -39,20 +49,20 @@
   #results > .results-kpis .kpi-budget { flex-direction:column; align-items:stretch; gap:6px; }
   #results > .results-kpis .kpi-budget .kpi-bar { width:100%; }
   #results > .results-kpis .kpi-value { font-size:14px; overflow-wrap:anywhere; }
-  /* 머리말: 영문 라벨은 장식(aria-hidden)이라 휴대폰에서는 줄여 탭이 위로 올라오게 한다. */
-  .results-area .results-heading .eyebrow { display:none; }
+  /* 머리말: 휴대폰에서는 줄여 탭이 위로 올라오게 한다(영문 라벨은 2026-12-28 에 뺐다). */
   .results-area .results-heading { margin-bottom:12px; }
   .results-area .results-heading h2 { font-size:22px; line-height:1.35; }
   .results-area .results-heading .visit-check-note { margin:0; font-size:14px; }
   /* 머리말의 축제 바로가기는 결과 수 아래 제 줄(2026-11-27 아이폰 배치, test_iphone_layout_1127_ui) — 폭만 글자만큼. */
   .results-area .results-heading .festival-jump { flex:0 0 auto; padding-inline:14px; }
-  /* 영업시간 안내는 조건 확인 칩 아래에 같은 말이 있으면 한 번만(그 칩이 없는 코스에서는 머리말에 그대로 보인다). */
-  .results-area:has(#results .results-checks-note) .results-heading .visit-check-note { display:none; }
   /* 위 조건 칩 줄(#results-meta)은 한 줄로 두고 넘치면 옆으로 넘긴다. */
   .results-area .results-bar { flex-wrap:nowrap; padding-block:6px; margin-bottom:12px; }
   .results-area .results-bar #edit-conditions { flex:0 0 auto; padding-inline:12px; }
   .results-area .results-bar .results-meta { flex:1 1 0; flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; }
   .results-area .results-bar .results-meta > * { flex:0 0 auto; }
+  /* 조건 칩(단추, condition-edit.js)의 고치는 창이 열리면 윗줄을 두 줄로 나눠 창을 칩 줄 아래 전체 폭에 둔다(칩 줄 안에 두면 옆 넘김에 잘린다). */
+  .results-area .results-bar:has(> .condition-editor:not([hidden])) { flex-wrap:wrap; }
+  .results-area .results-bar .condition-editor { max-width:none; max-height:none; padding:14px; }
   .results-area #progress:not(.is-searching):not(:empty) { margin-bottom:10px; }
   #results > :is(.plan-option-tabs,.condition-differences,.results-kpis,.results-checks) { margin-bottom:10px; }
   /* 짧은 코스 카드: 제목(인쇄 제목) · 이 코스가 맞는 이유만. 수치 칸(.stats: 비용·이동·전체 시간)은 바로 위 핵심 수치 줄과 코스 탭에
@@ -106,8 +116,18 @@
 .detail .stop-more > .stop-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin:4px 0 10px; }
 .detail .stop-more > .stop-controls .stay-stepper { margin-left:0; }
 .detail .stop-more > .stop-controls .order-buttons { margin-left:auto; }
+/* 휴대폰: 레일 자리만큼 카드가 좁다. 체류 칸 폭을 줄여 순서 단추와 한 줄에 둔다(누르는 폭 48px). */
+@media(max-width:720px) { .detail .stop-more .stay-stepper :is(button,.stay-value) { min-width:48px; padding-inline:6px; } }
 .detail .stop .stop-more-actions { border-top:0; padding-top:0; }
 @media print { .detail .stop-more { display:none; } }
+/* 2026-12-29 점검 F4: 펼칠 수 있는 줄의 표시. 아래 summary 들은 display:flex 라 브라우저 기본 삼각형이 사라져 눌러 펼칠 수 있는 줄인지 알 수 없었다.
+   '더보기'(.stop-more, 위)와 같은 V자 화살표를 글 뒤에 붙인다 — 닫히면 아래, 열리면 위. 테두리로 그려 강제 색상에서도 글자색을 따른다.
+   네이버 이미지 검색 칸(.naver-images)은 우리 접힘 제목에 화살표만 더한다(검색 결과 블록에는 손대지 않는다). */
+:is(.detail .stop-tips, .plan-more, .naver-images, #results > .condition-differences > details.condition-more, .delay-check, .order-suggestion) > summary { list-style:none; }
+:is(.detail .stop-tips, .plan-more, .naver-images, #results > .condition-differences > details.condition-more, .delay-check, .order-suggestion) > summary::-webkit-details-marker { display:none; }
+:is(.detail .stop-tips, .plan-more, .naver-images, #results > .condition-differences > details.condition-more, .delay-check, .order-suggestion) > summary::after {
+  content:''; flex:none; align-self:center; width:8px; height:8px; margin-left:8px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; rotate:45deg; translate:0 -2px; transition:rotate .2s ease; }
+:is(.detail .stop-tips, .plan-more, .naver-images, #results > .condition-differences > details.condition-more, .delay-check, .order-suggestion)[open] > summary::after { rotate:225deg; translate:0 2px; }
 
 /* ---------- ③ 등장 효과 ---------- */
 @keyframes results-card-in { from { opacity:0; translate:0 14px; } to { opacity:1; translate:none; } }
@@ -187,11 +207,20 @@ body:has(.results-area > #progress.is-searching) > footer { display:none; }
   .results-area:not(:has(#results .plan-card)) .results-heading h2 { min-height:2lh; }
 }
 @media(min-width:801px) {
-  body.show-date-plan #planner-section.workspace { grid-template-columns:minmax(0,1fr) 340px; gap:24px; max-width:1400px; }
+  body.show-date-plan #planner-section.workspace { grid-template-columns:minmax(0,1fr) clamp(340px,40%,640px); gap:24px; max-width:1400px; }
   body.show-date-plan #planner-section > .results-area { grid-column:1; grid-row:1; }
 }
 @media(max-width:800px) {
   .results-area:not(:has(#results .plan-card)) .results-heading .visit-check-note { display:none; }
+}
+/* 축제 바로가기는 데스크톱(지도 칸이 옆에 있는 801px 이상)에서도 제목 줄 아래 제 줄에서 시작한다(휴대폰은 redesign.css 에서 이미 제 줄).
+   2026-12-29 133번째 배포 운영 확인(1440px 밀림 합 0.127): 축제 수가 오면 '서울 축제 보기 ↓'가 '서울 축제 18건 보기 ↓'로 길어져
+   제목 줄에 들어가지 못하고 다음 줄로 내려가, 그 아래 결과 전체가 47px 밀렸다(결과가 나온 뒤 1초쯤, layout-shift 의 sources 로 확인).
+   빈 줄 나눔(::before, 높이 0)을 결과 수 뒤·바로가기 앞에 둔다. 줄 사이 간격(.results-heading row-gap 4px)이 한 번 더 생기지 않게 위로 4px 당긴다.
+   601~800px(결과가 한 열)는 제목 줄이 넓어 길어진 단추도 제목 옆에 남으므로(768px 밀림 0) 예전 배치 그대로 둔다. */
+@media(min-width:801px) {
+  .results-area .results-heading::before { content:''; order:1; flex-basis:100%; margin-top:-4px; }
+  .results-area .results-heading .festival-jump { order:2; }
 }
 
 /* ---------- '움직임 줄이기': 효과 없이 완성된 모습 ---------- */
@@ -200,5 +229,5 @@ body:has(.results-area > #progress.is-searching) > footer { display:none; }
   #progress .search-route *, #progress .search-route-pin { animation:none; transition:none; }
   #progress .search-route[data-step="1"] .search-route-leg[data-leg="1"],
   #progress .search-route[data-step="2"] .search-route-leg[data-leg="2"] { stroke-dashoffset:.5; }
-  .detail .stop-more > summary::after { transition:none; }
+  .detail .stop-more > summary::after, :is(.detail .stop-tips, .plan-more, .naver-images, #results > .condition-differences > details.condition-more, .delay-check, .order-suggestion) > summary::after { transition:none; }
 }

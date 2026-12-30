@@ -404,9 +404,7 @@ const FestivalPanel = {
     jump.textContent = `${region} 축제 보기 ↓`;
     jump.hidden = false;
     jump.onclick = () => {
-      section.scrollIntoView({
-        block: 'start'
-      });
+      scrollIntoViewSettled(section);
       const title = document.getElementById('festival-title');
       title.tabIndex = -1;
       title.focus({
@@ -473,3 +471,62 @@ const FestivalPanel = {
     }
   }
 };
+
+/* 결과 화면의 '…로 이동'(휴대폰 지도 보기·일정 보기, 축제 보기 ↓, 장소 카드 → 지도, 지도 번호 → 장소 카드)이 목적지에 닿을 때까지 맞추는 스크롤.
+   2026-12-29 133번째 배포 운영 확인: 휴대폰 [지도 보기]가 지도가 아니라 마지막 장소의 주변 식당 카드에서 멈췄다. 부드럽게 내려가는 동안
+   화면 근처에 온 주변 식당 메뉴·사진·블로그 칸이 그때 자료를 받아 길어져 목적지가 아래로 밀리는데, 브라우저는 처음 계산한 자리에서 스크롤을 끝낸다.
+   그래서 스크롤이 멈출 때마다 목적지 위치를 다시 보고 어긋났으면 다시 보낸다(최대 4번, 8초 안). 사용자가 직접 넘기거나 키를 누르면 그만둔다.
+   맞추는 자리는 block:'start' 기준(html scroll-padding-top + 목적지 scroll-margin-top). 문서 끝이라 더 못 내려가면 그대로 둔다.
+   동작 줄이기면 바로 옮긴다(html scroll-behavior 와 같다). 공유 화면도 이 파일(축제 보기 ↓)을 쓰므로 여기에 둔다. */
+let settledScrollStop = null;
+
+function scrollIntoViewSettled(target) {
+  if (!target) return;
+  settledScrollStop?.();
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    root = document.documentElement,
+    started = performance.now();
+  let tries = 0,
+    lastY = scrollY,
+    stillSince = started,
+    moved = false,
+    stopped = false;
+  const stop = () => {
+    stopped = true;
+    if (settledScrollStop === stop) settledScrollStop = null;
+    for (const name of ['wheel', 'touchstart', 'keydown']) removeEventListener(name, stop, true);
+  };
+  settledScrollStop = stop;
+  for (const name of ['wheel', 'touchstart', 'keydown']) addEventListener(name, stop, {
+    capture: true,
+    passive: true
+  });
+  const off = () => {
+    const want = (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(target).scrollMarginTop) || 0),
+      gap = target.getBoundingClientRect().top - want;
+    if (gap > 2 && scrollY < root.scrollHeight - root.clientHeight - 1) return true;
+    return gap < -2 && scrollY > 0;
+  };
+  const go = () => target.scrollIntoView({
+    behavior,
+    block: 'start'
+  });
+  const watch = now => {
+    if (stopped || !target.isConnected) return stop();
+    if (Math.abs(scrollY - lastY) > 0.5) {
+      lastY = scrollY;
+      stillSince = now;
+      moved = true;
+    }
+    // 멈춤: 150ms 동안 그대로(부드러운 스크롤이 아직 시작하지 않았을 수 있어 처음에는 400ms 를 기다린다).
+    if (now - stillSince >= (moved ? 150 : 400)) {
+      if (!off() || ++tries > 4 || now - started > 8000) return stop();
+      go();
+      moved = false;
+      stillSince = now;
+    }
+    requestAnimationFrame(watch);
+  };
+  go();
+  requestAnimationFrame(watch);
+}

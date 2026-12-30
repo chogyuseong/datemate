@@ -15,7 +15,8 @@ def test_order_buttons_move_a_stop_and_undo_brings_it_back(audit_page):
     boxes = page.locator('#plan-detail .order-buttons')
     assert boxes.count() == len(before)
     assert boxes.first.locator('.order-up').is_disabled() and boxes.last.locator('.order-down').is_disabled()
-    assert boxes.first.locator('.order-down').bounding_box()['height'] >= 44
+    # 브라우저가 44px 을 43.99988 로 돌려줄 때가 있다(소수점 오차) — 0.01px 까지만 맞춰 본다.
+    assert round(boxes.first.locator('.order-down').bounding_box()['height'], 2) >= 44
     boxes.first.locator('.order-down').click()
     page.wait_for_function("b=>JSON.stringify(selected.places.map(p=>p.name))!==JSON.stringify(b)", arg=before, timeout=30000)
     after = page.evaluate('selected.places.map(p=>p.name)')
@@ -76,7 +77,7 @@ def test_auto_adjust_sends_the_first_recovery_option(audit_page):
 
 
 def test_place_info_opens_as_a_drawer_or_bottom_sheet(audit_page):
-    """장소 정보(place-dialog.js showPlace)는 넓은 화면에서 오른쪽 서랍, 720px 이하에서 아래 시트(redesign.css 27)). 닫으면 보통 대화상자로."""
+    """장소 정보(place-dialog.js showPlace)는 넓은 화면(1000px 이상)에서 오른쪽 판, 그보다 좁으면 아래 시트(redesign.css 27)). 닫으면 보통 대화상자로."""
     page, _, _ = audit_page
     generate(page)
     wait_for_selected_detail(page)
@@ -84,14 +85,16 @@ def test_place_info_opens_as_a_drawer_or_bottom_sheet(audit_page):
         page.set_viewport_size({'width': width, 'height': 800})
         page.evaluate("showPlace(selected.places[0].id,'demo')")
         page.wait_for_function("document.getElementById('dialog').open&&document.getElementById('dialog').classList.contains('place-drawer')")
-        page.wait_for_timeout(350)
+        # 들어오는 움직임(스프링)이 끝난 뒤 잰다.
+        page.wait_for_function("!document.getElementById('dialog').getAnimations().length")
         box = page.evaluate("""()=>{const r=document.getElementById('dialog').getBoundingClientRect();
           return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,cw:document.documentElement.clientWidth,vh:innerHeight};}""")
-        assert abs(box['right'] - box['cw']) <= 1 and box['bottom'] <= box['vh'] + 1, (width, box)
+        assert box['right'] <= box['cw'] + 1 and box['bottom'] <= box['vh'] + 1, (width, box)
         if width > 720:
-            assert box['top'] <= 1 and box['left'] > 200, box
+            # 2026-12-28 iOS 느낌 개편: 화면 끝에 붙은 서랍 → 위·아래·오른쪽을 16px 띄운 떠 있는 판(시안 '장소 상세'). 1000px 미만은 아래 시트.
+            assert 8 <= box['top'] <= 24 and box['cw'] - 24 <= box['right'] <= box['cw'] - 8 and box['left'] > 200, box
         else:
-            assert abs(box['bottom'] - box['vh']) <= 1 and box['left'] <= 1, box
+            assert abs(box['bottom'] - box['vh']) <= 1 and box['left'] <= 1 and abs(box['right'] - box['cw']) <= 1, box
         page.keyboard.press('Escape')
         # open 은 close() 때 바로 false 가 되고, 클래스를 지우는 close 이벤트는 다음 작업에서 온다 — 지워지기를 기다린다.
         page.wait_for_function("!document.getElementById('dialog').open&&!document.getElementById('dialog').classList.contains('place-drawer')")

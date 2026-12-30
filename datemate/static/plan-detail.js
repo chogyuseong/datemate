@@ -120,6 +120,20 @@ function stayStepper(p, i, stay, place) {
   return box;
 }
 
+// 일정 레일 색(2026-12-28 iOS 느낌 개편): 공유 화면(shared.js placeCard)처럼 그 시각 하늘 단계의 레일 색(tokens.css --sky-*-rail).
+// 장소 칸은 도착 → 떠나는 시각, 구간 줄은 앞에서 떠나는 시각 → 이 장소 도착, 주차·식당 칸은 떠나는 시각. 시각을 모르면 낮.
+// 그리는 것은 results.css 의 일정 레일 규칙(::before 띠, 장소 칸 ::after 점) — 여기서는 변수 두 개만 붙인다.
+function railStage(p, clock) {
+  return typeof DatemateSky === 'object' && /^\d{1,2}:\d{2}$/.test(String(clock || '')) ? DatemateSky.stageAt(p.conditions.visit_date, clock) : 'day';
+}
+
+function paintRail(el, p, from, to = from) {
+  if (!(el instanceof Element)) return el;
+  el.style.setProperty('--rail-from', `var(--sky-${railStage(p, from)}-rail)`);
+  el.style.setProperty('--rail-to', `var(--sky-${railStage(p, to)}-rail)`);
+  return el;
+}
+
 function renderDetail() {
   const root = $('#plan-detail'),
     extras = $('#plan-extras');
@@ -209,23 +223,30 @@ function renderDetail() {
   if (orderPanel) tools.append(orderPanel);
   // 약속 당일 도구(day-of.js): 마지막 출발 시각, 한 곳씩 크게 보기, 현장용 일정 복사. 서버에 묻지 않는다.
   if (typeof dayOfTools === 'function') tools.append(dayOfTools(p));
-  // '+30분 늦어지면?' 토글(delay-check.js delaySimBar): 일정 바로 위. 켜면 장소 칸에 밀린 시각·주의 배지를 겹친다(아래 delaySimRefresh).
-  if (p.id && typeof delaySimBar === 'function') box.append(delaySimBar(p));
+  // '+30분 늦어지면?' 토글(delay-check.js delaySimBar). 켜면 장소 칸에 밀린 시각·주의 배지를 겹친다(아래 delaySimRefresh).
+  // 2026-12-29 점검 F8: 방문일이 오늘(한국 날짜)이거나 이미 골라 본 늦어짐·체류가 있을 때만 일정 바로 위, 그 밖에는 일정·결정 아래(delaySimGoesFirst).
+  const delayBar = p.id && typeof delaySimBar === 'function' ? delaySimBar(p) : null,
+    delayFirst = Boolean(delayBar) && (typeof delaySimGoesFirst !== 'function' || delaySimGoesFirst(p));
+  if (delayFirst) box.append(delayBar);
   // 운영 시간에 맞춰 맨 앞에 고정한 축제 방문(app/festival_time.py). 첫 구간 줄(행사장 → 첫 장소) 바로 앞에 둔다.
   const middle = festivalMiddleAfter(p);
-  if (p.festival_visit && p.festival_visit.position !== 'last' && middle === null) box.append(festivalVisitBlock(p, p.festival_visit));
+  const visit = p.festival_visit,
+    visitBlock = () => festivalVisitBlock(p, visit); // 축제 칸의 레일은 축제 색(results.css, 공유 화면과 같다)
+  if (visit && visit.position !== 'last' && middle === null) box.append(visitBlock());
   p.places.forEach((place, i) => {
     // 코스 중간에 둔 축제: 앞 장소 칸(과 주차·식사 칸) 뒤, 행사장 → 다음 장소 구간 줄 앞.
-    if (middle !== null && i === middle + 1) box.append(festivalVisitBlock(p, p.festival_visit));
-    box.append(routeLine(p, i, `${p.legs[i].origin} → ${place.name}`));
+    if (middle !== null && i === middle + 1) box.append(visitBlock());
+    const arrive = p.timeline[i]?.arrival,
+      leave = p.timeline[i]?.departure;
+    box.append(paintRail(routeLine(p, i, `${p.legs[i].origin} → ${place.name}`), p, i ? p.timeline[i - 1]?.departure : p.conditions.start, arrive));
     // 2026-11-25 상세 결과 시안(Downloads screencapture-gemini-…-09_51_31·09_51_44.png)의 장소 카드. 카드 하나(.timeline-card) 안에
     //   ① 위 줄(.stop-head): 번호 동그라미 · 빨간 시각 '도착 – 떠남' · (머무는 분) · 오른쪽 태그(분류·실내/실외·예약 권장)
-    //   ② 아이콘 타일(.stop-kind) | 이름(h4) · 주소 · 한 줄 요약 | 오른쪽 가격(.stop-price)  ← redesign.css 10) 의 grid 로 배치
+    //   ② 아이콘 타일(.stop-kind) | 이름(h3) · 주소 · 한 줄 요약 | 오른쪽 가격(.stop-price)  ← redesign.css 10) 의 grid 로 배치
     //   ③ 사진 · 접힌 '방문 팁 & 블로그 요약'(추천 이유·확인, 후기에서 읽은 정보, 정보 출처, 메뉴, 블로그) · 단추 줄
     // 예전에는 시각·번호가 카드 왼쪽 세로줄(.timeline-stamp 가 .stop 의 첫 칸)에 있었다. 지금은 그 도장을 카드 안 위 줄로 옮겼다.
-    // 꼭 남길 것: .timeline-card>h4(지도·대화상자·지각 표시가 찾음, maps.js focusPlanStop·place-dialog.js·delay-check.js)와
+    // 꼭 남길 것: .timeline-card>h3(지도·대화상자·지각 표시가 찾음, maps.js focusPlanStop·place-dialog.js·delay-check.js)와
     // .timeline-stamp(지각 미리 보기가 밀린 시각을 붙임, delay-check.js delaySimRefresh). 둘 다 이름·위치(카드 안)를 바꾸면 그 파일도 고친다.
-    const stop = node('article', undefined, 'stop');
+    const stop = paintRail(node('article', undefined, 'stop'), p, arrive, leave);
     // 등장 효과(새 코스를 처음 보일 때·코스를 바꿀 때만, 아래 entrance): 장소 카드가 차례로 들어온다. 순번은 results-flow.css 가 지연으로 쓴다.
     if (entrance) markEntering(stop, i);
     const body = node('div', undefined, 'timeline-card');
@@ -251,7 +272,8 @@ function renderDetail() {
     // 순서 ↑/↓(2026-11-26 요구 문서 Phase 3): 서버가 같은 규칙으로 다시 계산해 새 코스로 저장(POST reorder manual) → 알림의 [되돌리기].
     const mover = orderButtons(p, i, place);
     // 2026-12-25 화면 개편: 두 단추 묶음은 위 줄에서 빼 '더보기'(stopMore) 맨 앞의 .stop-controls 에 담는다(아래 stopMore 호출).
-    body.append(head, stopKindIcon(place), node('h4', place.name));
+    // 장소 이름은 h3(2026-12-29 점검 F13: 상세 제목 h2 바로 아래 단계 — 예전 h4 는 한 단계를 건너뛰었다). 모양은 results.css·redesign.css 가 정한다.
+    body.append(head, stopKindIcon(place), node('h3', place.name));
     if (place.address) body.append(node('p', place.address, 'stop-address'));
     // 네이버 지역 검색으로 찾은 장소: '네이버 검색결과' 표시와 원본 링크(특약 1.1·1.2). 21일이 지나 지운 장소는 안내만.
     if (place.naver_expired) body.append(naverExpiredNote());
@@ -333,21 +355,28 @@ function renderDetail() {
       return;
     }
     if (p.conditions.mode === 'real' && hasPlaceMenu(place)) tipsBody.append(restaurantMenuPanel(place));
-    tipsBody.append(placeBlogPanel(place, p.conditions.mode));
+    // 카드 안 하위 제목(블로그·사진·이미지 검색 결과)은 장소 이름(h3) 아래 단계인 h4 로 만든다(다른 화면은 기본 h5 그대로).
+    tipsBody.append(placeBlogPanel(place, p.conditions.mode, 4));
     // 사진은 시안에 없지만 실제 장소에서는 고르는 데 중요해 접기 밖에 둔다(체험 코스는 '가상 장소 · 사진 없음' 한 줄).
-    body.append(placePhotoPanel(place, p.conditions.mode, false, true), tips, buttons, more);
+    body.append(placePhotoPanel(place, p.conditions.mode, false, true, {
+      level: 4
+    }), tips, buttons, more);
     stop.append(body);
     // 자동차로 도착하는 장소는 바로 아래에 근처 주차장을 둔다(일정·비용에는 넣지 않음).
-    box.append(stop, parkingPanel(p, i), mealSuggestionPanel(p, i));
+    box.append(stop, paintRail(parkingPanel(p, i), p, leave), paintRail(mealSuggestionPanel(p, i), p, leave));
   });
   // 코스 끝에 둔 저녁 축제: 마지막 장소 뒤, 귀가 구간(행사장 → 귀가지) 앞.
-  if (p.festival_visit?.position === 'last') box.append(festivalVisitBlock(p, p.festival_visit));
+  if (visit?.position === 'last') box.append(visitBlock());
   if (p.conditions.return_home && p.legs.length > p.places.length) {
     const r = p.legs.at(-1);
-    box.append(routeLine(p, p.legs.length - 1, `귀가: ${r.origin} → ${r.destination}`));
+    box.append(paintRail(routeLine(p, p.legs.length - 1, `귀가: ${r.origin} → ${r.destination}`), p, p.timeline.at(-1)?.departure));
   }
   // 일정 끝 '귀가 동선 포함' 카드(2026-11-25 Gemini Canvas 시안). 공유 화면·보관 기한 지난 코스는 조건을 바꿀 수 없어 두지 않는다.
   if (p.can_edit !== false && !expired) box.append(returnHomeCard(p));
+  // 2026-12-29 점검 F1: '이 코스로 결정'은 접힌 '더 할 수 있는 것' 맨 아래에 있어 찾기 어려웠다 — 일정(귀가 칸 포함) 바로 아래에 둔다.
+  // 결정 패널은 이 하나뿐이다(공유 링크·카드·취소·인쇄는 그대로 접힘 안 .plan-share). 인쇄에는 예전처럼 나오지 않는다(results.css).
+  box.append(decisionPanel(p));
+  if (delayBar && !delayFirst) box.append(delayBar);
   // 휴대폰 지도 자리: 일정을 먼저 읽고 지도를 보도록 일정 바로 뒤에 둔다(2026-11-17 가독성 정리, 전에는 일정 앞).
   // 데스크톱은 오른쪽 패널(#plan-map-rail)에 그린다. 지도는 상세를 문서에 붙인 뒤 renderPlanMapCard 가 채운다.
   const slot = node('div', undefined, 'plan-map-slot');
@@ -359,8 +388,8 @@ function renderDetail() {
   // 할 일 순서(action-card.js): 확인할 것을 시점 순서로 모은 체크리스트(시안 '출발 전 체크리스트').
   box.append(actionCard(p));
   // 시안에 없는 기능은 지우지 않고 접힌 '더 할 수 있는 것' 하나에 모은다(2026-11-25 사용자 결정). 순서: 위에서 옮긴 도구들 →
-  // 네 가지 확인 → 비용표·합계 → 결정·공유. 펼침 여부는 브라우저에 기억한다(PLAN_MORE_KEY).
-  const fold = planMoreFold(PLAN_MORE_KEY, '더 할 수 있는 것', '수단·순서 바꾸기, 당일 도구, 비용표, 결정·공유'),
+  // 네 가지 확인 → 비용표·합계 → 공유·인쇄(결정은 2026-12-29 에 일정 바로 아래로 옮겼다). 펼침 여부는 브라우저에 기억한다(PLAN_MORE_KEY).
+  const fold = planMoreFold(PLAN_MORE_KEY, '더 할 수 있는 것', '수단·순서 바꾸기, 당일 도구, 비용표, 공유·인쇄'),
     foldBody = fold.lastElementChild;
   foldBody.append(tools, executionSummary(p), node('h3', '비용은 투명하게'));
   const scroll = node('div', undefined, 'table-scroll'),
@@ -423,9 +452,9 @@ function renderDetail() {
   const assumed = p.costs.filter(c => c.price_kind === 'planning_assumption');
   if (assumed.length) foldBody.append(node('p', '합계에 들어간 가정 가격(실제 단가 아님): ' + assumed.map(c => `${c.name} ${range(c.amount)}`).join(', '), 'hint cost-assumed'));
   if (p.unknown.length) foldBody.append(node('p', '합계에서 빠진 항목(추가 확인 필요): ' + p.unknown.join(', ') + ' · 0원으로 처리하지 않았습니다.', 'warning'));
-  // 결정·공유: 결정 패널과 공유 버튼을 한 구역에 둔다. 주 버튼은 '이 코스로 결정' 하나다.
+  // 공유·인쇄 구역. 결정 패널은 2026-12-29 점검 F1 로 일정 바로 아래로 옮겼다(위 decisionPanel).
   const share = node('section', undefined, 'plan-share');
-  share.setAttribute('aria-label', '코스 결정과 공유');
+  share.setAttribute('aria-label', '코스 저장과 공유');
   const actions = node('div', undefined, 'actions share-actions');
   // 인쇄는 누른 그 순간(같은 click 처리 안)에 부른다. button() 은 동작을 Promise 로 한 단계 미뤄 실행하는데,
   // 아이폰 Safari 에서는 이 단추를 눌러도 아무 반응이 없었다(2026-11-17 사용자 신고). 사용자 조작 안에서 바로 부르는 것이 알려진 해법이다.
@@ -435,12 +464,13 @@ function renderDetail() {
     window.print();
   });
   // 공유 두 가지를 앞에(2026-11-24 UX P1): 카톡용 일정 글 복사(공유 링크 포함), 공유 링크만 복사. 그 뒤 이미지 카드·취소·인쇄.
-  actions.append(linkCopyHint(button('카톡용 일정·링크 복사', () => copyKakaoItinerary(p), 'primary kakao-copy')), button('공유 링크 복사', () => copyPlanShare(p)), button('코스 카드 저장', () => showShareCard(p)), button('공유 취소', () => revokePlanShares(p)), printButton);
+  // 2026-12-29 점검 F3: 같은 행동은 어디서나 같은 이름 '일정·링크 복사'(윗줄·지도 옆 칸·휴대폰 아래 막대와 같게). 클래스 kakao-copy 는 그대로.
+  actions.append(linkCopyHint(button('일정·링크 복사', () => copyKakaoItinerary(p), 'primary kakao-copy')), button('공유 링크 복사', () => copyPlanShare(p)), button('코스 카드 저장', () => showShareCard(p)), button('공유 취소', () => revokePlanShares(p)), printButton);
   // 공유 링크 현황(개선안 31·32): 이 코스와 바뀌기 전 코스의 열린 링크, 만료 시각. 상자가 문서에 붙은 뒤 채운다.
   const shareStatus = node('p', undefined, 'hint share-status');
   shareStatus.dataset.plan = p.id || '';
   shareStatus.setAttribute('aria-live', 'polite');
-  share.append(decisionPanel(p), node('h3', '코스 저장·공유'), actions, shareStatus);
+  share.append(node('h3', '코스 저장·공유'), actions, shareStatus);
   // 아이폰·아이패드: 그래도 인쇄 창이 뜨지 않는 경우가 있어 Safari 공유 시트의 프린트 경로를 함께 알린다(인쇄 때는 숨김).
   if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
     share.append(node('p', '아이폰에서 인쇄 창이 뜨지 않으면 Safari의 공유(□↑) → 프린트에서 인쇄하거나 PDF로 저장할 수 있어요.', 'hint ios-print-hint'));
@@ -678,7 +708,8 @@ const STOP_KIND_ICONS = {
   cafe: '<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/>',
   meal: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
   art: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3-3a2 2 0 0 0-2.8 0L6 21"/>',
-  walk: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  // 산책은 나무(Lucide tree-deciduous, ISC). 2026-12-29 점검 F14: 예전 그림은 달이라 밤 일정처럼 보였다.
+  walk: '<path d="M8 19a4 4 0 0 1-2.24-7.32A3.5 3.5 0 0 1 9 6.03V6a3 3 0 1 1 6 0v.04a3.5 3.5 0 0 1 3.24 5.65A4 4 0 0 1 16 19Z"/><path d="M12 19v3"/>',
   make: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
   play: '<circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/>',
   rest: '<path d="M4 18v-6a8 8 0 0 1 16 0v6"/><path d="M4 18h16"/>',

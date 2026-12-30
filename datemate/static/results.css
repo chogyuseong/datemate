@@ -14,7 +14,6 @@
      main button.primary 같은 공통 규칙에 질 수 있다.
    - 값을 바꾼 뒤에는 css_snapshot 비교로 의도한 곳만 달라졌는지 본다. */
 
-
 /* 상세 패널 안 h3 기본 여백. 예전에는 style.css 맨 앞에 있어 아래 부품 규칙(실행 요약·결정 상자·레저·공유 h3)이 같은 명시도로 이겼다.
    그 관계를 지키려고 부품 규칙보다 앞에 둔다. */
 .detail h3 { margin:15px 0; }
@@ -27,26 +26,21 @@
    예전 출처: place-photos·selle·calm·editorial·readability·line 의 .plan-option-tabs 규칙 63개(대부분 서로 덮어씀).
    남겨 둔 공통 규칙: readability.css 의 main :is(...,.option-label) 줄 높이 1.75, line.css 의 .option-facts 숫자 폭 고정. */
 
-/* 탭 묶음. 위치를 고정(sticky)하던 예전 규칙은 모두 position:static 에 졌다. 배경·테두리·안쪽 여백은 없다(노선 테마).
-   z-index:4 는 static 이라 효과가 없지만 계산값을 그대로 두려고 남겼다. 필요 없다고 판단되면 지워도 화면은 같다. */
-#results>.plan-option-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; flex-wrap:wrap; align-items:stretch;
-  position:static; top:auto; z-index:4; margin-bottom:22px; padding:0; border:0; border-radius:0; background:none;
-  box-shadow:none; backdrop-filter:none; scroll-margin-top:12px; }
-/* 열 수: 1280px 이상만 3열. 지도 패널이 옆에 서는 801~1279px 에서는 탭이 좁아 이름이 잘리므로 1열, 800px 이하도 1열.
-   (두 구간의 값 표기가 달라 따로 둔다. 계산값은 같다.) */
-@media(min-width:801px) and (max-width:1279px) { #results>.plan-option-tabs { grid-template-columns:minmax(0,1fr); } }
-@media(max-width:800px) { #results>.plan-option-tabs { grid-template-columns:1fr; } }
+/* 탭 묶음: 배경·테두리·안쪽 여백 없이 카드만(예전 sticky·z-index 의 효과 없는 값은 2026-12-28 에 뺐다). */
+#results>.plan-option-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:stretch;
+  margin-bottom:22px; padding:0; border:0; background:none; scroll-margin-top:12px; }
+/* 열 수: 1000px 이상 3열(2026-12-28 iOS 느낌 개편 — 지도 칸이 넓어져도 세 코스를 한 줄에서 비교). 지도 패널이 옆에 서는 801~999px 는 1열,
+   800px 이하는 가로로 넘기는 한 줄(results-flow.css ①). */
+@media(min-width:801px) and (max-width:999px) { #results>.plan-option-tabs { grid-template-columns:minmax(0,1fr); } }
 
 /* 탭 단추. background·color·border 의 !important 는 line.css 의 .primary/.secondary(!important)를 이기기 위한 것. */
+/* 2026-12-28 iOS 느낌 개편: 흰 둥근 카드. 고른 코스는 모양으로도 구분한다 — 밤하늘 색 고리 + 떠오른 그림자 + '선택됨' 알약 + 채운 노선 점.
+   (예전 왼쪽 굵은 선은 뺐다.) 테두리는 투명(고른 것의 고리는 box-shadow — redesign.css 10)). 눌림·고름은 스프링(motion: 아래 끝). */
 #results .plan-option-tabs button { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:8px;
-  flex:1; min-width:0; min-height:48px; padding:16px; border:1px solid var(--line)!important; border-radius:10px;
-  background:#fff!important; color:var(--ink)!important; box-shadow:none; outline:0;
+  flex:1; min-width:0; min-height:48px; padding:15px 17px; border:2.5px solid var(--tab-ring,transparent)!important; border-radius:var(--radius-group);
+  background:var(--bg-surface)!important; color:var(--ink)!important; box-shadow:none; outline:0;
   text-align:left; white-space:normal; overflow-wrap:anywhere; font-size:15px; line-height:1.6; }
-#results .plan-option-tabs button:hover { border-color:var(--ink)!important; }
-/* 선택된 탭: 왼쪽 굵은 홍색 선. 마우스를 올려도 이 규칙이 뒤에 있어 테두리 색은 그대로다.
-   outline-offset 2px 는 키보드 포커스 테두리(line.css :focus-visible)의 간격도 정한다. */
-#results .plan-option-tabs button[aria-pressed=true] { border-color:var(--line)!important; border-left:4px solid var(--night)!important;
-  padding-left:13px; outline-offset:2px; }
+#results .plan-option-tabs button[aria-pressed=true] { outline-offset:4px; }
 @media(max-width:800px) { #results .plan-option-tabs button { width:100%; } }
 
 /* 단추 안 글줄. style.css 의 .primary span{margin-left:12px} 를 0 으로 되돌린다. */
@@ -85,7 +79,6 @@
 /* 강제 색상(고대비) 모드에서도 선 색을 지키게 한다. */
 @media(forced-colors:active) { #results .plan-option-tabs .option-line::before { forced-color-adjust:none; } }
 
-
 /* ---------------------------------------------------------------- 선택한 코스 카드·수치 상자·검색 중 미리보기 (5-3b)
    만드는 곳: plan-results.js renderResults() 의 article.plan-card(선택한 코스, .selected) — h3 제목, .fit-reasons(맞는 이유 p 들),
    .hint, .stats(div 3개, 각 b 값 + small 설명), 사진 접힘, 「일정 살펴보기」 .inspect-plan.
@@ -95,22 +88,17 @@
    남겨 둔 공통 규칙: style.css 인쇄(.plan-card .stats 쪼개짐 방지), editorial.css 의 .plan-card .hint/.small 글자 크기,
    readability.css 의 main :is(small,...,.number) 줄 높이, line.css 의 .stats b 숫자 폭 고정, calm.css 의 사진 미리보기 숨김. */
 
-/* 카드 상자. 801px 이상 안쪽 여백 24px, 800px 이하 18px 16px. */
-.plan-card { position:relative; margin-bottom:14px; padding:24px; background:#fff; border:1px solid var(--line); border-radius:10px; box-shadow:none; }
-/* 선택한 코스: 왼쪽 굵은 홍색 선. 선 두께가 늘어난 만큼 왼쪽 안쪽 여백을 줄여 글자 자리를 맞춘다(24-3=21, 16-3=13). */
-.plan-card.selected { border-left:4px solid var(--night); padding-left:21px; }
-@media(max-width:800px) {
-  .plan-card { padding:18px 16px; }
-  .plan-card.selected { padding-left:13px; }
-}
+/* 카드 상자: 흰 한 덩어리(테두리 없이 둥근 모서리, 2026-12-28 iOS 느낌 개편 — 예전 왼쪽 굵은 선은 뺐다). 801px 이상 안쪽 여백 24px, 800px 이하 18px. */
+.plan-card { position:relative; margin-bottom:14px; padding:24px; background:var(--bg-surface); border:0; border-radius:var(--radius-group); box-shadow:var(--shadow-card); }
+@media(max-width:800px) { .plan-card { padding:18px; } }
 .plan-card h3 { margin:8px 0 12px; font-size:26px; font-weight:800; letter-spacing:-1px; color:var(--ink); }
 @media(max-width:800px) { .plan-card h3 { font-size:22px; } }
 .plan-card .number { color:var(--ink); font-family:var(--font-head); font-weight:800; font-size:16px; letter-spacing:0; }
 .plan-card .path-text { font-size:16px; color:var(--ink); }
 #results .plan-card.selected > .inspect-plan { display:block; margin-top:14px; min-height:44px; }
 
-/* 이 코스가 맞는 이유: 옅은 바탕 상자. */
-.fit-reasons { margin:14px 0; padding:12px 16px; background:var(--platform); border:0; border-radius:0; color:var(--ink); font-size:15px; line-height:1.7; }
+/* 이 코스가 맞는 이유: 카드 안 상자 없이 글만(상자 속 상자를 없앴다). */
+.fit-reasons { margin:10px 0; padding:0; background:none; border:0; border-radius:0; color:var(--ink); font-size:15px; line-height:1.7; }
 .fit-reasons p { margin:5px 0; }
 
 /* 수치 상자(비용·이동 시간·전체 시간): 위쪽 선 하나. 721px 이상은 칸 폭 140px 이상으로 자동 열, 720px 이하는 2열. */
@@ -118,11 +106,7 @@
   padding:16px 0 0; background:none; border:0; border-top:1px solid var(--line); border-radius:0; }
 .plan-card .stats b { display:block; font-family:var(--font-head); font-weight:800; font-size:24px; line-height:1.4; color:var(--ink); font-variant-numeric:tabular-nums; }
 .plan-card .stats small { display:block; margin-top:5px; font-size:14px; color:var(--muted); }
-/* .stats 안 단추는 지금 만드는 곳이 없다(예전 화면의 규칙). 다시 넣는다면 이 값을 쓴다. */
-.stats button { margin-left:auto; }
-@media(max-width:1000px) { .stats button { width:100%; } }
 @media(max-width:720px) {
-  .stats button { width:auto; }
   #results .plan-card .stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 16px; align-items:start; }
   #results .plan-card .stats > div { display:block; min-width:0; text-align:left; }
   #results .plan-card .stats b { font-size:20px; line-height:1.35; overflow-wrap:anywhere; }
@@ -135,71 +119,58 @@
 .path-text { margin:10px 0 18px; padding:0; background:none; border:0; border-radius:12px; color:var(--ink); font-size:16px; font-weight:600; line-height:1.9; }
 
 /* 검색 중 후보 미리보기(점선 상자) */
-.results-area > .plan-preview { border:1px dashed var(--muted); border-radius:12px; padding:16px; margin:0 0 16px; min-width:0; background:var(--paper); }
+.results-area > .plan-preview { border:0; border-radius:var(--radius-group); padding:18px; margin:0 0 16px; min-width:0; background:var(--bg-surface); box-shadow:var(--shadow-card); }
 .results-area > .plan-preview h3 { margin:0 0 6px; font-size:17px; line-height:1.5; color:var(--ink); }
 .results-area > .plan-preview .hint { margin:0 0 12px; overflow-wrap:anywhere; }
 .plan-preview-list { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
-.plan-preview-card { display:flex; flex-direction:column; gap:2px; min-width:0; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--platform); overflow-wrap:anywhere; word-break:keep-all; }
+.plan-preview-card { display:flex; flex-direction:column; gap:2px; min-width:0; padding:12px 14px; border:0; border-radius:var(--radius-lg); background:var(--bg-subtle); overflow-wrap:anywhere; word-break:keep-all; }
 .plan-preview-card .option-label { font-family:var(--font-head); font-weight:800; font-size:15px; color:var(--ink); }
 .plan-preview-card .option-purpose { font-family:var(--font-body); font-weight:600; color:var(--muted); }
 .plan-preview-card .option-route { font-size:16px; line-height:1.6; color:var(--ink); }
 .plan-preview-pending { font-size:14px; line-height:1.6; color:var(--muted); }
-.plan-preview-changes { border-left:4px solid var(--hong); background:var(--platform); padding:10px 14px; margin:0 0 16px; overflow-wrap:anywhere; }
+.plan-preview-changes { border-radius:var(--radius-xl); background:var(--bg-surface); padding:12px 16px; margin:0 0 16px; overflow-wrap:anywhere; }
 .plan-preview-changes strong { color:var(--ink); }
 .plan-preview-changes ul { margin:6px 0 0; padding-left:20px; }
 
 /* 인쇄: 「일정 살펴보기」 단추 숨김(style.css 의 인쇄 button 숨김과 같은 결과, 명시적으로 둔다). */
 @media print { #results .plan-card.selected > .inspect-plan { display:none !important; } }
 
-
 /* ---------------------------------------------------------------- 일정의 장소 칸 (5-3c-1)
    만드는 곳: plan-detail.js renderDetail() — #plan-detail(.detail) 안의 article.stop 마다
-   .timeline-stamp(strong 도착 시각, small 떠나는 시각, .stop-number 순번) + .timeline-card(h4 장소 이름,
+   .timeline-stamp(strong 도착 시각, small 떠나는 시각, .stop-number 순번) + .timeline-card(h3 장소 이름,
    p.stop-meta(.step-category · .stop-cost · .stop-stay), 후기·출처·사진·블로그, div.actions 단추와 링크).
-   배치: 데스크톱은 [시각 | 노선 레일 | 내용] 3칸(--time·--rail 은 line.css 의 .detail 변수), 800px 이하는 [레일 | 내용] 2칸이고
-   시각은 내용 위 한 줄. 레일은 .stop::before 의 굵은 홍색 세로선, 순번 동그라미가 그 위에 올라간다.
+   배치(2026-12-28 iOS 느낌 개편): 왼쪽 레일 자리(--rail-gap) + 흰 카드(.timeline-card, 칸 안 배치는 redesign.css 10)). 시각·순번은 카드 머리 줄.
+   레일은 공유 화면(shared.css)과 같은 방식 — 장소마다 그 시각 하늘 색(--rail-from → --rail-to, plan-detail.js paintRail)의 6px 띠가
+   장소 칸·구간 줄·주차·식당·축제 칸을 이어 지나고, 장소 칸에는 도착 점(::after)이 카드 머리 줄 높이에 놓인다.
    예전 출처: style·place-photos·selle·calm·editorial·readability·line 의 규칙 약 160개.
    남겨 둔 공통 규칙: line.css 의 :is(.detail .actions button:not(.primary),.stop .actions>a,…):hover 테두리,
    .detail .actions button:not(.primary) 단추 모양, calm.css 의 .stop p 글자 크기, 분류 표시(.step-category) 공통 모양,
    사진(.stop .place-photo*)·출처 접기(.stop-source)·안내 글(.timeline-card .hint)은 다음 단계에서 정리. */
 
-.detail .stop { position:relative; display:grid; grid-template-columns:var(--time) var(--rail) minmax(0,1fr); gap:0; margin:0; padding:0 0 28px; border:0; }
-@media(max-width:800px) { .detail .stop { grid-template-columns:var(--rail) minmax(0,1fr); padding-bottom:24px; } }
-.detail .stop:last-of-type { padding-bottom:12px; }
-/* 노선 레일(세로선). 위·오른쪽·아래 테두리 색은 계산값 보존용(두께가 0 이라 보이지 않는다). */
-.detail .stop::before { content:''; display:block; position:absolute; top:0; bottom:0; left:calc(var(--time) + var(--rail) / 2 - 4px);
-  border-color:var(--line); border-left:8px solid var(--hong); }
-@media(max-width:800px) { .detail .stop::before { left:calc(var(--rail) / 2 - 4px); } }
+/* 레일 자리: 레일 칸들(아래 목록)은 왼쪽을 --rail-gap 만큼 비우고, 그 안 --rail-x 에 띠가 선다. 칸 사이에는 바깥 여백을 두지 않는다(띠가 끊기지 않게 —
+   간격은 안쪽 여백, 상자 모양 칸(주차·식당)은 띠를 아래 여백까지 늘인다). 띠 바깥 흰 2px 테두리는 바탕·카드 위에서 띠를 선명하게 한다. */
+.detail { --rail-gap:42px; --rail-x:12px; }
+@media(max-width:800px) { .detail { --rail-gap:30px; --rail-x:6px; } }
+.detail>:is(.stop,.route-line-block,.parking-panel,.meal-suggestions,.festival-visit) { position:relative; margin-left:var(--rail-gap); }
+.detail>:is(.stop,.route-line-block,.parking-panel,.meal-suggestions,.festival-visit)::before { content:''; position:absolute; top:0; bottom:0; left:calc(var(--rail-x) - var(--rail-gap));
+  width:6px; border:0; background:linear-gradient(var(--rail-from,var(--sky-day-rail)),var(--rail-to,var(--rail-from,var(--sky-day-rail)))); box-shadow:0 0 0 2px var(--bg-surface); }
+.detail>:is(.parking-panel,.meal-suggestions)::before { top:-1px; bottom:-17px; }
+.detail>.stop::after { content:''; position:absolute; z-index:1; top:24px; left:calc(var(--rail-x) - var(--rail-gap) - 6px); width:18px; height:18px; box-sizing:border-box;
+  border:5px solid var(--rail-from,var(--sky-day-rail)); border-radius:50%; background:var(--bg-surface); }
+.detail .stop { margin-block:0; padding:0 0 6px; border:0; }
 
-/* 시각 도장 */
-.detail .timeline-stamp { grid-column:1 / 3; grid-row:1; position:static; display:grid; grid-template-columns:var(--time) var(--rail); align-content:start;
-  min-width:0; padding:0; text-align:left; font-variant-numeric:tabular-nums; }
-@media(max-width:800px) { .detail .timeline-stamp { grid-column:2; grid-row:1; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; padding:4px 0 2px; } }
-.detail .timeline-stamp strong { grid-column:1; display:block; padding-right:8px; font-family:var(--font-head); font-weight:800; font-size:24px; line-height:1.3; letter-spacing:0; color:var(--ink); }
-@media(max-width:800px) { .detail .timeline-stamp strong { font-size:19px; padding:0; } }
-.detail .timeline-stamp small { grid-column:1; display:block; padding-right:8px; font-size:14px; line-height:1.5; color:var(--muted); }
-@media(max-width:800px) { .detail .timeline-stamp small { padding:0; } }
-/* 순번 동그라미: 레일 가운데(폭 34px 의 절반 17px 만큼 왼쪽으로). background·color 의 !important 는 calm.css 의
-   공통 규칙을 이기던 값을 그대로 둔 것이다(5-5 에서 공통 규칙을 정리하면 뗄 수 있다). */
-.detail .stop-number { position:absolute; top:0; right:auto; left:calc(var(--time) + var(--rail) / 2 - 17px); z-index:1; order:0;
-  display:grid; place-items:center; width:34px; height:34px; box-sizing:border-box; border:3px solid var(--hong); border-radius:50%; box-shadow:none;
-  font-family:var(--font-head); font-size:15px; font-weight:800; background:#fff; color:var(--hong); }
-@media(max-width:800px) { .detail .stop-number { top:0; left:calc(var(--rail) / 2 - 17px); } }
-
-/* 내용 칸 */
-.detail .stop .timeline-card { grid-column:3; grid-row:1; min-width:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
-@media(max-width:800px) { .detail .stop .timeline-card { grid-column:2; grid-row:2; padding-left:0; } }
-.detail .timeline-card>h4 { margin:2px 0 6px; font-size:21px; line-height:1.4; letter-spacing:-.7px; color:var(--ink); overflow-wrap:anywhere; }
+/* 시각 도장·순번 동그라미: 카드 머리 줄(redesign.css 10) .stop-head). 순번은 지도 번호와 같은 숫자. */
+.detail .timeline-stamp { min-width:0; text-align:left; font-variant-numeric:tabular-nums; }
+.detail .stop-number { display:grid; place-items:center; box-sizing:border-box; border-radius:50%; font-family:var(--font-head); font-weight:800; }
+.detail .timeline-card>h3 { margin:2px 0 6px; font-size:21px; line-height:1.4; letter-spacing:-.7px; color:var(--ink); overflow-wrap:anywhere; }
 /* 한 줄 요약: 분류 · 비용 · 머무는 시간 */
 .detail .stop-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:0 0 10px; font-size:15px; line-height:1.6; color:var(--ink); }
 .detail .stop-meta .step-category { margin:0; font-size:14px; padding:3px 10px; }
 /* 한 곳만 새로운 곳으로(plan-detail.js, app/fresh_place.py): 분류 표시와 같은 크기, 청색 테두리로 구분 */
 .detail .stop-meta .fresh-place-tag { margin:0; font-size:14px; font-weight:700; padding:2px 10px; border:2px solid var(--cheong); border-radius:999px; color:var(--cheong); background:#fff; }
-/* 비용: 예전 알약 모양의 흔적(width·border-radius·float)은 테두리·바탕이 없어 보이지 않지만 계산값 보존용으로 둔다.
-   !important 는 line.css 공통 규칙 정리(5-5) 전까지 유지. */
-.detail .stop-meta .stop-cost { display:inline; width:fit-content; margin:0; border-radius:999px; font-size:15px; font-weight:700; line-height:1.65;
+/* 비용(예전 알약 모양의 보이지 않던 흔적 width·border-radius·float 는 2026-12-28 에 뺐다). !important 는 line.css 공통 규칙 정리(5-5) 전까지 유지. */
+.detail .stop-meta .stop-cost { display:inline; margin:0; font-size:15px; font-weight:700; line-height:1.65;
   white-space:nowrap; font-variant-numeric:tabular-nums; background:none!important; border:0!important; padding:0!important; color:var(--ink)!important; }
-@media(max-width:600px) { .detail .stop-meta .stop-cost { float:none; max-width:100%; } }
 .detail .stop-meta .stop-stay { color:var(--muted); white-space:nowrap; }
 
 /* 장소 단추·링크 줄: 점선 위 구분, 글자 길이만큼의 단추. display:flex!important 는 예전 값 그대로(5-5 에서 확인 후 뗀다).
@@ -218,28 +189,24 @@
   .detail .stop .actions>:is(button,a) { white-space:normal; display:inline-flex; align-items:center; justify-content:center; text-align:center; line-height:1.35; }
 }
 
-@media(forced-colors:active) { .stop::before { forced-color-adjust:none; } }
+/* 강제 색상: 띠·점은 그림이라 글자색 선으로 보인다(색이 사라져도 이어진 줄은 남는다). */
+@media(forced-colors:active) { .detail>:is(.stop,.route-line-block,.parking-panel,.meal-suggestions,.festival-visit)::before, .detail>.stop::after { forced-color-adjust:none; background:CanvasText; border-color:CanvasText; box-shadow:none; } .detail>.stop::after { background:Canvas; } }
 @media print {
   .stop { break-inside:auto; }
-  .detail .stop::before { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  .detail>:is(.stop,.route-line-block,.parking-panel,.meal-suggestions,.festival-visit)::before, .detail>.stop::after { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
 }
-
 
 /* ---------------------------------------------------------------- 이동 구간 줄·교통수단 선택·네이버 길찾기 링크 (5-3c-2)
    만드는 곳: plan-actions.js routeLine() — 장소 사이마다 div.route-line-block(.route-leg-short|long) 안에 div.route-line
    (span.route-line-text, 교통수단 바꾸기 단추 .route-mode-toggle, small.route-line-source), 펼치면 fieldset.transport-chooser
    (legend, div.actions.transport-options 단추들, p.hint.transport-status), 공지 div.transport-notice, 일괄 바꾸기 details.transport-bulk.
    구간 줄 끝 a.route-directions-link: 네이버 지도 길찾기(예전 TMAP 지하철·버스 비교 transit-compare.js 는 2026-11-19 제거).
-   레일: .route-line-block::before 가 장소 칸(.stop::before)과 같은 자리에 같은 굵기로 이어진다. 짧은 도보는 점선, 먼 거리는 파선.
+   레일: .route-line-block::before 가 장소 칸(.stop::before)과 같은 자리에 같은 굵기로 이어진다(색은 앞 장소를 떠나는 시각 → 이 장소 도착 시각의 하늘).
+   짧은 도보·먼 거리 구분은 구간 글(걸어서·차로 n분)이 말한다(예전 점선·파선 레일은 2026-12-28 에 하늘 색 띠로 바꿨다).
    예전 출처: style·selle·calm·editorial·readability·line 의 규칙 약 50개.
    남겨 둔 공통 규칙: style.css 인쇄 숨김 목록의 .transport-bulk. */
 
-.detail .route-line-block { position:relative; padding:4px 0 16px var(--band); }
-@media(max-width:800px) { .detail .route-line-block { padding-left:var(--rail); } }
-.detail .route-line-block::before { content:''; display:block; position:absolute; top:0; bottom:0; left:calc(var(--time) + var(--rail) / 2 - 4px); border-left:8px solid var(--hong); }
-@media(max-width:800px) { .detail .route-line-block::before { left:calc(var(--rail) / 2 - 4px); } }
-.detail .route-line-block.route-leg-short::before { border-left-style:dotted; }
-.detail .route-line-block.route-leg-long::before { border-left-style:dashed; }
+.detail .route-line-block { padding:6px 0 10px 2px; }
 .detail .route-line { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:0; padding:8px 0; background:none; border:0; border-radius:0;
   color:var(--muted); font-size:15px; font-weight:500; line-height:1.8; }
 .detail .route-line-text { flex:1 1 14em; min-width:0; color:var(--muted); }
@@ -270,13 +237,10 @@
 .detail .route-line .route-directions-choices { display:flex; flex-wrap:wrap; gap:4px 14px; padding:4px 2px 0; }
 .detail .route-line :is(.route-directions-link,.route-directions-kakao) { flex:0 0 auto; display:inline-flex; align-items:center; min-height:44px; font-size:14px; font-weight:600;
   color:var(--cheong); text-decoration:underline; text-underline-offset:3px; }
-@media(forced-colors:active) { .route-line-block::before { forced-color-adjust:none; } }
 @media print {
   .route-line-block { break-after:avoid; }
-  .detail .route-line-block::before { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
   .detail .route-line .route-directions-link { display:none; }
 }
-
 
 /* ---------------------------------------------------------------- 근처 주차장 상자 (5-3c-3)
    만드는 곳: parking.js parkingPanel() — 자동차로 도착하는 장소 바로 아래 section.parking-panel(h4, ul.parking-lots > li.parking-lot …,
@@ -285,9 +249,7 @@
    확인되지 않는다. 그래서 값은 바꾸지 않았고, 뒤에 오는 규칙 중 이 요소들에 걸리는 것이 없음을 확인한 뒤 자리만 옮겼다.
    남겨 둔 것: 지도 위 주차장 표시(.parking-marker 등)는 지도 단계(5-3f), 인쇄 쪼개짐 방지는 style.css 인쇄 목록. */
 
-.detail>.parking-panel { position:relative; margin:0 0 16px var(--band); }
-.detail>.parking-panel::before { content:''; position:absolute; left:calc(-1 * var(--rail) / 2 - 5px); top:-1px; bottom:-17px; border-left:8px solid var(--hong); }
-@media(max-width:800px) { .detail>.parking-panel { margin-left:var(--rail); } }
+.detail>.parking-panel { margin-bottom:16px; }
 .parking-panel { min-width:0; padding:12px 16px; background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); box-shadow:none; color:var(--ink); font-size:15px; overflow-wrap:anywhere; }
 .parking-panel h4 { margin:0 0 8px; font-size:17px; line-height:1.4; color:var(--ink); }
 .parking-panel p { margin:4px 0; font-size:15px; line-height:1.5; }
@@ -302,7 +264,6 @@
 .parking-panel button { min-height:44px; font-size:15px; }
 .parking-panel .parking-live { font-weight:700; color:var(--ink); }
 .parking-panel .parking-note { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); }
-
 
 /* ---------------------------------------------------------------- 주변 식당 제안 (5-3d-1)
    만드는 곳: meal-suggestions.js — 장소 칸 아래 section.meal-suggestions(일정 안 .detail 직속, 비면 .is-empty),
@@ -319,9 +280,7 @@
    ::before 로 레일을 상자 옆까지 잇는다. margin-left·padding 의 !important 는 예전 값 그대로(selle 덮어쓰기의 흔적, 5-5 에서 정리). */
 .meal-suggestions { margin:20px 0; padding:20px; margin-left:0!important; border:0!important; background:var(--platform)!important; border-radius:0!important; }
 @media(max-width:760px) { .meal-suggestions { padding:13px!important; } }
-.detail>.meal-suggestions { position:relative; margin:0 0 16px var(--band)!important; }
-@media(max-width:800px) { .detail>.meal-suggestions { margin-left:var(--rail)!important; } }
-.detail>.meal-suggestions::before { content:''; position:absolute; left:calc(-1 * var(--rail) / 2 - 5px); top:-1px; bottom:-17px; border-left:8px solid var(--hong); }
+.detail>.meal-suggestions { margin:0 0 16px var(--rail-gap)!important; }
 .meal-suggestions>h4 { margin:0 0 8px; }
 /* 찾은 식당이 없을 때: 제목·한 줄 안내·검색 링크만 작게(760px 이하는 위 13px 여백이 이긴다). */
 .detail .meal-suggestions.is-empty { padding:12px 16px; }
@@ -339,6 +298,11 @@
 main .meal-card h5 { margin:6px 0 9px; color:var(--ink); font-size:20px; line-height:1.5; }
 .meal-photo { min-width:0; }
 .meal-card-with-photo>.place-blogs { grid-column:1/-1; margin:0; }
+/* 사진 없는 식당의 '네이버 이미지 검색 결과' 접힘(place-photos.js placePhotoPanel 의 imageHost): 사진 칸 대신 카드 전체 폭의 자기 줄.
+   펼쳐도 [정보 | 사진] 줄 높이는 그대로라 옆 칸에 빈칸이 생기지 않고, 접힘 제목 줄도 제자리다. 비어 있으면(사진이 있는 식당) 줄을 두지 않는다. */
+.meal-card>.meal-images { grid-column:1/-1; min-width:0; }
+.meal-card>.meal-images:empty { display:none; }
+.meal-card>.meal-images>.naver-images { margin:0; }
 
 /* 단추 줄: 2칸, 「일정에 넣기」(.primary)는 한 줄 전체. 여백·글자 크기·모양의 !important 는 공통 단추 규칙(!important)을 이기던 값. */
 .meal-card .meal-actions { grid-column:1/-1; display:grid!important; grid-template-columns:1fr 1fr; gap:10px!important; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
@@ -355,7 +319,6 @@ main .meal-card h5 { margin:6px 0 9px; color:var(--ink); font-size:20px; line-he
 /* 「식당 더 보기」 단추(.secondary) */
 .more-restaurants { display:flex; align-items:center; justify-content:center; min-height:48px; margin:16px 0 12px; padding:12px 18px; border-radius:10px;
   text-decoration:none; font-size:15px; text-align:center; line-height:1.6; }
-
 
 /* ---------------------------------------------------------------- 메뉴 가격 상자·메뉴판 사진 (5-3d-2)
    만드는 곳: meal-suggestions.js restaurantMenuPanel() — div.restaurant-menu(.menu-heading, .menu-price-row 마다 span 이름 + b 가격,
@@ -395,7 +358,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .menu-image-gallery img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:14px; }
 .menu-refresh { margin-top:10px; font-size:14px; min-height:44px; }
 
-
 /* ---------------------------------------------------------------- 블로그 후기 접기·추천 이유와 정보 확인·후기에서 읽은 정보 (5-3d-3)
    만드는 곳: place-blogs.js — details.place-blogs(summary「블로그 후기 보기」, div.place-blog-content 안 div.naver-result-block > ol.blog-post-list > li.blog-search-post,
    불러오는 중 .blog-skeleton*, 실패·빈 상태 .blog-state). 일정 장소 칸, 식당 제안 카드, 코스 카드의 사진 미리보기(.plan-photo-preview),
@@ -411,7 +373,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .place-blogs>summary { min-height:44px; box-sizing:border-box; padding:12px; cursor:pointer; font-size:16px; font-weight:750; color:var(--ink)!important; }
 @media(max-width:600px) { .place-blogs>summary { font-size:14px; } }
 .place-blog-content { min-width:0; padding:0 12px 12px; }
-.place-blogs h5 { font-size:14px; margin:14px 0 6px; }
+.place-blogs :is(h4,h5) { font-size:14px; margin:14px 0 6px; }
 .blog-post-list { list-style:none; margin:0; padding:0; }
 /* 네이버 블로그 검색 결과 블록(place-blogs.js naverBlogBlock, 코스 조사 패널도 같은 블록): 출처 표시 + 받은 순서 그대로의 글 목록.
    제목·요약은 받은 글자 그대로 다 보여 준다(줄 수로 자르지 않음). 블록 뒤의 「더 보기」(.blog-more)는 블록 밖이다. */
@@ -492,9 +454,9 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .evidence-item { display:grid; grid-template-columns:auto auto minmax(0,1fr); align-items:baseline; gap:4px 10px; padding:10px 12px;
   border:1px solid var(--line); border-radius:12px; background:#fff; font-size:15px; line-height:1.6; }
 @media(max-width:480px) { .evidence-item { grid-template-columns:auto minmax(0,1fr); } }
-/* 확인이 필요한 항목은 노란 바탕, 테두리·모서리 없음. 같은 명시도의 .evidence-item 보다 뒤에 있어야 한다.
+/* 확인이 필요한 항목은 노란 바탕, 테두리 없음(모서리는 다른 항목과 같은 12px — 2026-12-29 점검 F11). 같은 명시도의 .evidence-item 보다 뒤에 있어야 한다.
    !important 는 line.css 의 경고 상자 목록(.warning 등)과 맞춘 값. */
-.evidence-check { border-radius:0; border:0!important; background:var(--warn-bg)!important; color:var(--ink)!important; }
+.evidence-check { border:0!important; background:var(--warn-bg)!important; color:var(--ink)!important; }
 .evidence-item strong { color:var(--ink); white-space:nowrap; }
 .evidence-text { min-width:0; color:var(--ink); overflow-wrap:anywhere; }
 @media(max-width:480px) { .evidence-text { grid-column:1 / -1; } }
@@ -515,7 +477,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 /* 공식 자료로 확인한 정보 */
 .verified-facts { padding:10px; border:1px solid var(--line)!important; border-radius:10px!important; background:#fff!important; }
 .verified-facts a { font-size:12px; }
-
 
 /* ---------------------------------------------------------------- 비교 표·비용 표·실행 요약·결정 상자 (5-3e)
    만드는 곳: plan-evidence.js optionComparison() — #results 의 details.comparison-details > section.option-comparison(h3, div.table-scroll > table:
@@ -610,7 +571,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .execution-summary .route-assumptions p { overflow-wrap:anywhere; }
 
 /* 결정 상자(이 코스로 할지, 함께 고르기, 짧은 설문) */
-.planning-decision { margin:22px 0 6px; padding:24px; border:0; border-radius:0; background:var(--platform); box-shadow:none; }
+.planning-decision { margin:22px 0 6px; padding:24px; border:0; border-radius:var(--radius-lg); background:var(--platform); box-shadow:none; }
 @media(max-width:480px) { .planning-decision { padding:18px; } }
 .planning-decision h3 { margin:0 0 8px; font-size:21px; line-height:1.5; letter-spacing:-0.5px; color:var(--ink); }
 /* 단추 줄의 display·gap·위 여백과 단추 안쪽 여백은 readability.css 의 .results-area .actions(…>:is(button,a))가 정한다
@@ -624,12 +585,13 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .planning-study .check { align-items:flex-start; }
 .planning-study input[type=checkbox] { flex:0 0 18px; margin-top:5px; accent-color:var(--night); }
 .planning-decision p[role=status] { overflow-wrap:anywhere; }
+/* 2026-12-29 점검 F1: 결정 상자를 공유 구역(.plan-share, 인쇄에서 숨김) 밖 일정 바로 아래로 옮겼다. 종이에는 예전처럼 나오지 않게 따로 숨긴다. */
+@media print { #plan-detail .planning-decision { display:none; } }
 
 @media print {
   .table-scroll { overflow:visible; }
   .total-row { break-inside:avoid; }
 }
-
 
 /* ---------------------------------------------------------------- 축제 (5-3g-1)
    만드는 곳: festivals.js — 결과 아래 section#festival-section.festival-panel(제목 .section-heading h3, 데모 안내 .festival-demo-note,
@@ -640,18 +602,18 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
    예전 출처: style·clarity·line 의 규칙 약 35개. 선택자는 예전 그대로라 명시도는 바뀌지 않았다.
    남겨 둔 공통 규칙: style.css 인쇄의 '#results 의 다른 자식 숨김' 목록(#festival-section·#festival-origin-note 포함). */
 
-/* 축제 구역은 위쪽 굵은 청색 띠로 일정과 구분한다. */
-#festival-section { padding:20px 0 8px; background:#fff; border:0; border-top:8px solid var(--cat-festival); border-radius:0; box-shadow:none; }
-.festival-panel { min-width:0; margin-top:24px; padding:20px 0 8px; scroll-margin-top:100px; background:#fff; border:0; border-top:8px solid var(--cat-festival); border-radius:0; box-shadow:none; }
-.festival-panel .section-heading h3 { margin:0; font-size:18px; letter-spacing:-.5px; color:var(--cat-festival-ink); }
+/* 축제 구역은 제목과 여백으로 일정과 나눈다(2026-12-28 iOS 느낌 개편: 위쪽 굵은 보라 띠·흰 바탕 띠를 지웠다 — 카드가 회색 바탕 위 흰 덩어리). */
+#festival-section { padding:24px 0 8px; background:none; border:0; border-radius:0; box-shadow:none; }
+.festival-panel { min-width:0; margin-top:24px; padding:24px 0 8px; scroll-margin-top:100px; background:none; border:0; border-radius:0; box-shadow:none; }
+.festival-panel .section-heading h3 { margin:0; font-size:18px; letter-spacing:-.5px; color:var(--ink-primary); }
 .festival-jump { padding:6px 14px; font-size:13px; }
-.festival-demo-note { padding:8px 12px; background:var(--platform); border-radius:0; color:var(--ink); }
+.festival-demo-note { padding:12px 16px; background:var(--bg-surface); border-radius:var(--radius-lg); color:var(--ink); }
 /* 카드 격자: 칸 폭 250px 이상(화면이 더 좁으면 한 칸). */
 #festival-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr)); gap:1rem; margin-top:1rem; }
 #festival-more { margin-top:1rem; }
 .festival-card { display:grid; gap:.35rem; min-width:0; padding:1rem; overflow-wrap:anywhere; border:1px solid var(--line); border-radius:10px; background:#fff; box-shadow:none; }
-/* 고른 축제: 왼쪽 굵은 홍색 선(같은 명시도의 .festival-card 보다 뒤에 있어야 한다). */
-.festival-chosen { border-color:var(--line); border-left:4px solid var(--night); box-shadow:none; }
+/* 고른 축제: 밤색 테두리 고리 + '선택한 축제' 꼬리표(색만으로 알리지 않는다). 같은 명시도의 .festival-card 보다 뒤에 있어야 한다. */
+.festival-chosen { box-shadow:0 0 0 2px var(--night); }
 .festival-card>.tag { justify-self:start; }
 .festival-card>strong { font-family:var(--font-head); font-weight:800; font-size:19px; line-height:1.45; }
 .festival-card a { color:var(--cheong); }
@@ -678,14 +640,9 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .festival-course-tag { display:inline-block; margin:4px 0 10px; padding:4px 12px; border:1px solid var(--cat-festival); border-radius:999px!important; background:#fff;
   color:var(--cat-festival-ink); font-size:14px; font-weight:700; overflow-wrap:anywhere; }
 /* 고정한 축제 방문(축제 참석 시간 고정, 2026-11-21): 구간 줄(.route-line-block)과 같은 들여쓰기·레일 자리, 레일만 축제 청색 */
-.detail .festival-visit { position:relative; display:grid; gap:4px; margin:0; padding:4px 0 16px var(--band); }
-@media(max-width:800px) { .detail .festival-visit { padding-left:var(--rail); } }
-.detail .festival-visit::before { content:''; display:block; position:absolute; top:0; bottom:0; left:calc(var(--time) + var(--rail) / 2 - 4px); border-left:8px solid var(--cat-festival); }
-@media(max-width:800px) { .detail .festival-visit::before { left:calc(var(--rail) / 2 - 4px); } }
+.detail .festival-visit { --rail-from:var(--cat-festival); --rail-to:var(--cat-festival); display:grid; gap:4px; padding:4px 0 16px 2px; }
 .detail .festival-visit-title { font-family:var(--font-head); font-size:19px; font-weight:800; line-height:1.4; color:var(--ink); overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
 .detail .festival-visit .hint { margin:0; }
-@media print { .detail .festival-visit::before { print-color-adjust:exact; -webkit-print-color-adjust:exact; } }
-
 
 /* ---------------------------------------------------------------- 레저(코스 주변 즐길 거리) (5-3g-2)
    만드는 곳: leisure.js — 「더 보기」 안 section.leisure-course-panel(h3, .hint, 고르기 details.leisure-choices, 결과 details.leisure-results
@@ -702,12 +659,9 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .leisure-course-panel>.hint { margin:0 0 16px; }
 
 /* 고르기·결과 접기 상자 */
-.leisure-choices { margin:12px 0 18px; padding:14px 18px; border:1px solid var(--line); border-radius:10px; background:#fff; }
-.leisure-choices>summary { min-height:28px; cursor:pointer; font-weight:750; color:var(--ink); }
-.leisure-choices .simple-activity-ideas button { min-height:44px; }
+
 /* 고른 활동: 홍색 칠 + 밑줄. !important 는 공통 칩 규칙(!important)을 이기기 위한 것(같은 명시도라 위 규칙보다 뒤). */
-.leisure-choices button[aria-pressed=true] { box-shadow:none; text-decoration:underline; text-underline-offset:4px;
-  background:var(--night)!important; border-color:var(--night)!important; color:#fff!important; }
+
 .leisure-results { margin:16px 0 24px; padding:18px; border:1px solid var(--line); border-radius:10px; background:#fff; }
 .leisure-results>summary { min-height:36px; cursor:pointer; font-size:17px; font-weight:750; color:var(--ink); }
 .leisure-course-panel .leisure-results { min-width:0; margin:10px 0; padding:14px 16px; }
@@ -770,7 +724,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .leisure-photo-empty { display:grid; place-items:center; box-sizing:border-box; aspect-ratio:3/2; margin:0; padding:12px; text-align:center; color:var(--muted);
   border:1px dashed var(--line); border-radius:0; background:var(--platform); }
 @media(max-width:480px) { .leisure-photo-empty { aspect-ratio:1/1; } }
-
 
 /* ---------------------------------------------------------------- 「더 보기」 묶음: 코스 검색 근거·대화·후기·함께 고르기 (5-3g-3)
    만드는 곳: plan-detail.js 의 section.detail.panel.plan-extras-panel(#plan-extras 안) — 레저, 지역 맛집, details.course-evidence(.course-search-panel),
@@ -837,7 +790,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
   .chat-form,.plan-share,.review-report { display:none!important; }
 }
 
-
 /* ---------------------------------------------------------------- 장소 둘러보기 카드 (5-3g-4)
    만드는 곳: explore.js — section#explore-section 안 .explore-controls(시·도·활동·검색어, 안내 p), div.catalog 격자의 article.place-card
    (사진 .place-photo-panel, 분류 .tag, h3 이름, 설명 p·.hint, 「장소 정보」 단추). 「장소 둘러보기」 화면(body.show-explore)에서만 보인다.
@@ -860,7 +812,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .catalog .place-card .hint { font-size:14px; overflow-wrap:anywhere; }
 .catalog .place-card>button { margin-top:auto; }
 
-
 /* ---------------------------------------------------------------- 결과 화면의 틀: 구역 제목·상세 패널·조건 차이 상자 (5-3g-5)
    만드는 곳: index.html·plan-results.js 의 .section-heading(h2, #result-count, .small), plan-detail.js 의 section#plan-detail.detail.panel
    (.detail-header 의 h2 와 .actions 단추 줄, 출처 접기 .stop-source·사진 정보 .photo-meta, .route-source-note),
@@ -880,14 +831,11 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .section-heading .small { margin-left:auto; font-size:10px; }
 @media(max-width:760px) { .section-heading .small { font-size:9px; } }
 .section-heading #result-count { font-size:14px; color:var(--muted); }
-.section-heading .step { display:none; }
 .results-area { min-width:0; }
-#planner-section .results-area { min-width:0; }
 
-/* 상세 패널. 일정 칸 폭 변수: 데스크톱 시각 88px + 레일 40px, 800px 이하 시각 칸 없음 + 레일 36px. */
-.detail { margin-top:30px; --time:88px; --rail:40px; --band:calc(var(--time) + var(--rail)); }
-@media(max-width:800px) { .detail { --time:0px; --rail:36px; } }
-.detail.panel { margin:0 0 32px; padding:24px 0; background:#fff; border:0; border-radius:0; box-shadow:none; }
+/* 상세 패널: 상자 없이 바탕 위에 카드들이 놓인다(2026-12-28 iOS 느낌 개편). 레일 칸 폭 변수는 위 '일정의 장소 칸'. */
+.detail { margin-top:30px; }
+.detail.panel { margin:0 0 32px; padding:12px 0 24px; background:none; border:0; border-radius:0; box-shadow:none; }
 .detail .step-category { margin:0 0 4px; }
 /* 머리글: [제목 | 단추들], 720px 이하 세로, 600px 이하 단추 줄 폭 전체 */
 .detail-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; }
@@ -908,13 +856,14 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .detail .route-source-note { margin:0 0 12px; }
 
 /* 조건과 달라진 점: 노란 상자. 바탕·글자·테두리 !important 는 line.css 의 경고 상자 목록(.warning)과 맞춘 값. */
-.condition-differences { margin:14px 0; padding:14px; font-size:13px; line-height:1.7; border-radius:0;
+.condition-differences { margin:14px 0; padding:14px; font-size:13px; line-height:1.7; border-radius:var(--radius-lg);
   border:0!important; background:var(--warn-bg)!important; color:var(--ink)!important; }
 .condition-differences ul { margin:8px 0; padding-left:20px; }
 .condition-differences li { margin:5px 0; }
 /* 결과 맨 위의 상자: 여백을 줄여 접힌 줄 사이 간격을 좁힌다(2026-11-17 가독성 3단계). */
 #results>.condition-differences { padding:14px 16px!important; }
-#results>.condition-differences>strong { display:block; margin:0 0 4px; }
+/* 제목은 본문(15px)보다 크게(2026-12-29 점검 F12 — 예전 13px 은 본문보다 작아 제목으로 읽히지 않았다). */
+#results>.condition-differences>strong { display:block; margin:0 0 4px; font-size:16px; line-height:1.5; }
 #results>.condition-differences .condition-summary { margin:0 0 6px; }
 #results>.condition-differences ul { margin:4px 0; padding-left:18px; }
 #results>.condition-differences details { margin:4px 0; padding:8px 0; }
@@ -925,7 +874,6 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
   .detail h3 { break-after:avoid; }
   .detail.panel { border:0; box-shadow:none; }
 }
-
 
 /* ---------------------------------------------------------------- 사진 단계(5-3h)에서 place-photos.css 에서 옮겨 온 결과 화면 규칙
    place-photos.css 에 섞여 있던 사진이 아닌 규칙. 지운 죽은 규칙: .option-heading(만드는 곳 없음), .meal-card>a(카드 바로 아래 링크 없음). */
@@ -958,13 +906,14 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 .delay-recovery-info { flex:1 1 14em; min-width:0; display:grid; gap:2px; }
 .delay-recovery-meta { font-size:14px; color:var(--muted); }
 /* 묶음 후보: 함께 바꾸거나 빼는 뒤 장소 안내(delay-check.js delayRecoveryBlock 의 also.text). 본문보다 눈에 띄게 — 한 번에 두 곳이 달라진다. */
-.delay-recovery-also { font-size:14px; padding:4px 8px; border-left:3px solid var(--status-warn-line); background:var(--status-warn-bg); color:var(--status-warn); overflow-wrap:anywhere; }
+/* 함께 바뀌는 곳 안내·적용 안내: 한쪽 굵은 띠 대신 옅은 바탕과 1px 테두리(2026-12-29 점검 F11). 뜻은 서버 글·적용 글이 전한다. */
+.delay-recovery-also { font-size:14px; padding:6px 10px; border:1px solid var(--status-warn-line); border-radius:var(--radius-md); background:var(--status-warn-bg); color:var(--status-warn); overflow-wrap:anywhere; }
 .delay-recovery-unchecked { justify-self:start; font-size:13px; padding:1px 6px; border-radius:6px; background:var(--status-warn-bg); color:var(--status-warn); }
 .delay-recovery button { min-height:44px; max-width:100%; white-space:normal; }
 .delay-recovery-skip { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; border-top:1px dashed var(--line); padding-top:8px; margin-top:6px; }
 .delay-recovery-skip p { flex:1 1 14em; min-width:0; }
 .delay-recovery-blocked { color:var(--ink); }
-.delay-recovery-notice { margin:8px 0; padding:8px 12px; border-left:4px solid var(--hong); background:var(--brand-soft); border-radius:6px; }
+.delay-recovery-notice { margin:8px 0; padding:8px 12px; border:1px solid var(--brand-border); background:var(--brand-soft); border-radius:var(--radius-md); }
 .delay-recovery-notice:focus { outline:2px solid var(--night); outline-offset:2px; }
 @media print { .delay-check { display:none; } }
 

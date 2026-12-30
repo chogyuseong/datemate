@@ -26,7 +26,8 @@ function naverBlogBlock(posts,searchUrl,first=5,heading=null){
   }
   return block;
 }
-function placeBlogPanel(place,blogMode){
+// level: 검색 결과 제목의 단계(기본 h5). 결과 화면 장소 카드는 장소 이름(h3) 아래라 4를 준다(plan-detail.js).
+function placeBlogPanel(place,blogMode,level=5){
   const panel=node('details',undefined,'place-blogs');
   if(place.demo||blogMode==='demo')return document.createDocumentFragment();
   panel.setAttribute('aria-label',place.name+' 블로그 후기');
@@ -57,7 +58,7 @@ function placeBlogPanel(place,blogMode){
         // 글이 있으면 이 칸(접기 안)에는 블록 하나만 둔다 — 앞뒤에 우리 안내·링크를 붙이지 않는다(네이버 답 2-1·2-2, 2026-11-26).
         // 예전 블록 앞 '네이버가 준 순서 그대로예요 … 광고·협찬 글이 섞여 있을 수 있고 …'와 블록 뒤 '네이버 블로그에서 더 보기 ↗'(머리글 '원본 ↗'과 같은 곳)는 뺐다.
         // 검색어·건수는 블록 머리글 제목으로(네이버 결과의 설명). 화면 읽기 프로그램에는 알림 한 줄(보이지 않음)로 알린다.
-        const title=node('h5',`‘${data.query||place.name}’ 블로그 검색 결과 ${posts.length}건`,'naver-result-title');
+        const title=node('h'+level,`‘${data.query||place.name}’ 블로그 검색 결과 ${posts.length}건`,'naver-result-title');
         status.textContent=`블로그 검색 결과 ${posts.length}건을 불러왔어요.`;status.classList.add('visually-hidden');
         content.replaceChildren(status,naverBlogBlock(posts,data.search_url,3,title));
       }

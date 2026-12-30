@@ -44,6 +44,7 @@
   close.textContent = '✕';
   close.onclick = () => dialog.close();
   dialog.append(close, section);
+  addSheetGrab(dialog);
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   const opener = document.createElement('button');
   opener.type = 'button';

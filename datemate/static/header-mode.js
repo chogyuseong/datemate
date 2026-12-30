@@ -6,6 +6,9 @@
       화면 읽기 프로그램에는 링크·단추 모두 aria-current="true" 로 알린다(QA-11). app.js setTab 이 끝에 syncHeaderNav() 를 부른다.
    2) 예전 데이트/여행 스위치는 2026-12-25 사용자 요청('필요성이 안 느껴져 하나로 합쳐')으로 없앴다. 서버 추천은 원래 같았고 차이는 화면(색·문구·칩·기본값)뿐이었다.
       그때 여행을 고른 브라우저에 남은 localStorage 'datemate-mode' 는 이 파일 끝에서 한 번 지운다(화면은 처음부터 하나라 읽지 않는다).
+   3) 스크롤 상태(2026-12-28, 모양은 redesign.css 2-1)·3), home-stage.css): is-scrolled(내렸다), title-tucked(큰 제목이 머리글 뒤로),
+      plan-bar-stuck(추천 줄이 아래에 붙음), dock-mini(720px 이하, 줄이 붙어 있을 때 손가락·휠로 내리면 메뉴가 지금 칸 동그라미로 준다 —
+      올리거나 줄이 제자리면 편다. 동그라미를 누르면 펼치기만. 스크립트 스크롤로는 줄이지 않는다).
    바꿀 때 함께 볼 곳: index.html 머리글, redesign.css 2), tests/test_redesign_mockup_ui.py·test_one_mode_ui.py. */
 (() => {
   const body = document.body;
@@ -63,7 +66,36 @@
   // 메뉴 미끄럼 표시(2026-11-26 시안 '상단 내비게이션의 활성 탭 필이 부드럽게 슬라이딩'). 데스크톱 메뉴에서 고른 칸 뒤에 흰 알약 하나를 두고
   // 고른 칸이 바뀌면 그 자리로 옮긴다(redesign.css 17) 의 transition). 표시는 메뉴(nav) 밖, 머리글의 자식으로 둔다 — 메뉴 안 항목 수를
   // 세는 테스트·화면 읽기 순서를 바꾸지 않으려고. 위치 = 메뉴의 위치(offsetLeft/Top, 머리글 기준) + 고른 칸의 위치(메뉴 기준).
-  // 휴대폰 하단 바(720px 이하)는 CSS 가 표시를 숨기고 예전 모양을 쓴다.
+  // 휴대폰 하단 바(720px 이하)의 표시는 메뉴의 ::after(유리 메뉴는 isolation 이라 .nav-indicator 는 글자 위로 올라온다). 자리는 메뉴의 인라인 변수 --mark-*.
+  // 2026-12-29 유리 이동 표시(docs/superpowers/specs/2026-12-29-glass-slide-marks-design.md): 고른 칸이 바뀔 때만 미끄러지고 살짝 늘어난다
+  // (그동안 is-gliding·mark-glide, redesign.css 17)·3)). 첫 배치·크기 변화는 바로. 위치는 translate 속성 — scale 이 이동 거리까지 늘리지 않게.
+  let markOn = null, glideTimer = 0, glideAgain = false;
+  // 메뉴가 동그라미로 줄었다 펴지면(html.dock-mini) 다시 잰다. ResizeObserver 는 쓰지 않는다 — 전체 화면 사진·창 크기 변화 때마다 불려 다시 그렸다(창 크기는 resize 가 맡는다).
+  let mini = null;
+  const dockWatch = new MutationObserver(() => { const now = document.documentElement.classList.contains('dock-mini'); if (now !== mini) { mini = now; placeNavIndicator(); } });
+  function setVar(element, name, value) { if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value); }
+  // 보이던 표시만 미끄러진다(숨어 있던 표시가 옛 자리에서 날아오지 않게). mark-again: 이름만 다른 같은 움직임 — 늘어남을 다시 시작한다.
+  // 칸 글자색도 표시가 반쯤 왔을 때 바뀐다 — 새 칸이 표시보다 먼저 진해지지 않게(전환은 색을 바꾸기 전에 스타일을 읽는 길이 있어 Web Animations 로).
+  let inks = [];
+  function glideInk(from, to, time) {
+    for (const ink of inks) ink.cancel();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { inks = []; return; }
+    const on = getComputedStyle(to).color, off = getComputedStyle(from).color;
+    const swap = (a, b) => [{ color: a }, { color: a, offset: 0.3 }, { color: b, offset: 0.5 }, { color: b }];
+    inks = [to.animate(swap(off, on), time), from.animate(swap(on, off), time)];
+  }
+  function glide(nav, phoneShown, mark, deskShown, on) {
+    glideAgain = !glideAgain;
+    for (const [element, shown, name] of [[nav, phoneShown, 'mark-glide'], [mark, deskShown, 'is-gliding']]) {
+      if (!shown) continue;
+      element.classList.add(name);
+      element.classList.toggle('mark-again', glideAgain);
+    }
+    clearTimeout(glideTimer);
+    const time = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--slide-time')) || 420;
+    if ((phoneShown || deskShown) && markOn && on) glideInk(markOn, on, time);
+    glideTimer = setTimeout(() => { nav.classList.remove('mark-glide', 'mark-again'); mark.classList.remove('is-gliding', 'mark-again'); }, time + 60);
+  }
   function placeNavIndicator() {
     const nav = document.querySelector('body > header nav');
     if (!nav) return;
@@ -74,15 +106,25 @@
       mark.setAttribute('aria-hidden', 'true');
       nav.after(mark); // 메뉴 뒤에 둬야 메뉴 바탕(회색) 위, 글자(z-index 1) 아래에 그려진다.
       nav.classList.add('has-indicator');
+      mini = document.documentElement.classList.contains('dock-mini');
+      dockWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     }
     const on = nav.querySelector(':scope > .active');
+    const shown = !!on && on.offsetWidth > 0;
+    if (shown && markOn && markOn !== on && markOn.isConnected) glide(nav, nav.style.getPropertyValue('--mark-on') === '1', mark, mark.style.opacity === '1', on);
+    if (shown) markOn = on;
+    setVar(nav, '--mark-on', shown ? '1' : '0');
+    if (shown) {
+      setVar(nav, '--mark-x', on.offsetLeft + 'px'); setVar(nav, '--mark-y', on.offsetTop + 'px');
+      setVar(nav, '--mark-w', on.offsetWidth + 'px'); setVar(nav, '--mark-h', on.offsetHeight + 'px');
+    }
     // 숨길 때는 위치도 지운다 — 넓은 화면에서 잰 위치(가운데 둔 메뉴는 오른쪽으로 700px 넘게)가 남아 있으면 휴대폰 폭에서 다시 넓힐 때
     // resize 처리 전 한 순간 화면 밖으로 나가 가로 스크롤이 생긴다(2026-12-25 tests/test_functional_audit.py 둘러보기 768px).
-    if (!on || !on.offsetWidth || getComputedStyle(mark).display === 'none') { mark.style.opacity = '0'; mark.style.transform = ''; mark.style.width = '0'; return; }
+    if (!shown || getComputedStyle(mark).display === 'none') { mark.style.opacity = '0'; mark.style.translate = ''; mark.style.width = '0'; return; }
     mark.style.opacity = '1';
     mark.style.width = on.offsetWidth + 'px';
     mark.style.height = on.offsetHeight + 'px';
-    mark.style.transform = `translate(${nav.offsetLeft + on.offsetLeft}px, ${nav.offsetTop + on.offsetTop}px)`;
+    mark.style.translate = `${nav.offsetLeft + on.offsetLeft}px ${nav.offsetTop + on.offsetTop}px`;
   }
   addEventListener('resize', placeNavIndicator);
   document.fonts?.ready?.then(placeNavIndicator);
@@ -120,6 +162,49 @@
     if (typeof plans !== 'undefined' && plans.length) { setTab(false); showPlannerPage(true); }
     else { navigateHomeSection('#planner-section'); if (typeof toast === 'function') toast('아직 만든 코스가 없어요. 조건을 고르고 3가지 코스를 비교해 보세요.'); }
   });
+
+  // 3) 스크롤 상태(머리말 3)). 사용자가 직접 움직인 때(휠·터치 뒤 0.4초 안)만 아래 메뉴를 줄인다.
+  const root = document.documentElement, phone = matchMedia('(max-width:720px)');
+  let gesture = 0, lastY = scrollY, scrollFrame = 0;
+  for (const type of ['wheel', 'touchmove']) addEventListener(type, () => { gesture = performance.now(); }, { passive: true });
+  function setMini(on) { if (root.classList.contains('dock-mini') !== on) root.classList.toggle('dock-mini', on); }
+  function syncScroll() {
+    scrollFrame = 0;
+    const y = scrollY, down = y > lastY + 2, up = y < lastY - 2;
+    root.classList.toggle('is-scrolled', y > 4);
+    if (down || up) lastY = y;
+    const bar = document.querySelector('#conditions .plan-submit-bar');
+    const barShown = !!bar && bar.getClientRects().length > 0 && !body.classList.contains('show-date-plan') && !body.classList.contains('show-explore');
+    // 붙어 있으면(sticky) 줄이 바로 뒤 글보다 위에 떠 있다.
+    let stuck = false;
+    if (barShown) {
+      let next = bar.nextElementSibling;
+      while (next && !next.getClientRects().length) next = next.nextElementSibling;
+      const end = next ? next.getBoundingClientRect().top : bar.parentElement.getBoundingClientRect().bottom - 12;
+      stuck = end - bar.getBoundingClientRect().bottom > 2;
+    }
+    if (root.classList.contains('plan-bar-stuck') !== stuck) root.classList.toggle('plan-bar-stuck', stuck);
+    // 메뉴는 줄이 붙어 있는 동안에만 줄인다(제자리면 편다).
+    if (!phone.matches || !barShown || !stuck || y < 60) setMini(false);
+    else if (down && performance.now() - gesture < 400) setMini(true);
+    else if (up) setMini(false);
+  }
+  const later = () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(syncScroll); };
+  addEventListener('scroll', later, { passive: true });
+  // 폼 높이가 바뀌어도('언제' 펼침) 줄이 붙었는지 다시 본다(줄 아래 바탕, home-stage.css).
+  if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(document.getElementById('conditions') || body);
+  phone.addEventListener?.('change', () => setMini(false));
+  // 줄어든 메뉴의 동그라미(지금 칸)를 누르면 펼치기만 한다.
+  document.querySelector('body > header nav')?.addEventListener('click', event => {
+    if (!root.classList.contains('dock-mini')) return;
+    event.preventDefault(); event.stopImmediatePropagation(); setMini(false);
+  }, true);
+  const bigTitle = document.querySelector('.romance-hero h1');
+  if (bigTitle && typeof IntersectionObserver === 'function') {
+    new IntersectionObserver(([entry]) => root.classList.toggle('title-tucked', !entry.isIntersecting && entry.boundingClientRect.top < 80),
+      { rootMargin: '-72px 0px 0px 0px' }).observe(bigTitle);
+  }
+  syncScroll();
 
   // 예전 스위치가 남긴 값(2026-12-25 스위치 삭제). 저장소를 못 쓰는 브라우저(접근만 해도 오류)에서는 그냥 넘어간다.
   try { if (localStorage.getItem('datemate-mode') !== null) localStorage.removeItem('datemate-mode'); } catch { /* 저장소 없음 */ }

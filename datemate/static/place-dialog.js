@@ -95,6 +95,8 @@ function openDialog(title) {
       stop: stop ? [...document.querySelectorAll('#plan-detail .stop')].indexOf(stop) : -1
     };
   }
+  // 휴대폰은 아래 시트(손잡이로 끌어 닫기, location-picker.js addSheetGrab — 손잡이는 CSS 가 시트일 때만 보인다).
+  addSheetGrab($('#dialog'));
   const root = $('#dialog-content');
   const heading = node('h2', title);
   heading.id = 'dialog-title';
@@ -198,30 +200,56 @@ async function showAlternatives(index) {
 async function showPlace(id, placeMode) {
   const root = openDialog('장소 정보를 불러오고 있어요'),
     generation = dialogGeneration;
-  // 2026-11-26 요구 문서 Phase 4 '장소 상세 서랍': 넓은 화면은 오른쪽에서 나오는 서랍, 휴대폰(720px 이하)은 아래에서 올라오는 시트(redesign.css 27)).
+  // 장소 상세(2026-12-28 iOS 느낌 개편, redesign.css 27)): 1000px 이상은 오른쪽에서 나오는 판, 그보다 좁으면 아래 시트.
   // 같은 <dialog>(키보드 가두기·Esc·포커스 되돌리기 그대로)에 클래스만 붙인다. 닫히면 지운다(아래 close 처리, openDialog).
   $('#dialog').classList.add('place-drawer');
   const p = await api('/places/' + encodeURIComponent(id) + '?mode=' + placeMode);
   if (generation !== dialogGeneration || !$('#dialog').open) return;
-  root.replaceChildren(node('span', p.demo ? '가상 장소 · 시연용' : '실제 장소 메타데이터 · 운영정보 확인 필요', 'tag'), node('h2', p.name), node('p', p.description || '확인된 설명이 없습니다.'));
+  // 위에서부터: 사진(있을 때) → 꼬리표·이름·분류(코스에서 연 장소면 그곳의 도착–떠나는 시각) → 설명·운영 안내 → 묶음 목록 → 단추 줄 → 자료 출처 묶음 → 사진·영상 → 질문.
+  // 이름(h2)이 대화상자 이름(aria-labelledby="dialog-title")이다.
+  const at = selected?.places?.findIndex(x => x.id === p.id) ?? -1,
+    visit = at >= 0 ? selected.timeline?.[at] : null;
+  const name = node('h2', p.name),
+    head = node('div', undefined, 'place-head'),
+    hero = node('div', undefined, 'place-hero');
+  name.id = 'dialog-title';
+  hero.hidden = true;
+  head.append(node('span', p.demo ? '가상 장소 · 시연용' : '실제 장소 메타데이터 · 운영정보 확인 필요', 'tag'), name,
+    node('p', [p.category, visit?.arrival && `${visit.arrival} – ${visit.departure}`].filter(Boolean).join(' · '), 'place-sub'));
+  root.replaceChildren(hero, head);
   // 네이버 검색으로 찾은 장소: '네이버 검색결과' 표시와 원본 링크(특약 1.1·1.2).
   if (isNaverResult(p)) root.append(naverAttribution('지역 검색', p.place_source || p.source));
-  const facts = node('dl', undefined, 'facts');
-  for (const [key, value] of [
-      ['분류', p.category],
-      ['주소', p.address || '미확인'],
-      ['가격', range(p.price)],
-      ['운영시간', p.hours ? p.hours.map(n => `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`).join(' ~ ') : '미확인'],
-      ['휴무', p.closed_days === null ? '미확인' : p.closed_days.length ? p.closed_days.map(n => ['월', '화', '수', '목', '금', '토', '일'][n]).join(', ') + '요일' : '없음 (데모 가정)'],
-      ['체류 시간', p.stay ? `${p.stay}분 / ${p.stay_basis}` : '미확인'],
-      ['예약', p.reservation === null ? '미확인' : p.reservation ? '필요' : '불필요'],
-      // 서버 원문(UTC ISO)이 아니라 한국 시각으로(app.js koreaTimeText, 2026-11-25 운영 QA-09).
-      ['확인 시점', koreaTimeText(p.checked_at) || '미확인'],
-      ['자료 유형', p.source_type],
-      ['외부 평점', p.rating ? JSON.stringify(p.rating) : '확보한 자료 없음'],
-      ['권리', p.license]
-    ]) facts.append(node('dt', key), node('dd', value));
-  root.append(operatingFactsNotice(p), facts, link('메타데이터 원문', p.source), node('h3', '사진 · 영상'));
+  root.append(node('p', p.description || '확인된 설명이 없습니다.', 'place-desc'), operatingFactsNotice(p));
+  // 묶음 목록 두 개: 가기 전에 볼 것(머무는 시간·가격·운영시간·휴무·예약·주소)과 자료 출처. 줄마다 왼쪽 이름·오른쪽 값, 모르는 값은 '미확인'(주의 색).
+  const group = rows => {
+    const dl = node('dl', undefined, 'facts group');
+    for (const [key, value] of rows) {
+      const row = node('div', undefined, 'fact-row'),
+        dd = node('dd', value);
+      if (String(value).startsWith('미확인')) dd.className = 'is-unknown';
+      row.append(node('dt', key), dd);
+      dl.append(row);
+    }
+    return dl;
+  };
+  const links = node('div', undefined, 'actions place-links'),
+    q = encodeURIComponent(p.name + ' ' + p.region);
+  links.append(placeMapLink('네이버 지도', p), link('구글 사진 더보기', 'https://www.google.com/search?tbm=isch&q=' + q), link('구글 영상 더보기', 'https://www.google.com/search?tbm=vid&q=' + q));
+  root.append(group([
+    ['체류 시간', p.stay ? `${p.stay}분 / ${p.stay_basis}` : '미확인'],
+    ['가격', range(p.price)],
+    ['운영시간', p.hours ? p.hours.map(n => `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`).join(' ~ ') : '미확인'],
+    ['휴무', p.closed_days === null ? '미확인' : p.closed_days.length ? p.closed_days.map(n => ['월', '화', '수', '목', '금', '토', '일'][n]).join(', ') + '요일' : '없음 (데모 가정)'],
+    ['예약', p.reservation === null ? '미확인' : p.reservation ? '필요' : '불필요'],
+    ['주소', p.address || '미확인']
+  ]), links, group([
+    ['분류', p.category],
+    // 서버 원문(UTC ISO)이 아니라 한국 시각으로(app.js koreaTimeText, 2026-11-25 운영 QA-09).
+    ['확인 시점', koreaTimeText(p.checked_at) || '미확인'],
+    ['자료 유형', p.source_type],
+    ['외부 평점', p.rating ? JSON.stringify(p.rating) : '확보한 자료 없음'],
+    ['권리', p.license]
+  ]), link('메타데이터 원문', p.source), node('h3', '사진 · 영상'));
   if (!p.demo && statusData?.map_js_key) {
     const map = node('div', 'NAVER Maps', 'map');
     root.append(map);
@@ -243,13 +271,21 @@ async function showPlace(id, placeMode) {
     figure.append(img, link('사진 출처 · ' + photo.license, photo.source));
     gallery.append(figure);
   });
-  root.append(gallery, placePhotoPanel(p, placeMode, true), placeBlogPanel(p, placeMode));
+  // 장소 사진 칸(place-photos.js)이 사진을 그리면 그 사진(넘김·출처 줄 포함)을 맨 위(.place-hero)로 옮긴다. 사진 설명·없을 때 안내는 '사진 · 영상' 아래에 남는다.
+  // 다시 불러오기로 새 사진을 그리면 위의 사진을 바꾼다.
+  const photoPanel = placePhotoPanel(p, placeMode, true, true); // 바로 불러온다(맨 위 사진은 열자마자 보여야 한다)
+  new MutationObserver(() => {
+    const figure = photoPanel.querySelector(':scope > figure.place-photo');
+    if (!figure) return;
+    hero.replaceChildren(figure);
+    hero.hidden = false;
+  }).observe(photoPanel, {
+    childList: true
+  });
+  root.append(gallery, photoPanel, placeBlogPanel(p, placeMode));
   if (!videos.length) root.append(node('p', '확보한 영상이 없습니다. 영상 내용은 분석하지 않았습니다.', 'hint'));
   videos.forEach(v => root.append(link(v.title || '영상 원문', v.source)));
-  const links = node('div', undefined, 'actions'),
-    q = encodeURIComponent(p.name + ' ' + p.region);
-  links.append(link('구글 사진 더보기', 'https://www.google.com/search?tbm=isch&q=' + q), link('구글 영상 더보기', 'https://www.google.com/search?tbm=vid&q=' + q), placeMapLink('네이버 지도', p));
-  root.append(links, node('h3', '근거를 보며 질문하기'), chatWidget('place', id, placeMode));
+  root.append(node('h3', '근거를 보며 질문하기'), chatWidget('place', id, placeMode));
 }
 
 // 닫힌 뒤 포커스가 갈 곳을 잃었으면(연 단추가 다시 그려져 사라짐) 같은 순번 장소의 제목, 없으면 상세 제목으로 옮긴다.
@@ -264,7 +300,7 @@ document.getElementById('dialog').addEventListener('close', () => {
       preventScroll: true
     });
     const stops = document.querySelectorAll('#plan-detail .stop');
-    const target = (back && back.stop >= 0 && stops[back.stop]?.querySelector('h4')) || document.querySelector('#plan-detail h2, #plan-detail h3');
+    const target = (back && back.stop >= 0 && stops[back.stop]?.querySelector('.timeline-card>h3')) || document.querySelector('#plan-detail h2, #plan-detail h3');
     if (!target) return;
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
     target.focus({

@@ -29,7 +29,8 @@ function optionDeltas(p,base){
 }
 function optionDeltaBadges(p,i){
   const box=node('span',undefined,'option-deltas');
-  if(!i){box.append(node('span','비교 기준','delta-badge delta-base'));return box;}
+  // 2026-12-29 점검 F6: 서버가 붙인 이름이 이미 '기준 코스'면 같은 뜻의 '비교 기준' 배지를 또 달지 않는다(기준 표시는 하나만).
+  if(!i){if(/기준/.test(p.option_purpose||''))return null;box.append(node('span','비교 기준','delta-badge delta-base'));return box;}
   const deltas=optionDeltas(p,plans[0]);
   if(!deltas.length)return null;
   // 화면 읽기: '코스 1 대비 도보 −10분, 예산 상한 −1.4만원'. 예산은 상한끼리 비교했다는 것을 함께 읽는다.
@@ -86,9 +87,13 @@ async function restoreShownPlans(saved){
   renderResults();renderDetail();
   try{FestivalPanel.restore(selected.conditions);}catch{}
   showPlannerPage(true,false);
-  $('#progress').textContent=`추천 결과를 다시 불러왔어요 · ${plans.length}개 일정`;
+  resultsStatus(`추천 결과를 다시 불러왔어요 · ${plans.length}개 일정`);
   return true;
 }
+/* 완료 안내(#progress, role=status·aria-live). 2026-12-29 점검 F6: 코스가 있으면 바로 위 제목('N가지를 찾았어요')과 같은 말이라
+   눈에는 숨기고(.is-quiet, results-flow.css) 화면 읽기에는 그대로 알린다. 0개·실패·검색 중 안내는 숨기지 않는다
+   (0개면 여기서 숨기지 않고, 실패·검색 시작은 plan-progress.js showSearchFailure·app.js beginPlanSearch 가 .is-quiet 를 뗀다). */
+function resultsStatus(text){const box=$('#progress');box.textContent=text;box.classList.toggle('is-quiet',plans.length>0);}
 // 탭을 빠르게 연달아 누르면 마지막 것만 그린다(plan-results choose).
 let chooseTurn=0;
 function renderResults(result={}){
@@ -102,12 +107,17 @@ function renderResults(result={}){
   const photosOpen=wasOpen('.plan-photo-details'),conditionOpen=Boolean(root.querySelector('.condition-more')?.open);
   // 휴대폰의 코스 탭은 가로로 넘기는 줄이다(results-flow.css). 다시 그려도 넘긴 자리를 이어 간다(아래 keepTabInView 가 고른 코스를 보이게 맞춤).
   const stripLeft=root.querySelector('.plan-option-tabs')?.scrollLeft||0;
-  root.replaceChildren();$('#result-count').textContent=`추천 일정 ${plans.length}개`;
+  // 2026-12-29 점검 F6: 코스가 있으면 결과 수는 제목('N가지를 찾았어요') 하나로 보인다 — 옆의 '추천 일정 N개'는 숨긴다(검색 중·실패·0개에는 보인다).
+  const count=$('#result-count');count.textContent=`추천 일정 ${plans.length}개`;count.hidden=plans.length>0;
+  root.replaceChildren();
   // 머리말(2026-11-25 상세 결과 시안): '{지역} 맞춤 데이트 코스 N가지를 찾았어요' + 조건 칩 줄. 세 코스가 같은 조건으로 나온다.
   const c=(selected||plans[0])?.conditions;
   const title=$('#results-title');
   if(title)title.textContent=c&&plans.length?`${resultsArea(c)} 맞춤 데이트 코스 ${plans.length}가지를 찾았어요`:'맞춤 코스 비교';
-  const meta=$('#results-meta');if(meta)meta.replaceChildren(...(c?resultsConditionChips(c):[]));
+  // 조건 칩 줄(#results-meta)은 누르면 그 항목만 고치는 단추다(condition-edit.js). 검색 중·결과가 없을 때는 보낸 조건(searchConditions)으로 그린다.
+  syncConditionChips();
+  // 제목 뒤 하늘: 고른 코스의 첫 장소 도착 시각(코스 탭을 바꾸면 그 코스의 시각, ResultsSky).
+  ResultsSky.paint(selected||plans[0]);
   // 탭을 누르면 탭 표시만 바로 바꿔 화면에 내보내고(INP), 결과 전체·상세·지도는 다음 화면 갱신 뒤에 그린다.
   // 전에는 누른 순간 결과 전체와 지도를 다시 만들고 장소마다 패널을 붙여, 중급 휴대폰에서 누른 뒤 화면이 멈춰 보였다.
   // 상세가 어느 코스를 그린 것인지는 #plan-detail 의 data-plan-id 로 알 수 있다(renderDetail).
@@ -120,6 +130,8 @@ function renderResults(result={}){
       // 코스를 바꾸면 장소 카드·지도 표시가 차례로 들어온다(plan-detail.js markStopEntrance). 연달아 누르면 마지막 한 번만 그리므로 효과도 한 번.
       if(typeof markStopEntrance==='function')markStopEntrance();
       renderResults();renderDetail();root.setAttribute('aria-busy','false');
+      // 다시 그린 코스 탭에서 고리 이동을 지난 시간만큼 이어 간다(slide-mark.js — 누른 순간 탭 표시를 바꿀 때 시작했다).
+      const newTabs=root.querySelector('.plan-option-tabs');if(typeof SlideMark!=='undefined'&&newTabs)SlideMark.resume('#results .plan-option-tabs',newTabs,newTabs.querySelector(':scope>button[aria-pressed="true"]'));
       // 다시 그리며 탭 단추가 새로 만들어져도 포커스는 고른 코스의 탭에 둔다. 탭에 포커스가 있었을 때뿐 아니라, 누른 단추가
       // 포커스를 받지 않아(Safari·자동화 도구의 클릭) 다시 그린 뒤 포커스가 BODY 로 빠졌을 때도 돌려준다(2026-11-25 운영 QA-04).
       // '일정 살펴보기'(showDetail)는 상세로 가므로 탭으로 돌리지 않는다. 스크롤은 아래 scrollIntoView 가 맡아 preventScroll.
@@ -176,6 +188,47 @@ function renderResults(result={}){
   root.append(detail);
 }
 
+/* 결과 화면 하늘(2026-12-28 iOS 느낌 개편). 첫 장소 도착 시각의 하늘(sky.js DatemateSky.stageAt — 시각만, 날씨 없음)이 머리글·고정 윗줄·제목
+   뒤에 깔리고 아래로 가며 바탕(--bg-canvas)으로 녹는다. 그리는 것은 redesign.css 12-1) 의 .results-sky(단계마다 한 층, 투명도만 바뀐다).
+   단계는 #planner-section[data-sky] — 코스가 없을 때(기다림·실패·0개)는 코스 만들기에서 고른 시각의 단계(html[data-sky]) 그대로.
+   높이: 맨 위(머리글 뒤)부터 제목·완료 안내(#progress) 아래까지 하늘 그대로, 그 아래 220px 에서 바탕으로 녹는다(코스 카드가 그 위에 놓인다).
+   하늘은 글 흐름 밖(absolute)이라 높이를 바꿔도 화면이 밀리지 않는다. 머리말 크기가 바뀌면(ResizeObserver) 다시 잰다. */
+const ResultsSky={
+  el:null,
+  ensure(){
+    if(this.el?.isConnected)return this.el;
+    const area=document.querySelector('.results-area');if(!area)return null;
+    const sky=node('div',undefined,'results-sky');sky.setAttribute('aria-hidden','true');
+    for(const stage of ['morning','day','golden','dusk','night']){const layer=node('i');layer.dataset.stage=stage;sky.append(layer);}
+    area.prepend(sky);this.el=sky;
+    // 고정 윗줄·휴대폰 아래 막대는 떠 있는 유리(material.css .glass — 흐림은 ::before). 머리글 유리와 함께 한 화면에 흐림 셋까지.
+    for(const id of ['results-bar','results-actionbar'])document.getElementById(id)?.classList.add('glass');
+    if('ResizeObserver' in window){const watch=new ResizeObserver(()=>this.place());for(const id of ['results-bar','progress'])document.getElementById(id)&&watch.observe(document.getElementById(id));const head=area.querySelector('.results-heading');if(head)watch.observe(head);}
+    return sky;
+  },
+  stageOf(p){
+    const first=p?.timeline?.[0]?.arrival||p?.conditions?.start;
+    return p&&typeof DatemateSky==='object'&&first?DatemateSky.stageAt(p.conditions?.visit_date,first):null;
+  },
+  paint(p){
+    const section=document.getElementById('planner-section');
+    if(!section||!this.ensure())return;
+    section.dataset.sky=this.stageOf(p)||document.documentElement.dataset.sky||'day';
+    this.place();
+  },
+  place(){
+    const sky=this.el,area=sky?.parentElement;
+    if(!sky||!area||area.hidden)return;
+    if(!plans.length)document.getElementById('planner-section').dataset.sky=document.documentElement.dataset.sky||'day';
+    const top=area.getBoundingClientRect().top,ends=[area.querySelector('.results-heading'),document.getElementById('progress')].map(el=>el?.getBoundingClientRect().bottom||top);
+    const offset=top+scrollY,solid=Math.max(...ends)-top+24;
+    sky.style.top=`${-offset}px`;sky.style.height=`${Math.round(offset+solid+220)}px`;
+  }
+};
+addEventListener('resize',()=>ResultsSky.place());
+// 검색을 시작하면 결과 칸이 보이며 머리말·#progress 크기가 바뀌어 위 ResizeObserver 가 자리를 잰다 — 그 전에 하늘을 붙여 둔다.
+ResultsSky.ensure();
+
 /* 달라진 조건 안내(2026-12-25 화면 개편). 상자와 문구는 recommendation-feedback.js conditionDifferences 가 만든 그대로 쓰고, 세부만 접는다.
    늘 보이는 것: 제목(‘이렇게 조건을 조정해 찾았어요’·‘조건 차이와 방문 준비’) · 요약 한 줄(.condition-summary) · 경고(.warning, 예: 출발 전 하나만 확인한다면)
    · 주변 식당 대안(.meal-rescue, 누르는 단추가 있음). 나머지(넓힌 단계 안내·항목 목록·확인 사항 접힘)와 renderResults 의 이유·제안 문장은
@@ -229,14 +282,7 @@ function durationText(minutes){
 }
 // 머리말 조건 칩에 쓰는 지역 이름: 출발지 이름의 앞부분(' · 현재 위치'·' 지역 중심' 뗌), 없으면 시·도.
 function resultsArea(c){return (c.origin?.name||c.region||'').split(' · ')[0].replace(/ 지역 중심$/,'').replace(/ (?:\S+역)$/,'')||c.region||'';}
-// 조건 칩: [지역] [날짜(요일) 시작~끝] [N인] [예산 N원|예산 무관] [도보 N분 제한](도보 제한을 정했을 때만, 초록).
-function resultsConditionChips(c){
-  const d=c.visit_date?new Date(c.visit_date+'T00:00'):null,day=d&&!Number.isNaN(d.getTime())?`${d.getMonth()+1}.${d.getDate()}(${'일월화수목금토'[d.getDay()]}) `:'';
-  const won=n=>n>=10000&&n%10000===0?`${n/10000}만원`:Number(n).toLocaleString('ko-KR')+'원';
-  const chips=[[resultsArea(c),'is-area'],[`${day}${c.start}~${c.end}`,''],[`${c.people||2}인`,''],[c.budget_unlimited?'예산 무관':`예산 ${won(Number(c.budget)||0)}`,'']];
-  if(c.max_walk)chips.push([`도보 ${c.max_walk}분 제한`,'is-safe']);
-  return chips.filter(([t])=>t).map(([text,cls])=>node('span',text,'condition-chip '+cls));
-}
+// 조건 칩([지역] [날짜(요일) 시작~끝] [N인] [예산 N원|예산 무관] [도보 N분 제한])은 condition-edit.js ConditionEdit.items 가 만든다.
 // 조건 충족 칩(시안 '예산 12만원 이내 충족 · 전체 도보 25분 제한 충족 · 식사 1회 균형 배치'): 서버 판정(condition_checks)만 옮긴다.
 // met·estimated 는 충족(초록), unmet 은 '확인 필요'(주황). 판정이 없으면 칩을 만들지 않는다.
 function resultsCheckChips(p){
@@ -310,6 +356,13 @@ function planRailSummary(p){
   const box=node('section',undefined,'plan-rail-summary');
   box.setAttribute('aria-label',`코스 ${number} 요약과 공유`);
   // 2026-11-25 상세 결과 시안: '실시간 예산 · 도보 피로도' 카드 — 막대 두 개(예산 대비 비용 상한, 도보 제한 대비 총 도보)와 항목별 예상 지출.
+  // 2026-12-28 iOS 느낌 개편: 공유 두 단추가 맨 앞(지도 바로 아래 — 큰 지도와 함께 첫 화면에 보인다), 예산·도보 요약은 그 아래(지도를 가리지 않는다).
+  if(p.id){
+    const share=node('div',undefined,'rail-share'),label=(text,cls,action)=>{const b=button(text,action,cls);b.setAttribute('aria-label',`${text} · 코스 ${number}`);return b;};
+    // 2026-12-29 점검 F3: 같은 행동은 어디서나 '공유 티켓'·'일정·링크 복사' 두 이름. 산호색(.primary)은 '일정·링크 복사'에만, 공유 티켓은 흰 보조 단추.
+    share.append(label('공유 티켓','secondary rail-ticket',()=>showPlanTicket(p)),linkCopyHint(label('일정·링크 복사','primary rail-kakao-copy',()=>copyKakaoItinerary(p))));
+    box.append(node('p','이 코스가 마음에 드셨나요?','rail-share-title'),share);
+  }
   const head=node('div',undefined,'rail-head');head.append(node('h3','실시간 예산 · 도보 피로도'),node('span',`코스 ${number}${p.option_purpose?' · '+p.option_purpose:''}`,'rail-badge'));
   box.append(head,railBars(p));
   // 영수증처럼 [이름 · 덧말 | 값] 세 줄. 덧말: 인원(또는 합계에서 빠진 미확인 항목 수), 도보를 모르는 구간, 출발–끝 시각.
@@ -322,12 +375,6 @@ function planRailSummary(p){
   stat('총 소요',p.conditions?.start&&p.finish?`${p.conditions.start}–${p.finish}`:'',durationText(p.minutes)||'모름','time');
   box.append(stats);
   const spend=railSpend(p);if(spend)box.append(spend);
-  if(p.id){
-    const share=node('div',undefined,'rail-share'),label=(text,cls,action)=>{const b=button(text,action,cls);b.setAttribute('aria-label',`${text} · 코스 ${number}`);return b;};
-    share.append(label('공유 티켓 보기','primary rail-ticket',()=>showPlanTicket(p)),linkCopyHint(label('카톡용 일정·링크 복사','secondary rail-kakao-copy',()=>copyKakaoItinerary(p))));
-    // 한 줄로 둔다: 1440×900 에서 패널 아래 지도가 첫 화면에 다 들어와야 한다(tests/test_redesign_results_ui.py scrollTop 0).
-    box.append(node('p','이 코스가 마음에 드셨나요?','rail-share-title'),share);
-  }
   return box;
 }
 
@@ -381,11 +428,8 @@ function syncResultsBars(p = selected) {
     return b;
   };
   const mapButton = make('지도 보기', 'secondary results-actionbar-map', '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>', () => {
-    const target = resultsMapSeen ? document.querySelector('#plan-detail .stop') : document.getElementById('plan-map-slot');
-    target?.scrollIntoView({
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-      block: 'start'
-    });
+    // 내려가는 동안 늦게 길어지는 칸(주변 식당·사진·블로그)이 지도를 밀어도 끝까지 간다(festivals.js scrollIntoViewSettled).
+    scrollIntoViewSettled(resultsMapSeen ? document.querySelector('#plan-detail .stop') : document.getElementById('plan-map-slot'));
   });
   mapButton.dataset.view = 'map';
   bar.append(mapButton,
@@ -407,3 +451,55 @@ function syncResultsBars(p = selected) {
     resultsMapObserver.observe(slot);
   }
 }
+
+/* 휴대폰 결과 화면의 「메뉴」 단추(2026-12-29 점검 F16). 아래 막대(#results-actionbar)가 메뉴 바 자리를 대신하는 동안에는 다른 메뉴로 갈 길이 없었다.
+   머리글(빠른 검색 단추 옆)의 이 단추를 누르면 막대 자리에 원래 메뉴 바(body > header nav — 새로 만들지 않고 숨긴 것을 보인다)가 나타나고,
+   다시 누르면 막대로 돌아온다. 단추는 막대가 메뉴를 대신할 때만 보인다(redesign.css 12) — 첫 화면·둘러보기·컴퓨터에는 없다).
+   열면 메뉴의 지금 항목으로 포커스, Esc 로 닫고 단추로 돌아온다. 메뉴 항목을 고르면 닫힌다('추천 결과'를 다시 골라도). 열린 상태는 body.results-menu-open.
+   메뉴의 고른 표시 자리(header-mode.js placeNavIndicator)는 body 클래스가 바뀔 때 header-mode.js 가 다시 잰다. */
+(() => {
+  const header = document.querySelector('body > header'),
+    nav = header?.querySelector('nav');
+  if (!header || !nav || document.getElementById('results-menu-toggle')) return;
+  if (!nav.id) nav.id = 'site-menu';
+  const body = document.body,
+    isOpen = () => body.classList.contains('results-menu-open');
+  const toggle = button('', () => (isOpen() ? close(true) : open()), 'results-menu-toggle');
+  toggle.id = 'results-menu-toggle';
+  toggle.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  toggle.append(node('span', '메뉴'));
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', nav.id);
+  const search = document.getElementById('quick-search-open');
+  if (search?.parentElement === header) search.after(toggle);
+  else header.append(toggle);
+  const shown = () => toggle.getClientRects().length > 0;
+  function open() {
+    body.classList.add('results-menu-open');
+    toggle.setAttribute('aria-expanded', 'true');
+    (nav.querySelector(':scope > .active') || nav.querySelector(':scope > :is(a,button)'))?.focus();
+  }
+  function close(back) {
+    if (!isOpen()) return;
+    body.classList.remove('results-menu-open');
+    toggle.setAttribute('aria-expanded', 'false');
+    if (back && shown()) toggle.focus();
+  }
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !isOpen() || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    close(true);
+  });
+  // 메뉴 항목을 고르면 닫는다. 결과 화면에 그대로 남으면(추천 결과) 숨은 메뉴 항목에 포커스가 남지 않게 단추로 돌린다.
+  nav.addEventListener('click', event => {
+    if (!isOpen() || !event.target.closest(':is(a,button)')) return;
+    requestAnimationFrame(() => close(nav.contains(document.activeElement) || document.activeElement === body));
+  });
+  // 막대가 메뉴를 대신하지 않게 되면(다른 화면·넓은 화면·코스 없음) 열린 상태를 지운다 — 결과 화면으로 돌아왔을 때 막대가 그대로 보이게.
+  const settle = () => { if (isOpen() && !shown()) close(false); };
+  const watch = new MutationObserver(settle);
+  watch.observe(body, { attributes: true, attributeFilter: ['class'] });
+  const bar = document.getElementById('results-actionbar');
+  if (bar) watch.observe(bar, { attributes: true, attributeFilter: ['hidden'] });
+  addEventListener('resize', settle);
+})();

@@ -1,4 +1,8 @@
 /* 디자인 토큰: 색 '해 질 녘'(2026-12-25, docs/superpowers/specs/2026-12-25-living-ui-design.md 의 '색' 절). 모든 화면이 style.css 다음에 읽는다.
+   2026-12-28 iOS 느낌 개편 1차: 바탕을 크림색에서 iOS 식 옅은 회색(#F2F2F7)으로, 하늘 단계(--sky-*)·유리(--glass-*)·모서리 단계·스프링(--spring)을 더했다.
+   하늘 단계는 sky.js 가 방문일·시각으로 고른다(morning·day·golden·dusk·night). *-top·*-mid 는 첫 화면 하늘의 위·가운데(글자가 놓이는 곳),
+   *-low 는 지평선(도시 그림 뒤, 글자 없음), *-city-*·*-ground 는 도시·지면, *-rail 은 시각 막대·일정 레일 색.
+   하늘 위 글자는 --sky-ink(밝은 하늘)·--sky-ink-night(노을·밤). 검사: tests/test_palette.py 의 하늘 단계 대비.
    값은 여기에만 둔다. 다른 CSS 의 예전 이름(--hong·--ink·--coral 등)은 이 이름을 가리키는 별칭이다(style.css :root, redesign.css 15)).
 
    역할(한 색에 한 가지 일):
@@ -12,10 +16,10 @@
    검사: tests/test_palette.py(글자 4.5:1·테두리 3:1·두 모드, 분류 6색의 색각 이상 시뮬레이션 거리, 다른 CSS 에 남은 직접 색 값). */
 :root {
   /* 바탕 */
-  --bg-canvas: #FCFAF8;
+  --bg-canvas: #F2F2F7;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F5F2EF;
-  --bg-hover: #EEE9E6;
+  --bg-subtle: #EFEFF4;
+  --bg-hover: #EAEAEF;
 
   /* 글자 */
   --ink-primary: #171928;
@@ -23,7 +27,7 @@
   --ink-muted: #7D7F8E;
 
   /* 선 */
-  --line: #E3DFDC;
+  --line: #E1E1E8;
   --field-line: #838594;
   --border-subtle: rgba(23, 25, 40, 0.08);
   --border-strong: rgba(23, 25, 40, 0.16);
@@ -61,19 +65,41 @@
   --cat-activity: #005BB3;   --cat-activity-bg: #E5F2FF;   --cat-activity-ink: #03528E;
   --cat-festival: #6D3562;   --cat-festival-bg: #FEE9F8;   --cat-festival-ink: #763269;
 
-  /* 테마 카드 그라데이션(redesign.css 5) 의 [data-tone]). tone 은 가장 짙은 색, from 은 시작, to 는 오른쪽 아래 빛. 셋 모두 흰 글자 4.5:1 이상. */
-  --card-aurora: #3E275E; --card-aurora-from: #623F94; --card-aurora-to: #B73E81;
-  --card-ocean: #003763; --card-ocean-from: #015798; --card-ocean-to: #755BCE;
-  --card-sunset: #5D1D17; --card-sunset-from: #912E27; --card-sunset-to: #C14315;
-  --card-forest: #02402A; --card-forest-from: #056544; --card-forest-to: #048484;
-  --card-dusk: #472356; --card-dusk-from: #713988; --card-dusk-to: #C03B5C;
-  --card-berry: #551D40; --card-berry-from: #862F66; --card-berry-to: #C33D43;
-  --card-lagoon: #033E3E; --card-lagoon-from: #076262; --card-lagoon-to: #047BB5;
-  --card-amber: #522900; --card-amber-from: #804301; --card-amber-to: #C24221;
-  --card-bloom: #5B1B2F; --card-bloom-from: #8F2C4B; --card-bloom-to: #C24221;
-  --card-rain: #193365; --card-rain-from: #29519F; --card-rain-to: #8455C6;
-  --card-arcade: #2D2D64; --card-arcade-from: #49489D; --card-arcade-to: #AC439A;
-  --card-frost: #023B4F; --card-frost-from: #025E7B; --card-frost-to: #5964D4;
+  /* 하늘 단계(sky.js). 위·가운데에는 글자가 놓인다(--sky-ink 4.5:1 이상), 아래(low)는 지평선. 한낮·노을 직전은 2026-12-30 연하게(파랑이 지역 고르기·추천 단추보다 먼저 보였다). */
+  --sky-morning-top: #A9D0F2; --sky-morning-mid: #FFE3CF; --sky-morning-low: #FFF3E8; --sky-morning-rail: #F2B48F;
+  --sky-day-top: #D3E5F5;     --sky-day-mid: #ECF2F5;     --sky-day-low: #FFF6E8;     --sky-day-rail: #4C9FE6;
+  --sky-golden-top: #D5DDED;  --sky-golden-mid: #FCE6D0;  --sky-golden-low: #FFF3E3;  --sky-golden-rail: #FF9F4A;
+  --sky-dusk-top: #22255A;    --sky-dusk-mid: #5B3570;    --sky-dusk-low: #E0707A;    --sky-dusk-rail: #E5566F;
+  --sky-night-top: #0C0E2C;   --sky-night-mid: #1D2050;   --sky-night-low: #3B4084;   --sky-night-rail: #2B2E65;
+  /* 도시(먼·가운데·가까운 건물)와 지면: 단계마다 하늘 색 계열(2026-12-28 2차 보완 — 낮·아침의 회색 도시가 칙칙했다). */
+  --sky-morning-city-far: #E3CFCB; --sky-morning-city-mid: #C3B3BF; --sky-morning-city-near: #9D9AB4; --sky-morning-ground: #DDE7CC;
+  --sky-day-city-far: #DCE6EC;     --sky-day-city-mid: #C0D1DC;     --sky-day-city-near: #9FB7C8;     --sky-day-ground: #DFEBDC;
+  --sky-golden-city-far: #E7B79B;  --sky-golden-city-mid: #C98F85;  --sky-golden-city-near: #9F6F7C;  --sky-golden-ground: #EED7A6;
+  --sky-dusk-city-far: #A4486C;    --sky-dusk-city-mid: #6B3767;    --sky-dusk-city-near: #44295A;    --sky-dusk-ground: #2F2550;
+  --sky-night-city-far: #2F3473;   --sky-night-city-mid: #232659;   --sky-night-city-near: #181A44;   --sky-night-ground: #14163A;
+  --sky-night-rail-lit: #A3A8F0; /* 노을·밤하늘 바탕 위에 놓이는 밤 레일(공유 화면) — 기본 밤 레일은 바탕과 비슷해 보이지 않는다 */
+  --sky-ink: #171928; --sky-ink-soft: #3A3D52; --sky-ink-night: #FFFFFF; --sky-ink-night-soft: #E4E2F0;
+  --map-me: #0A7AFF; /* 지도 위 내 위치 파란 점·오차 원(location-picker.js showMe) */
+  --sky-sun: #FFE9B8; --sky-sun-low: #FF9D6B; --sky-moon: #F6F1DF; --sky-moon-shade: #D9D3C2; --sky-window: #FFE3A1;
+
+  /* 유리: 떠 있는 것(머리글·아래 막대·시트)에만. 바탕은 ::before 에 둔다(material.css). 투명도 줄이기 설정이면 --bg-surface. */
+  --glass-fill: rgba(255, 255, 255, 0.8);
+  --glass-blur: blur(22px) saturate(180%);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 0.5px rgba(255, 255, 255, 0.6);
+  --glass-shadow: 0 8px 26px rgba(23, 25, 40, 0.14);
+  /* 고른 자리 표시(2026-12-29 유리 이동 표시, header-mode.js placeNavIndicator): 흐림 없이(동시에 보이는 흐림 셋 이하) 옅은 색·밝은 테두리·위쪽 빛·그림자로 유리처럼.
+     --glass-mark 는 흰 유리 아래 메뉴 위의 옅은 남색 알약(위 글자 --night·--ink-secondary 4.5:1 이상), --glass-mark-edge 는 테두리와 그림자, --glass-sheen 은 위쪽 빛. */
+  --glass-mark: rgba(43, 46, 101, 0.12);
+  --glass-mark-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 0.5px rgba(43, 46, 101, 0.16), 0 4px 14px rgba(23, 25, 40, 0.12);
+  /* 컴퓨터 메뉴 알약용: 테두리·빛은 같고 그림자는 메뉴 상자 안에 머문다(넓은 그림자는 상자 밖으로 번져, 다시 그릴 때 메뉴 모서리 색이 1씩 달라졌다). */
+  --glass-mark-edge-near: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 0.5px rgba(43, 46, 101, 0.16), 0 1px 3px rgba(23, 25, 40, 0.12);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0) 60%);
+  --glass-sheen-dark: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%); /* 진한 남색(흰 글자) 칩 위 — 흰 글자 대비가 떨어지지 않게 옅게 */
+  --slide-time: 420ms;
+
+  /* 움직임: 스프링(눌림·펼침·시트), 감속(등장) */
+  --spring: linear(0, .012, .046, .1, .17, .25, .34, .43, .52, .6, .675, .74, .8, .85, .89, .925, .953, .975, .99, 1.001, 1.008, 1.012, 1.014, 1.013, 1.011, 1.008, 1.005, 1.003, 1.001, 1);
+  --ease-out: cubic-bezier(.22, .8, .24, 1);
 
   /* Radius & Shadow */
   --radius-sm: 8px;
@@ -81,6 +107,8 @@
   --radius-lg: 16px;
   --radius-xl: 20px;
   --radius-pill: 9999px;
+  --radius-group: 26px;   /* 묶음 목록·카드 */
+  --radius-sheet: 34px;   /* 아래에서 겹쳐 올라오는 판 */
   --shadow-card: 0 1px 2px rgba(23, 25, 40, 0.04), 0 4px 12px rgba(23, 25, 40, 0.03);
   --shadow-float: 0 12px 32px rgba(23, 25, 40, 0.12);
 }

@@ -5,6 +5,9 @@ let statusData, plans = [],
   selected = null,
   locks = new Set(),
   mode = 'real';
+// 마지막으로 보낸 추천 조건(제출 때 values() 결과). 검색 중·결과가 없을 때 결과 화면 조건 칩이 이 값을 그린다(condition-edit.js syncConditionChips).
+// 이어보기처럼 보낸 조건을 모르면 null.
+let searchConditions = null;
 
 function showPlannerPage(results, navigate = true) {
   document.body.classList.toggle('show-date-plan', results);
@@ -291,8 +294,7 @@ function toast(text, options = {}) {
   const el = $('#toast');
   const action = options.action || toast.pendingUndo || null;
   toast.pendingUndo = null;
-  // showModal() 로 연 대화상자는 최상위 층이고 바깥은 비활성(inert)이라 body 의 토스트가 그 뒤에 가려지고 읽히지도 않는다.
-  // 열린 모달이 있으면 토스트를 그 안으로 옮기고, 대화상자가 닫히면 body 로 되돌린다.
+  // 모달 창이 열려 있으면 그 안으로 옮긴다(바깥은 inert). 닫히면 body 로.
   let host = document.body;
   for (const dialog of document.querySelectorAll('dialog[open]')) {
     try {
@@ -314,6 +316,12 @@ function toast(text, options = {}) {
     }, 'toast-action');
     el.replaceChildren(label, go);
   } else el.textContent = text;
+  // 자리(redesign.css 20): 머리글 바로 아래. 창 안에서는 아래쪽, 화면 키보드가 있으면 그 위.
+  const head = host === document.body && $('body > header')?.getBoundingClientRect(),
+    vv = window.visualViewport;
+  const kb = host !== document.body && vv ? innerHeight - vv.height - vv.offsetTop : 0;
+  el.style.top = head && head.bottom > 0 ? `${Math.round(head.bottom + 12)}px` : '';
+  el.style.bottom = kb > 0 ? `${Math.round(kb + 16)}px` : '';
   $('#toast').style.display = action ? 'flex' : 'block';
   // 읽을 시간: 글 길이에 맞춰 6.5~15초(한 글자 약 0.15초). 마우스를 올리거나 포커스가 있는 동안은 닫지 않는다(WCAG 2.2.1, 2026-11-17).
   // 되돌리기 단추가 있으면 누를 시간을 넉넉히(최소 10초).
@@ -638,6 +646,8 @@ function beginPlanSearch() {
   window.syncResultsTab?.();
   selected = null;
   locks.clear();
+  searchConditions = null;
+  window.syncConditionChips?.();
   const detail = $('#plan-detail');
   detail.replaceChildren();
   $('#results').replaceChildren(detail);
@@ -645,7 +655,9 @@ function beginPlanSearch() {
   renderPlanMapCard();
   $('#results').setAttribute('aria-busy', 'true');
   $('#result-count').textContent = '새 코스를 찾고 있어요';
+  $('#result-count').hidden = false;
   const progress = $('#progress');
+  progress.classList.remove('is-quiet');
   progress.classList.add('is-searching');
   // 2026-12-25 화면 개편: 도는 표시 대신 코스가 한 곳씩 이어지는 장면(핀 → 길 → 다음 핀). 서버 단계에 따라 1 → 2 → 3 으로 나아간다
   // (plan-progress.js PlanSearch.wait 의 searchRouteStep). 그림이라 낭독하지 않는다 — 진행은 아래 안내 글(role=status)이 말한다.
@@ -750,6 +762,9 @@ form.addEventListener('submit', async e => {
       };
     mode = data.mode;
     beginPlanSearch();
+    // 검색 중에는 윗줄 조건 칩이 새 조건을 눌리지 않게 보인다. 결과가 없거나 실패해도 이 조건으로 칩이 남는다(condition-edit.js).
+    searchConditions = data;
+    window.syncConditionChips?.();
     setTab(false);
     showPlannerPage(true);
     $('#progress').append(node('p', '적용 조건: ' + FormState.summary(data), 'applied-conditions'));
@@ -764,9 +779,8 @@ form.addEventListener('submit', async e => {
     markStopEntrance();
     renderResults(result);
     renderDetail();
-    $('#progress').textContent = (plans.length ? `추천 완료 · ${plans.length}개의 일정` : (result.reasons?.[0] || '추천 조건을 확인해 주세요.')) + PlanPreview.summary();
-    // behavior 를 넘기지 않아 html 의 scroll-behavior 를 따른다(동작 줄이기 설정이면 바로 이동).
-    if (window.innerWidth < 720) $('#results').scrollIntoView();
+    // 코스가 있으면 화면 읽기에만 알린다(resultsStatus, 2026-12-29 점검 F6).
+    resultsStatus((plans.length ? `추천 완료 · ${plans.length}개의 일정` : (result.reasons?.[0] || '추천 조건을 확인해 주세요.')) + PlanPreview.summary());
   } catch (error) {
     // 이어보기·취소로 대체된 조회는 화면을 건드리지 않는다(늦게 끝난 앞 조회가 실패 안내를 덮어쓰지 않게).
     if (error.searchKind !== 'superseded') {
@@ -775,6 +789,7 @@ form.addEventListener('submit', async e => {
     }
   } finally {
     submit.disabled = false;
+    window.syncConditionChips?.();
     // 기다리는 장면은 검색 중에만 둔다(성공·실패·취소 모두). 실패 안내·완료 글은 그 자리를 덮어쓰지만 취소는 #progress 를 그대로 둔다.
     $('#progress .search-route')?.remove();
     $('#progress').classList.remove('is-searching');

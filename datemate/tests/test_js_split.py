@@ -79,7 +79,12 @@ def test_first_bundle_stays_small():
     size = sum((STATIC / name).stat().st_size for name in first)
     # 2026-12-25 4차 QA-26·27·28·30·31(코스 만들기 폼의 지역 안내·포커스·고정 줄 높이, 모두 첫 화면 폼 코드라 나중 묶음에 둘 수 없음)으로
     # 320,000 → 325,000. 새로고침 복원(QA-29)의 결과 그리기는 나중 묶음(plan-results.js restoreShownPlans)에 두었다.
-    assert size < 325_000, size
+    # 2026-12-28 iOS 느낌 개편 1차(첫 화면 하늘 sky.js 6.7KB, '언제' 시각 막대·'내 위치 찾기'·'지도에서 고르기' 단추(simple-form.js),
+    # 스크롤 상태·아래 메뉴 줄이기(header-mode.js), 길 폭 맞춤(route-scene.js), 지도 창 손잡이(location-picker.js) — 모두 첫 화면에서 바로 쓰는 코드)로
+    # 325,000 → 345,000. 원본 크기(주석 포함)이고, 실제로 받는 묶음은 주석을 뺀 bundles/index.js 다.
+    # 2026-12-29 유리 이동 표시(slide-mark.js 약 14KB — 첫 화면 폼 칩·테마 탭이 쓰는 코드라 나중 묶음에 둘 수 없음, header-mode.js 아래 메뉴 표시)로
+    # 345,000 → 365,000(바꾸기 전 344,785). 주석이 많아 실제로 받는 묶음(주석 제거)에서는 늘어난 양이 이보다 작다.
+    assert size < 365_000, size
     assert sum((STATIC / name).stat().st_size for name in later) > size
 
 
@@ -108,9 +113,12 @@ ENTRY = {
     ("app.js", "search"): ("gate", {"ExploreView"}),
     # G2 코스 추천 제출(테마 카드 '이 조건으로 바로 추천받기'·바구니도 form.requestSubmit 으로 여기를 거친다)
     # markStopEntrance(plan-detail.js): 새 코스를 처음 보일 때 장소 카드 등장 효과를 켠다(2026-12-25 화면 개편). G2·G6 둘 다 기다린 뒤 부른다.
+    # syncConditionChips(condition-edit.js, 2026-12-26 결과 화면에서 조건 바로 고치기): 검색 중·끝난 뒤 윗줄 조건 칩을 다시 그린다.
+    # G2·G6 의 finally 와 beginPlanSearch 에서 window.syncConditionChips?.() 로 부른다 — 나중 묶음이 아직이면 칩 줄도 없어 그냥 넘어간다.
+    # resultsStatus(plan-results.js, 2026-12-29 점검 F6): 완료 안내를 코스가 있으면 화면 읽기에만 남긴다. G2·G6 둘 다 기다린 뒤 부른다.
     ("app.js", "form.addEventListener('submit', async e => {"): (
         "gate",
-        RESULTS | {"FestivalPanel", "markStopEntrance"},
+        RESULTS | {"FestivalPanel", "markStopEntrance", "syncConditionChips", "resultsStatus"},
     ),
     # G3 ?plan= 직접 열기
     ("app.js", "init"): ("gate", RESULTS | {"FestivalPanel"}),
@@ -119,7 +127,10 @@ ENTRY = {
     # G9 새로고침 뒤 방금 본 결과 다시 보이기(2026-12-25 4차 QA-29): DatemateLater.need() 뒤 restoreShownPlans(plan-results.js)
     ("plan-progress.js", "PlanRestore"): ("gate", {"restoreShownPlans"}),
     # G6 남은 검색 이어보기
-    ("plan-progress.js", "resumeOnce"): ("gate", RESULTS | {"FestivalPanel", "markStopEntrance"}),
+    ("plan-progress.js", "resumeOnce"): (
+        "gate",
+        RESULTS | {"FestivalPanel", "markStopEntrance", "syncConditionChips", "resultsStatus"},
+    ),
     # G7 지도에서 고르기
     ("location-picker.js", "openLocationPicker"): (
         "gate",
@@ -129,7 +140,7 @@ ENTRY = {
     ("planning-outcomes.js", "PlanningStudy"): ("gate", {"openDialog"}),
     # gate 를 지난 뒤에만 불린다(제출 처리, resumeOnce).
     ("app.js", "values"): ("inner", {"FestivalPanel", "includedPlaces"}),
-    ("app.js", "beginPlanSearch"): ("inner", {"renderPlanMapCard"}),
+    ("app.js", "beginPlanSearch"): ("inner", {"renderPlanMapCard", "syncConditionChips"}),
     # 결과 화면·장소 정보 창(나중 묶음 코드)에서만 불린다.
     ("app.js", "rememberVerifiedMapTarget"): ("inner", {"markIdentity", "markTourHours"}),
     ("recommendation-feedback.js", "conditionDifferences"): ("inner", {"mealRescuePanel"}),

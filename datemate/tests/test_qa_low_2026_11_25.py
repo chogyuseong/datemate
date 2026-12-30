@@ -328,8 +328,9 @@ def test_copy_buttons_say_they_make_a_share_link(audit_page):
     wait_for_selected_detail(page)
     hint = page.evaluate('LINK_COPY_HINT')
     assert '24시간' in hint and '공유 링크' in hint
-    for selector, name in (('#results-bar .results-bar-copy', '일정·링크 복사'), ('.rail-kakao-copy', '카톡용 일정·링크 복사'),
-                           ('#plan-detail .kakao-copy', '카톡용 일정·링크 복사')):
+    # 2026-12-29 점검 F3: 같은 행동은 어디서나 '일정·링크 복사'(예전 지도 옆 칸·접힘 안은 '카톡용 일정·링크 복사'). 24시간 링크 안내(title)는 그대로.
+    for selector, name in (('#results-bar .results-bar-copy', '일정·링크 복사'), ('.rail-kakao-copy', '일정·링크 복사'),
+                           ('#plan-detail .kakao-copy', '일정·링크 복사')):
         button = page.locator(selector).first
         assert button.inner_text() == name, selector
         assert button.get_attribute('title') == hint, selector
@@ -369,7 +370,8 @@ def test_shared_page_shows_korean_text_when_the_connection_drops(audit_page):
     page.goto(base + url, wait_until='networkidle')
     page.locator('#shared-form').wait_for()
     page.route('**/api/shared-plan/vote', lambda route: route.abort('failed'))
-    page.locator('#shared-places select').first.select_option('yes')
+    # 2026-12-28 공유 화면 iOS 느낌 개편: 의견 고르기 칸(select)이 장소마다 단추 넷(role=group, aria-pressed)으로 바뀌어 단추를 누른다(값은 숨은 칸 input[name=장소 id]).
+    page.locator('#shared-places [role=group]').first.get_by_role('button', name='좋아요').click()
     page.get_by_role('button', name='내 의견 전달하기').click()
     page.wait_for_function(f"document.querySelector('#shared-status').textContent==={json.dumps(NETWORK_TEXT)}")
     assert 'Failed to fetch' not in page.locator('body').inner_text()

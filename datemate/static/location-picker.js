@@ -35,14 +35,18 @@ async function openLocationPicker(kind){
   if(locationMap){locationMap.remove();locationMap=null;}
   const title=kind==='origin'?'데이트할 지역':'귀가지';
   const root=openDialog(title+' 선택');
+  // 휴대폰 시트는 손잡이(openDialog)로만 끌어 닫는다.
   $('#dialog').classList.add('location-dialog');
   const content=node('div',undefined,'location-body');
   const footer=node('div',undefined,'location-footer');
   const searchForm=node('form',undefined,'location-search');
-  const label=node('label','도로명 주소 또는 지번 주소'),query=node('input');
+  // 칸 이름은 화면 읽기용(지도를 크게).
+  const label=node('label'),query=node('input');label.append(node('span','도로명 주소 또는 지번 주소','visually-hidden'));
   query.placeholder='예: 부산 해운대구 해운대로 264';query.enterKeyHint='search';query.maxLength=200;query.required=true;query.minLength=2;
   label.append(query);const searchButton=node('button','주소 검색','primary');searchForm.append(label,searchButton);
-  const message=node('p',kind==='origin'?'데이트할 지역의 주소를 검색하거나 지도에서 선택하세요. 선택한 위치가 코스의 시작 기준이 됩니다.':'주소를 검색하거나 지도를 움직여 원하는 위치를 선택하세요.','hint');message.setAttribute('role','status');
+  const message=node('p',kind==='origin'?'데이트할 지역의 주소를 검색하거나 지도에서 선택하세요. 선택한 위치가 코스의 시작 기준이 됩니다.':'주소를 검색하거나 지도를 움직여 원하는 위치를 선택하세요.','hint visually-hidden');message.setAttribute('role','status');
+  // 처음 안내는 화면 읽기용, 다음 안내(검색·오류)는 보인다(show).
+  const show=text=>{message.textContent=text;message.classList.remove('visually-hidden');};
   const results=node('div',undefined,'location-results');
   const canvas=node('div',undefined,'location-map');canvas.id='location-map';canvas.setAttribute('aria-label',title+' 선택 지도');
   const picked=node('p','위치를 선택하면 아래 버튼으로 확정할 수 있어요.','location-picked');picked.setAttribute('aria-live','polite');
@@ -68,7 +72,15 @@ async function openLocationPicker(kind){
     candidate={...candidate,name:regionSelect.value+' · 지도에서 선택',region:regionSelect.value};
     picked.textContent='선택한 위치: '+candidate.name;confirm.disabled=false;
   };
-  content.append(searchForm,message,results,canvas);
+  // 「내 위치 찾기」: 지도 오른쪽 아래 그림 + 글 알약(확대 단추·저작권 표시와 안 겹침). 찾으면 파란 점·오차 원(showMe).
+  // 지도 상자(canvas) 밖의 형제라 지도 라이브러리가 상자 안을 바꿔도 남고, 누름이 지도 누름(지도에서 선택)으로 가지 않는다.
+  const mapBox=node('div',undefined,'location-map-box'),locate=button('',()=>findMe(),'location-locate');
+  locate.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>';
+  locate.append(node('span','내 위치 찾기','location-locate-text'));locate.title='내 위치 찾기';
+  // 안내는 아래 고정 줄 맨 위 — 스크롤 영역에 두면 휴대폰에서 가려졌다(QA-43).
+  const locateStatus=node('p','','hint location-locate-status');locateStatus.setAttribute('role','status');
+  mapBox.append(canvas,locate);
+  content.append(searchForm,message,results,mapBox);
   footer.append(picked,regionBox,confirm);
   let candidate=null,marker=null,map=null,naverMap=null,naverMarker=null,regionCheck=0;
   const previous=locationState[kind]||locationState.origin||{lat:37.5665,lon:126.978};
@@ -85,7 +97,8 @@ async function openLocationPicker(kind){
     // 귀가지는 시·도를 바꾸지 않는다.
     if(kind==='origin')resolveRegion(candidate);
   }
-  async function resolveRegion(point){
+  // suffix: 이름 뒤에 붙일 말(지도 누름 ' · 지도에서 선택', 내 위치 ' · 현재 위치' — 조건 화면 현재 위치 칩과 같은 이름).
+  async function resolveRegion(point,suffix=' · 지도에서 선택'){
     const token=++regionCheck,current=()=>token===regionCheck&&canvas.isConnected&&$('#dialog').open;
     confirm.disabled=true;picked.textContent='선택한 위치의 시·도를 확인하고 있어요…';
     let data=null;
@@ -96,17 +109,72 @@ async function openLocationPicker(kind){
     }
     if(!current())return;
     if(data?.status==='ok'&&data.region){
-      candidate={...point,name:(data.label||data.region)+' · 지도에서 선택',region:data.region};
+      candidate={...point,name:(data.label||data.region)+suffix,region:data.region};
       picked.textContent='선택한 위치: '+candidate.name;confirm.disabled=false;return;
     }
     candidate={...point,region:null};
     picked.textContent=data?.message||'선택한 위치의 시·도를 확인하지 못했어요. 시·도를 직접 골라 주세요.';
     regionSelect.value='';regionBox.hidden=false;
   }
-  content.append(button('지도 중심을 선택',()=>{
+  // '지도 중심을 선택'(키보드 방법)과 짧은 안내는 아래 고정 줄 한 줄. 키보드 설명은 aria-describedby.
+  const centerButton=button('지도 중심을 선택',()=>{
     const center=naverMap?naverMap.getCenter():map?.getCenter();
     if(center)pickOnMap(naverMap?center.lat():center.lat,naverMap?center.lng():center.lng);
-  },'secondary full'),node('p','지도 클릭·터치로 선택할 수 있습니다. 키보드로 지도를 이동한 뒤 ‘지도 중심을 선택’을 사용할 수도 있어요.','hint'));
+  },'secondary location-center');
+  const tools=node('div',undefined,'location-tools'),howTo=node('p','지도를 눌러 골라도 돼요.','hint location-howto');
+  const keys=node('span','키보드로 지도를 이동한 뒤 이 단추로 지도 가운데를 고를 수 있어요.','visually-hidden');keys.id='location-center-help';
+  centerButton.setAttribute('aria-describedby',keys.id);
+  tools.append(centerButton,howTo,keys);
+  footer.prepend(tools);footer.prepend(locateStatus);
+  // 파란 점 + 오차 원(모르면 원 없음), 다시 찾으면 바꿔 그린다.
+  let meLayers=[];
+  function showMe(lat,lon,meters){
+    const blue=getComputedStyle(document.documentElement).getPropertyValue('--map-me').trim()||'#0A7AFF',known=Number.isFinite(meters)&&meters>0;
+    for(const layer of meLayers)layer.setMap?layer.setMap(null):layer.remove();
+    meLayers=[];
+    if(map){
+      if(known)meLayers.push(L.circle([lat,lon],{radius:meters,color:blue,weight:1,opacity:.5,fillColor:blue,fillOpacity:.12,interactive:false}).addTo(map));
+      meLayers.push(L.circleMarker([lat,lon],{radius:7,color:'#fff',weight:3,fillColor:blue,fillOpacity:1,interactive:false,className:'location-me'}).addTo(map));
+    }
+    if(naverMap){
+      const at=new naver.maps.LatLng(lat,lon);
+      if(known)meLayers.push(new naver.maps.Circle({map:naverMap,center:at,radius:meters,strokeColor:blue,strokeWeight:1,strokeOpacity:.5,fillColor:blue,fillOpacity:.12,clickable:false}));
+      meLayers.push(new naver.maps.Marker({map:naverMap,position:at,clickable:false,icon:{content:'<span class="location-me-dot"></span>',anchor:new naver.maps.Point(10,10)}}));
+    }
+  }
+  function moveMap(lat,lon,zoom){
+    if(map)map.setView([lat,lon],zoom,{animate:false});
+    if(naverMap){naverMap.setCenter(new naver.maps.LatLng(lat,lon));naverMap.setZoom?.(zoom);}
+  }
+  // 내 위치: 읽기·안내 글·기준값은 조건 화면의 현재 위치 칩과 같다(simple-form.js readCurrentPosition, 1km·20km).
+  // 1km 이내는 그곳을 선택, 1–20km 는 선택하되 오차를 알림, 20km 초과·정확도 모름은 지도만 옮기고 직접 누르게 한다. 확정은 아래 단추로(바로 적용하지 않는다).
+  // 출발지는 지도 누름과 같은 시·도 확인(resolveRegion)을 거치고, 귀가지는 시·도를 바꾸지 않는다. 실패하면 창 안에 알리고 앞서 고른 위치는 그대로 둔다.
+  // 찾는 동안 다른 곳을 고르거나(choose 가 regionCheck 를 올린다) 창을 닫으면 늦게 온 위치는 버린다.
+  async function findMe(){
+    if(locate.disabled)return;
+    if(!navigator.geolocation){locateStatus.textContent='이 브라우저에서는 현재 위치를 쓸 수 없어요. 주소를 검색하거나 지도를 눌러 골라 주세요.';return;}
+    // 지금 진행 중인 시·도 확인은 건드리지 않는다(실패하면 앞서 고른 위치가 그대로 남아야 한다).
+    const turn=regionCheck,current=()=>turn===regionCheck&&canvas.isConnected&&$('#dialog').open;
+    locate.disabled=true;locateStatus.textContent='내 위치를 찾고 있어요…';
+    try{
+      let position;
+      try{position=await readCurrentPosition(()=>{if(current())locateStatus.textContent=LOCATION_RETRY;});}
+      catch(error){if(current())locateStatus.textContent=error.message+' 주소를 검색하거나 지도를 눌러 골라 주세요.';return;}
+      if(!current())return;
+      const lat=position.coords.latitude,lon=position.coords.longitude,meters=Number(position.coords.accuracy),known=Number.isFinite(meters);
+      showMe(lat,lon,meters);
+      if(!known||meters>ROUGH_LIMIT_METERS){
+        moveMap(lat,lon,13);
+        locateStatus.textContent=known?`대략적인 위치예요(오차 ${distanceText(meters)}). 오차가 너무 커서 이 위치로 정하지 않고 지도만 옮겼어요. 맞는 곳을 지도를 눌러 골라 주세요.`
+          :'위치의 정확도를 알 수 없어 지도만 내 위치 근처로 옮겼어요. 맞는 곳을 지도를 눌러 골라 주세요.';
+        return;
+      }
+      choose({name:kind==='origin'?'현재 위치':'현재 위치의 '+title,lat,lon});
+      if(kind==='origin')resolveRegion(candidate,' · 현재 위치');
+      locateStatus.textContent=meters<=PRECISE_METERS?'지도를 내 위치로 옮기고 선택했어요. 맞으면 아래 단추로 정해 주세요.'
+        :`대략적인 위치예요(오차 ${distanceText(meters)}). 지도를 옮기고 선택했어요. 다르면 지도를 눌러 다시 골라 주세요.`;
+    }finally{locate.disabled=false;}
+  }
   root.append(content,footer);
   searchForm.onsubmit=async event=>{
     event.preventDefault();searchButton.disabled=true;results.replaceChildren();message.classList.remove('visually-hidden');message.textContent='주소를 검색하고 있어요…';
@@ -134,21 +202,40 @@ async function openLocationPicker(kind){
     if(!canvas.isConnected||!$('#dialog').open)return;
     naverMap=new naver.maps.Map(canvas,{center:new naver.maps.LatLng(previous.lat,previous.lon),zoom:15});
     naver.maps.Event.addListener(naverMap,'click',event=>pickOnMap(event.coord.lat(),event.coord.lng()));
-  }catch{message.textContent='네이버 지도에 연결하지 못해 OpenStreetMap 지도를 사용합니다.';}}
+  }catch{show('네이버 지도에 연결하지 못해 OpenStreetMap 지도를 사용합니다.');}}
   // 공개 지도(Leaflet)는 여기서 처음 불러온다. 받지 못하면 지도 없이 주소 검색만 쓴다.
-  if(!naverMap&&!await loadLeaflet().then(()=>true,()=>false))message.textContent='지도를 불러오지 못했어요. 주소 검색을 이용해 주세요.';
+  if(!naverMap&&!await loadLeaflet().then(()=>true,()=>false)){
+    show('지도를 불러오지 못했어요. 주소 검색을 이용해 주세요.');
+    // 지도가 없으면 내 위치 단추를 지도 자리 대신 아래 줄에 둔다(위치 선택은 그대로 된다).
+    locate.classList.add('is-inline');centerButton.before(locate);
+  }
   else if(!naverMap&&canvas.isConnected&&$('#dialog').open){
     map=L.map(canvas,{scrollWheelZoom:false,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([previous.lat,previous.lon],15);locationMap=map;
     const credit=document.createElement('a');credit.href='https://www.openstreetmap.org/copyright';credit.target='_blank';credit.rel='noopener';credit.textContent=statusData?.map_tile_attribution||'© OpenStreetMap contributors';
     const tiles=L.tileLayer(statusData?.map_tile_url||'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:credit.outerHTML}).addTo(map);
-    tiles.on('tileerror',()=>{message.textContent='지도 이미지를 불러오지 못했습니다. 네트워크를 확인하거나 주소 검색을 이용하세요.';});
+    tiles.on('tileerror',()=>show('지도 이미지를 불러오지 못했습니다. 네트워크를 확인하거나 주소 검색을 이용하세요.'));
     map.on('click',event=>pickOnMap(event.latlng.lat,event.latlng.lng));
     requestAnimationFrame(()=>{if(locationMap===map&&canvas.isConnected&&$('#dialog').open)map.invalidateSize();});
   }
   if(locationState[kind])choose(locationState[kind],false);
-  if(statusData&&!statusData.geocoding_available)message.textContent='주소 검색은 네이버 Maps 키 설정 후 사용할 수 있습니다. 지금은 지도에서 선택해 주세요.';
+  if(statusData&&!statusData.geocoding_available)show('주소 검색은 네이버 Maps 키 설정 후 사용할 수 있습니다. 지금은 지도에서 선택해 주세요.');
 }
 
+// 시트 손잡이(한 번만): 110px 넘게 끌어 내리면 닫는다. 보이기는 CSS(.sheet-grab).
+function addSheetGrab(dialog){
+  if(dialog.querySelector(':scope > .sheet-grab'))return;
+  const grab=node('div',undefined,'sheet-grab');grab.setAttribute('aria-hidden','true');
+  let from=null;
+  grab.addEventListener('pointerdown',event=>{from=event.clientY;grab.setPointerCapture(event.pointerId);dialog.classList.add('is-dragging');});
+  grab.addEventListener('pointermove',event=>{if(from!==null)dialog.style.transform=`translateY(${Math.max(0,event.clientY-from)}px)`;});
+  const end=event=>{
+    if(from===null)return;
+    const moved=event.clientY-from;from=null;dialog.classList.remove('is-dragging');dialog.style.transform='';
+    if(event.type==='pointerup'&&moved>110)dialog.close();
+  };
+  grab.addEventListener('pointerup',end);grab.addEventListener('pointercancel',end);
+  dialog.prepend(grab);
+}
 document.getElementById('dialog').addEventListener('close',()=>{
   document.getElementById('dialog').classList.remove('location-dialog');
   if(locationMap){locationMap.remove();locationMap=null;}
