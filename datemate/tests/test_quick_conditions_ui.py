@@ -338,6 +338,21 @@ def test_last_conditions_repeat_and_privacy_delete(server):
         assert page.locator('.last-conditions').is_hidden()
 
 
+@pytest.mark.parametrize('clock, day', [('12:59', DAY), ('13:00', '2026-11-14')])
+def test_last_conditions_hint_matches_the_date_it_uses(server, clock, day):
+    """안내 글('오늘 … 시작 시각이 지났으면 내일')과 실제로 보내는 방문일이 같다."""
+    saved = {'region': '제주', 'origin': {'name': '제주 애월 한담해변 지역 중심', 'lat': 33.4621, 'lon': 126.3104},
+             'start': '13:00', 'end': '19:00', 'budget': 450000, 'people': 3, 'count': 3, 'transport': 'transit'}
+    with opened(server, clock=clock) as (page, _):
+        bodies = intercept_jobs(page)
+        page.evaluate('([key,value])=>localStorage.setItem(key,JSON.stringify(value))', [STORE_KEY, saved])
+        load(page, server)
+        hint = page.locator('.last-conditions .hint').inner_text()
+        assert hint == '오늘 날짜로 바로 추천해요. 시작 시각이 지났으면 내일로 맞춰요. 조건을 바꾸려면 아래에서 고르세요.'
+        page.locator('.last-conditions .again-button').click()
+        assert wait_job(page, bodies, 1)['visit_date'] == day
+
+
 def test_area_chip_pressed_before_status_loads_is_applied_when_ready(server):
     with opened(server) as (page, _):
         # 서버 상태 요청을 붙잡아 두어, 화면은 떴지만 아직 준비되지 않은 구간을 만든다.
