@@ -310,6 +310,17 @@ def test_last_conditions_repeat_and_privacy_delete(server):
         assert again.inner_text().replace('\n', ' ') == '지난번처럼 추천 제주 애월 한담해변 · 13:00–19:00 · 3명 · 45만 원 · 3곳 · 대중교통'
         first = page.evaluate('document.querySelector("#conditions").firstElementChild.nextElementSibling.className')
         assert first == 'last-conditions'
+        # 단추와 안내 글은 카드 가장자리에 붙지 않고 아래 묶음의 글과 같은 세로선에서 시작한다(카드 안쪽 여백은 0).
+        for width in (320, 390, 1280):
+            page.set_viewport_size({'width': width, 'height': 900})
+            gaps = page.evaluate("""()=>{
+              const box=s=>document.querySelector(s).getBoundingClientRect(),card=box('#conditions');
+              const sides=['.last-conditions .again-button','.last-conditions .hint'].flatMap(s=>[box(s).left-card.left,card.right-box(s).right]);
+              const summary=document.querySelector('#conditions details.simple-dream>summary');
+              return {sides,line:summary.getBoundingClientRect().left+parseFloat(getComputedStyle(summary).paddingLeft)-card.left};
+            }""")
+            assert gaps['line'] >= 16 and all(abs(side - gaps['line']) <= 1 for side in gaps['sides']), (width, gaps)
+        page.set_viewport_size({'width': 390, 'height': 900})
         again.click()
         body = wait_job(page, bodies, 3)
         assert body['region'] == '제주' and body['origin']['name'] == '제주 애월 한담해변 지역 중심'
