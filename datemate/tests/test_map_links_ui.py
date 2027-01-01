@@ -58,3 +58,65 @@ def test_media_identity_updates_real_leisure_map_button_and_popup(audit_page):
     opened=popup.value;opened.wait_for_load_state('domcontentloaded')
     assert opened.url=='https://map.naver.com/p/entry/place/12345'
     opened.close()
+
+
+# 2027-01-01 점검 QA-47: 해운대 가게의 '네이버 지도 보기'가 '서울 해운대구 부산'을 찾았다. 서울이 아닌 시·도의 주소를 주소 시작으로 알아보지 못해
+# 바른 검색어('부산 해운대구 가게')를 '이름 + 주소'로 잘못 읽고, 지역을 모르니 서울을 붙였다. 17개 시·도 모두 '지역 + (시·군) + 구 + 가게 이름'이다.
+# 구가 없는 시·군은 시·군 이름을 넣고('경북 경주'), 구가 있는 시는 시와 구를 함께 넣는다(경북 포항 남구·북구처럼 같은 도 안에 같은 구 이름이 있다).
+REGION_CASES = [
+    ('서울', '서울특별시 성동구 성수동 1', '서울 성동구 가게이름'),
+    ('부산', '부산광역시 해운대구 우동 1', '부산 해운대구 가게이름'),
+    ('대구', '대구광역시 중구 동성로 1', '대구 중구 가게이름'),
+    ('인천', '인천광역시 중구 개항로 1', '인천 중구 가게이름'),
+    ('광주', '광주광역시 동구 충장로 1', '광주 동구 가게이름'),
+    ('대전', '대전광역시 중구 은행동 1', '대전 중구 가게이름'),
+    ('울산', '울산광역시 남구 삼산로 1', '울산 남구 가게이름'),
+    ('세종', '세종특별자치시 한누리대로 1', '세종 가게이름'),
+    ('경기', '경기도 수원시 팔달구 행궁로 1', '경기 수원 팔달구 가게이름'),
+    ('강원', '강원특별자치도 강릉시 창해로 1', '강원 강릉 가게이름'),
+    ('충북', '충청북도 청주시 상당구 성안로 1', '충북 청주 상당구 가게이름'),
+    ('충남', '충청남도 천안시 동남구 만남로 1', '충남 천안 동남구 가게이름'),
+    ('전북', '전북특별자치도 전주시 완산구 태조로 1', '전북 전주 완산구 가게이름'),
+    ('전남', '전라남도 여수시 중앙로 1', '전남 여수 가게이름'),
+    ('경북', '경상북도 경주시 포석로 1', '경북 경주 가게이름'),
+    ('경남', '경상남도 창원시 성산구 용지로 1', '경남 창원 성산구 가게이름'),
+    ('제주', '제주특별자치도 제주시 연동 1', '제주 제주시 가게이름'),
+]
+SEARCH_PATH = 'u=>decodeURIComponent(new URL(u).pathname.split("/p/search/")[1])'
+
+
+def test_map_links_keep_region_district_and_name_in_all_17_regions(audit_page):
+    page, base, errors = audit_page
+    assert len({region for region, _, _ in REGION_CASES}) == 17
+    for region, address, query in REGION_CASES:
+        place = {'id': 'map-' + region, 'name': '가게이름', 'region': region, 'address': address}
+        result = page.evaluate("p=>({query:placeMapQuery(p),url:placeMapUrl(p),href:placeMapLink('지도',p).href})", place)
+        assert result['query'] == query, region
+        # 이미 바른 검색어는 링크를 만들 때(normalizeLink) 다시 바꾸지 않는다.
+        assert page.evaluate(SEARCH_PATH, result['href']) == query, region
+        assert result['href'] == result['url'], region
+        # 지역 칸 없이 주소만 있어도 같다.
+        assert page.evaluate('p=>placeMapQuery(p)', {'name': '가게이름', 'address': address}) == query, region
+        # 서버가 만든 '이름 + 주소' 링크(app/menus.py map_menu_link, app/search_address_text.py place_query)도 같은 검색어로 고친다.
+        legacy = page.evaluate("t=>normalizeLink('https://map.naver.com/p/search/'+encodeURIComponent(t))", '가게이름 ' + address)
+        assert page.evaluate(SEARCH_PATH, legacy) == query, region
+
+
+def test_map_links_outside_seoul_edge_cases(audit_page):
+    page, base, errors = audit_page
+    cases = [
+        # 메뉴 링크(점검에서 본 것): '서울 남구 맘스터치삼산현대점 울산광역시'가 되던 것.
+        ('맘스터치삼산현대점 울산광역시 남구 삼산로 123', '울산 남구 맘스터치삼산현대점'),
+        # 이름에 시·도와 비슷한 낱말('대구탕')이 있어도 주소의 시·도를 찾는다.
+        ('대구탕 명가 부산광역시 해운대구 우동 1', '부산 해운대구 대구탕 명가'),
+        # 같은 도 안에 같은 구 이름: 시를 함께 넣는다. 군은 '군'을 뗀다.
+        ('바다식당 경상북도 포항시 남구 해도동 1', '경북 포항 남구 바다식당'),
+        ('서피비치 강원특별자치도 양양군 현남면 1', '강원 양양 서피비치'),
+    ]
+    for raw, query in cases:
+        href = page.evaluate("t=>normalizeLink('https://map.naver.com/p/search/'+encodeURIComponent(t))", raw)
+        assert page.evaluate(SEARCH_PATH, href) == query, raw
+    # 시·도로 시작하는 바른 검색어와 주소가 아닌 검색어는 그대로 둔다.
+    for kept in ('부산 해운대구 대구탕 명가', '경북 경주 리밋', '부산 데이트 장소', '성수 카페'):
+        href = page.evaluate("t=>normalizeLink('https://map.naver.com/p/search/'+encodeURIComponent(t))", kept)
+        assert page.evaluate(SEARCH_PATH, href) == kept

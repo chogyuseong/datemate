@@ -62,7 +62,7 @@ function courseComparisonNotes(items){
       else if(a0===b0&&a1===b1)parts.push('비용 범위가 같아요');
       else parts.push('비용 범위가 코스 1과 겹쳐 어느 쪽이 싼지 단정할 수 없어요');
     }
-    if((p.unknown||[]).some(u=>!u.includes('교통'))||(base.unknown||[]).some(u=>!u.includes('교통')))parts.push('미확인 비용이 있어 빠진 금액이 있어요');
+    if(unknownCosts(p).some(u=>!u.includes('교통'))||unknownCosts(base).some(u=>!u.includes('교통')))parts.push('미확인 비용이 있어 빠진 금액이 있어요');
     const wa=walk(base),wb=walk(p);
     if(wa===null||wb===null)parts.push('도보 시간을 모르는 코스가 있어 도보는 비교하지 않았어요');
     else parts.push(wa===wb?'도보 시간이 같아요':wb<wa?`도보 ${wa-wb}분 적어요`:`도보 ${wb-wa}분 많아요`);

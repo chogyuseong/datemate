@@ -102,9 +102,16 @@ function streetAddressText(value) {
   return district ? district[0] : '';
 }
 
+// 검색어에서 주소가 시작하는 자리. 시·도 낱말(REGION_ALIASES — 서울만이 아니라 17개 시·도의 모든 이름) 뒤에 낱말이 더 있으면 거기서 시작한다.
+// 2027-01-01 점검 QA-47: 전에는 서울과 '○○구'만 알아 '부산 해운대구 가게'를 '부산(이름) + 해운대구 가게(주소)'로 읽고 서울을 붙였다.
+// 시·도 낱말이 없을 때만 예전처럼 '○○구'에서 시작한다(시·도 없이 구부터 적은 옛 주소).
 function addressStart(text) {
-  const city = text.match(/(?:^|\s)(?:서울특별시|서울시|서울)\s+/);
-  if (city) return city.index + (text[city.index] === ' ' ? 1 : 0);
+  const words = text.split(' ');
+  let at = 0;
+  for (let i = 0; i < words.length - 1; i++) {
+    if (REGION_ALIASES[words[i]]) return at;
+    at += words[i].length + 1;
+  }
   const district = text.match(/(?:^|\s)[가-힣]+구\s+/);
   return district ? district.index + (text[district.index] === ' ' ? 1 : 0) : -1;
 }
@@ -146,13 +153,28 @@ function regionFromAddress(address) {
   return REGION_ALIASES[String(address || '').trim().split(' ')[0]] || null;
 }
 
+// 시·도 다음의 시·군과 구(2027-01-01 점검 QA-47). '부산광역시 해운대구' → ['해운대구'], '경상북도 경주시' → ['경주'], '경기도 수원시 팔달구' → ['수원', '팔달구'].
+// 시·군은 '시'·'군'을 떼고('경북 경주'), 떼면 시·도 이름과 같아지면 그대로 둔다('제주 제주시'). 구가 있는 시는 시와 구를 함께 넣는다 —
+// 같은 도 안에 같은 구 이름이 있다(경북 포항 남구·북구). 시·도 없이 구부터 적은 주소는 그 구만.
+function addressArea(address, region) {
+  const words = address.split(' '),
+    area = [];
+  let i = REGION_ALIASES[words[0]] ? 1 : 0;
+  const city = /^([가-힣]{2,})[시군]$/.exec(words[i] || '');
+  if (city) {
+    area.push(city[1] === region ? words[i] : city[1]);
+    i += 1;
+  }
+  if (/^[가-힣]+구$/.test(words[i] || '')) area.push(words[i]);
+  return area;
+}
+
 function placeMapQuery(place) {
   const name = cleanPlaceText(place.name),
     address = cleanPlaceText(place.address);
-  const district = address.match(/(?:^|\s)([가-힣]+구)(?=\s|$)/);
   // 지역 정보가 전혀 없는 장소는 기존 서울 수집 자료뿐이므로 서울로 본다.
   const region = REGION_ALIASES[place.region] || regionFromAddress(address) || '서울';
-  return [region, district?.[1], name].filter(Boolean).join(' ');
+  return [region, ...addressArea(address, region), name].filter(Boolean).join(' ');
 }
 
 const verifiedMapTargets = new Map();
@@ -729,6 +751,19 @@ form.addEventListener('submit', async e => {
   if (submit.disabled) return;
   try {
     submit.disabled = true;
+    // 2027-01-01 점검 QA-55: 서버 없이 알 수 있는 것(출발지·귀가지, 서버가 쉬는 동안에는 칸 검사·시간 순서)은 기다리기 전에 먼저 알린다.
+    // 전에는 '준비되면 바로 코스를 찾을게요' 뒤 몇 초 지나서야 '지역을 골라 주세요'가 나왔다. 아래(기다린 뒤)의 같은 검사는 그대로 둔다.
+    // 서버를 기다리는 동안 누른 동네(simple-form.js whenReady)는 준비된 뒤 적용되므로 그때는 출발지를 묻지 않는다.
+    if (!window.PlanSteps?.areaPending?.()) selectedLocation('origin');
+    if (form.elements.return_home?.checked) selectedLocation('home');
+    if (ServerWake.waiting) {
+      if (!form.reportValidity()) return;
+      if (timeRangeInvalid()) {
+        toast(TIME_RANGE_TEXT);
+        form.elements.end.focus();
+        return;
+      }
+    }
     // 서버가 아직 켜지는 중이면 실패로 끝내지 않고 준비될 때까지 기다렸다가 이어 간다.
     if (ServerWake.waiting) {
       toast('서버를 준비하고 있어요. 준비되면 바로 코스를 찾을게요.');

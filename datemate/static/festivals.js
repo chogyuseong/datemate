@@ -58,9 +58,21 @@ const FestivalPanel = {
     this.updateChosen(conditions);
     this.mapItems = [];
     this.refreshMaps();
-    this.request(conditions, generation).catch(() => {
-      if (generation === this.generation) this.status('축제 자료에 연결하지 못했어요. 코스 추천에는 영향이 없어요.');
-    });
+    this.request(conditions, generation).catch(() => this.failed(conditions, generation));
+  },
+  // 2027-01-01 점검 QA-46: 자료를 받지 못했을 때만 '다시 불러오기'를 둔다(정말 축제가 없는 날의 '없음'과 섞지 않는다).
+  // 누를 때 한 번만 다시 부르고, 저절로 되풀이해 부르지 않는다(관광공사 하루 호출 한도).
+  failed(conditions, generation) {
+    if (generation !== this.generation) return;
+    this.status('축제 자료에 연결하지 못했어요. 코스 추천에는 영향이 없어요.');
+    // 공유 화면(shared.html)에는 app.js 의 button() 이 없어 직접 만든다.
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'secondary festival-retry';
+    retry.textContent = '다시 불러오기';
+    retry.setAttribute('aria-label', '축제 다시 불러오기');
+    retry.addEventListener('click', () => this.load(conditions));
+    document.getElementById('festival-results').replaceChildren(retry);
   },
   matches(conditions) {
     const chosen = this.chosen,
@@ -425,8 +437,12 @@ const FestivalPanel = {
       timeout: 90000
     });
     if (generation !== this.generation) return;
+    if (data.status === 'key_missing') {
+      this.status('축제 자료 키가 설정되지 않아 축제를 표시할 수 없어요. 코스 추천은 그대로 이용할 수 있어요.');
+      return;
+    }
     if (data.status !== 'available') {
-      this.status(data.status === 'key_missing' ? '축제 자료 키가 설정되지 않아 축제를 표시할 수 없어요. 코스 추천은 그대로 이용할 수 있어요.' : '축제 자료에 연결하지 못했어요. 코스 추천에는 영향이 없어요.');
+      this.failed(conditions, generation);
       return;
     }
     let festivals = Array.isArray(data.festivals) ? data.festivals : [];

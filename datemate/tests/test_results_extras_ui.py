@@ -283,3 +283,38 @@ def test_blog_panel_empty_and_error_states(audit_page):
     page.wait_for_function('document.querySelector(".timeline-card .place-blog-content").textContent.includes("관련 후기를 찾지 못했어요")')
     assert content.locator('.blog-state').count() == 1 and content.get_attribute('aria-busy') == 'false'
     assert '블로그 글을 찾지 못했어요.' in content.inner_text()
+
+
+# 2027-01-01 점검 QA-52: 사진 크게 보기의 제목 줄(.photo-viewer-top)에 대화상자 닫기 자리(shell.css .dialog-top, position:absolute)가 함께 걸려
+# 제목이 사진 위에 떠서 사진에 묻혔다. 제목 줄은 사진 위쪽에 따로 있고 사진을 가리지 않는다. 다른 대화상자(#dialog)의 닫기 단추 자리는 그대로다.
+@pytest.mark.parametrize('width', [390, 500, 1440])
+def test_photo_viewer_title_sits_above_the_photo_and_other_dialogs_keep_their_close_button(audit_page, width):
+    page, base, errors = audit_page
+    page.set_viewport_size({'width': width, 'height': 900})
+    # 장소 정보 대화상자(#dialog)의 닫기 단추: 오른쪽 위 고정 자리(absolute · top 12px(720px 이하 16px) · right 14px).
+    page.evaluate("openDialog('닫기 자리 확인')")
+    close = page.evaluate("""(()=>{const top=document.querySelector('#dialog .dialog-top'),d=document.querySelector('#dialog').getBoundingClientRect(),
+      b=top.querySelector('button').getBoundingClientRect(),s=getComputedStyle(top);
+      return {position:s.position,top:Math.round(b.top-d.top),right:Math.round(d.right-b.right),height:b.height};})()""")
+    assert close['position'] == 'absolute' and close['right'] == 14 and close['top'] == (16 if width <= 720 else 12), close
+    page.evaluate("document.querySelector('#dialog').close()")
+    mount_photo_routes(page, base)
+    page.get_by_role('button', name='장소 둘러보기', exact=True).click()
+    card = page.locator('#catalog .place-card').first
+    opener = card.get_by_role('button', name='사진 큰보기 카페 사진 1 크게 보기', exact=True)
+    opener.wait_for()
+    opener.click()
+    page.wait_for_function("(()=>{const i=document.querySelector('#photo-viewer img');return !i.hidden&&i.complete&&i.naturalWidth===400})()")
+    boxes = page.evaluate("""(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),v=r('#photo-viewer'),t=r('#photo-viewer .photo-viewer-top'),
+      h=r('#photo-viewer h2'),c=r('#photo-viewer .photo-viewer-close'),f=r('#photo-viewer .photo-viewer-frame');
+      return {position:getComputedStyle(document.querySelector('#photo-viewer .photo-viewer-top')).position,
+              viewer:{left:v.left,right:v.right,top:v.top},top:{left:t.left,right:t.right,bottom:t.bottom},title:{top:h.top,bottom:h.bottom,left:h.left,right:h.right},
+              close:{top:c.top,bottom:c.bottom,left:c.left,right:c.right,height:c.height},frame:{top:f.top}};})()""")
+    assert boxes['position'] != 'absolute', boxes
+    # 제목·닫기는 사진 칸보다 위에 있고(겹치지 않음), 제목 줄은 창 폭 그대로다.
+    assert boxes['title']['bottom'] <= boxes['frame']['top'] and boxes['close']['bottom'] <= boxes['frame']['top'], boxes
+    assert boxes['top']['left'] - boxes['viewer']['left'] < 2 and boxes['viewer']['right'] - boxes['top']['right'] < 2, boxes
+    assert boxes['title']['right'] <= boxes['close']['left'] and boxes['close']['height'] >= 44, boxes
+    assert page.locator('#photo-viewer h2').inner_text() == '사진 큰보기 카페 사진'
+    assert no_overflow(page)
+    page.keyboard.press('Escape')

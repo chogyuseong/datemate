@@ -167,3 +167,34 @@ def test_original_items_only_strip_highlight_tags():
     rows = naver_local.original_items([local('<b>성수</b> 카페 &lt;본점&gt;', '서울특별시 성동구 연무장길 1', link='javascript:alert(1)'), 'bad'])
     assert rows == [dict(title='성수 카페 <본점>', category='카페,디저트', road_address='서울특별시 성동구 연무장길 1', address='', description='',
                          telephone='', link=None, map_url='https://map.naver.com/p/search/' + __import__('urllib.parse').parse.quote('성수 카페 <본점> 서울특별시 성동구 연무장길 1'))]
+
+
+# 2027-01-01 점검 QA-53: 너비 500 에서 '장소 둘러보기'로 들어가면 큰 제목('데이트 장소 둘러보기')의 위쪽이 머리글 아래 붙는 줄에 가려졌다.
+# 들어간 뒤 큰 제목은 머리글과 현재 구역 줄(.section-indicator) 아래에 온전히 보인다.
+from test_functional_audit import audit_page  # noqa: E402,F401
+
+SETTLE = """()=>new Promise(r=>{let last=scrollY,n=0;const f=()=>{if(scrollY===last){if(++n>8)return r();}else{n=0;last=scrollY;}
+  requestAnimationFrame(f);};requestAnimationFrame(f);})"""
+COVER = """()=>{const h=document.querySelector('#explore-section h2').getBoundingClientRect();
+  const bars=[...document.querySelectorAll('body > header, .section-indicator.is-visible')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden')
+    .map(e=>e.getBoundingClientRect().bottom);
+  return {top:h.top,bottom:h.bottom,covered:Math.max(0,...bars),y:scrollY};}"""
+
+
+@pytest.mark.parametrize('width,start', [(500, 0), (500, 1200), (390, 1200), (768, 1200), (1366, 1200)])
+def test_explore_heading_is_not_hidden_under_the_top_bars(audit_page, width, start):
+    page, base, errors = audit_page
+    page.set_viewport_size({'width': width, 'height': 900})
+    page.route('**/api/explore?*', lambda route: route.fulfill(json={'places': [], 'total': 0, 'has_more': False, 'region': '부산',
+                                                                     'activity': '', 'message': ''}))
+    page.evaluate('y=>scrollTo(0,y)', start)
+    page.evaluate(SETTLE)
+    page.locator('#nav-explore').click()
+    page.wait_for_function("document.body.classList.contains('show-explore')")
+    page.wait_for_timeout(400)
+    page.evaluate(SETTLE)
+    # 현재 구역 줄은 스크롤 때 다시 정한다. 스크롤이 일지 않은 경우(처음부터 맨 위)도 같은 판정을 받게 한 번 알린다.
+    page.evaluate("dispatchEvent(new Event('scroll'))")
+    page.wait_for_timeout(300)
+    box = page.evaluate(COVER)
+    assert box['top'] >= box['covered'] - 1, (width, start, box)

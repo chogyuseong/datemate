@@ -84,7 +84,11 @@ def test_first_bundle_stays_small():
     # 325,000 → 345,000. 원본 크기(주석 포함)이고, 실제로 받는 묶음은 주석을 뺀 bundles/index.js 다.
     # 2026-12-29 유리 이동 표시(slide-mark.js 약 14KB — 첫 화면 폼 칩·테마 탭이 쓰는 코드라 나중 묶음에 둘 수 없음, header-mode.js 아래 메뉴 표시)로
     # 345,000 → 365,000(바꾸기 전 344,785). 주석이 많아 실제로 받는 묶음(주석 제거)에서는 늘어난 양이 이보다 작다.
-    assert size < 365_000, size
+    # 2027-01-01 점검 1단계: '지난번처럼 추천'이 단추에 적힌 조건만 쓰기(QA-50, simple-form.js — 첫 화면 단추), 탭을 닫았다 연 뒤 '추천 결과'로
+    # 기억한 코스 다시 열기(QA-49, plan-progress.js PlanMemory · header-mode.js — 첫 화면 메뉴가 읽는다), 17개 시·도 지도 검색어(QA-47, app.js)로
+    # 365,000 → 372,000(LF 기준 바꾸기 전 360,951 · 뒤 369,312). 다시 받아 그리는 코드는 나중 묶음(plan-results.js showRememberedPlans)에 두었다.
+    # Windows 작업 사본(CRLF)은 줄 수만큼 더 커서 바꾸기 전에도 366,180 으로 이 상한을 넘었다 — 기준은 CI(Linux, LF)다.
+    assert size < 372_000, size
     assert sum((STATIC / name).stat().st_size for name in later) > size
 
 
@@ -126,6 +130,8 @@ ENTRY = {
     ("app.js", "form.elements.mode.addEventListener('change', ()"): ("gate", RESULTS),
     # G9 새로고침 뒤 방금 본 결과 다시 보이기(2026-12-25 4차 QA-29): DatemateLater.need() 뒤 restoreShownPlans(plan-results.js)
     ("plan-progress.js", "PlanRestore"): ("gate", {"restoreShownPlans"}),
+    # G9-2 탭을 닫았다 연 뒤 '추천 결과'로 기억한 코스 다시 열기(2027-01-01 QA-49): DatemateLater.need() 뒤 showRememberedPlans(plan-results.js)
+    ("plan-progress.js", "reopenLastPlans"): ("gate", {"showRememberedPlans"}),
     # G6 남은 검색 이어보기
     ("plan-progress.js", "resumeOnce"): (
         "gate",

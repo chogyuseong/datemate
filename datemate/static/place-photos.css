@@ -52,7 +52,9 @@
 .place-photo .photo-open { display:block; width:100%; min-height:0; margin:0; padding:0; border:0!important; border-radius:0; background:none!important; box-shadow:none!important; cursor:zoom-in; color:inherit; font:inherit; }
 .place-photo .photo-open:focus-visible { outline:3px solid var(--night); outline-offset:2px; }
 .photo-viewer { width:min(1100px,calc(100vw - 32px)); max-width:none; max-height:calc(100dvh - 32px); margin:auto; padding:0; overflow:auto; box-sizing:border-box; }
-.photo-viewer-top { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 12px; }
+/* 제목 줄은 사진 위에 따로 둔다. 닫기 단추 모양을 나누려고 붙인 .dialog-top 의 위치(shell.css, #dialog 오른쪽 위 absolute)는 여기서 풀어
+   제목이 사진 위에 떠 묻히지 않게 한다(2027-01-01 점검 QA-52). #dialog 의 닫기 자리는 그대로. */
+.photo-viewer .photo-viewer-top { position:static; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 12px; }
 .photo-viewer-top h2 { margin:0; font-size:16px; line-height:1.5; min-width:0; overflow-wrap:anywhere; }
 .photo-viewer-close { flex:none; min-width:44px; min-height:44px; font-size:16px; }
 .photo-viewer .photo-viewer-figure { margin:0; padding:12px; }

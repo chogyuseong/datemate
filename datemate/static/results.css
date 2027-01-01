@@ -611,6 +611,8 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
 /* 카드 격자: 칸 폭 250px 이상(화면이 더 좁으면 한 칸). */
 #festival-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr)); gap:1rem; margin-top:1rem; }
 #festival-more { margin-top:1rem; }
+/* 축제 자료를 받지 못했을 때만 보이는 '다시 불러오기'(festivals.js failed, 2027-01-01 QA-46). 격자 한 칸을 다 채우지 않는다. */
+#festival-results > .festival-retry { justify-self:start; min-height:44px; }
 .festival-card { display:grid; gap:.35rem; min-width:0; padding:1rem; overflow-wrap:anywhere; border:1px solid var(--line); border-radius:10px; background:#fff; box-shadow:none; }
 /* 고른 축제: 밤색 테두리 고리 + '선택한 축제' 꼬리표(색만으로 알리지 않는다). 같은 명시도의 .festival-card 보다 뒤에 있어야 한다. */
 .festival-chosen { box-shadow:0 0 0 2px var(--night); }
@@ -797,6 +799,9 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
    남겨 둔 것: 카드 안 사진(.catalog .place-photo*)은 사진 단계, 화면 전환(body.show-explore …)은 5-4, readability.css 의 main :is(.place-card,…) 글. */
 
 #explore-section { padding-top:28px; scroll-margin-top:0; }
+/* 2027-01-01 점검 QA-53: 800px 이하에서 맨 위에 있을 때 큰 제목(88px 안팎)이 현재 구역 줄(section-indicator.js — 머리글 아래 약 38px, 판정선은 그 아래 +8px)
+   안에 들어 줄이 나타나 제목 위쪽을 덮었다(스크롤 여백 문제가 아니었다 — 이미 맨 위라 더 올라갈 수 없다). 줄 높이 + 판정 여유만큼 위 여백을 둔다. */
+@media(max-width:800px) { #explore-section { padding-top:56px; } }
 .explore-controls { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:24px 0; }
 .explore-controls>p { flex-basis:100%; margin:0; }
 /* 격자: 1001px 이상 3칸, 1000px 이하 2칸, 600px 이하 1칸 */

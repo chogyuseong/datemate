@@ -539,3 +539,37 @@ def test_play_theme_prefers_play_venues_over_markets(api, monkeypatch):
     assert any(intent_discovery.is_play(p) for p in first) and not any('시장' in p['name'] for p in first), names
     assert sum(any('시장' in n for n in course) for course in names) <= 1, names
     assert all(sum('시장' in n for n in course) <= 1 for course in names), names
+
+
+# 2027-01-01 점검 QA-46: 울산 코스가 관광지 없이 상가정보 가게로만 짜였는데 화면에 그 말이 없었다.
+# 관광공사 목록을 '받지 못한' 채 짠 코스에만 한 번 알린다. 관광공사가 답했는데 0곳인 것('정말 없음')에는 알리지 않는다.
+TOUR_MISSING = '오늘은 한국관광공사 관광지 자료를 받지 못해 그 자료 없이 코스를 짰어요.'
+
+
+def stores_only(box):
+    busan(box)
+    box['tour'] = []
+
+
+@pytest.mark.parametrize('answer, notice', [
+    ({'responseTime': '2027-01-01', 'resultCode': '22', 'resultMsg': 'LIMITED'}, True),   # 200 으로 온 한도 초과
+    (None, False),                                                                        # 정상 답 0곳
+])
+def test_course_without_tour_data_says_so_only_when_the_data_did_not_arrive(api, monkeypatch, answer, notice):
+    from app.recommendation_service import generate
+    stores_only(api)
+    monkeypatch.setattr('app.catalog._places', lambda *a, **k: public_places.candidates())
+    if answer:
+        api['answer']['tour_district'] = answer
+    result = generate(conditions(), naver_cache.current_owner())
+    assert result['plans'], result.get('reasons')
+    assert all(not p['id'].startswith('public:tour-') for plan in result['plans'] for p in plan['places'])
+    assert [plan.get('source_notice') for plan in result['plans']] == [TOUR_MISSING if notice else None] * len(result['plans'])
+
+
+def test_course_with_tour_places_needs_no_missing_data_notice(api, monkeypatch):
+    from app.recommendation_service import generate
+    busan(api)
+    monkeypatch.setattr('app.catalog._places', lambda *a, **k: public_places.candidates())
+    result = generate(conditions(), naver_cache.current_owner())
+    assert result['plans'] and not any(plan.get('source_notice') for plan in result['plans'])

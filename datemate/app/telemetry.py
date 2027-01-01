@@ -224,6 +224,8 @@ def naver_session():
 
 
 PUBLIC_DATA_HOST = "apis.data.go.kr"
+# 한국관광공사(TourAPI)의 제공자 이름. observed_http 가 이 제공자의 응답 본문까지 보고 실패를 센다.
+TOUR_PROVIDER = PUBLIC_DATA_HOST + "/B551011"
 
 
 def provider_of(url):
@@ -256,8 +258,26 @@ def observed_http(call, url, hold_slot=True, **kwargs):
             from .naver_cache import count_call
 
             count_call()
-        response = call(url, **kwargs)
-        state["failed"] = response.status_code >= 400
+        tour = provider_of(url) == TOUR_PROVIDER
+        try:
+            response = call(url, **kwargs)
+        except Exception as error:
+            if tour:
+                # 연결이 끊기거나 시간이 넘은 경우. 예외 글에는 요청 주소(키 포함)가 들어 있을 수 있어 종류 이름만 남긴다.
+                from .tour_places import log_failure
+
+                log_failure("-", 0, "temporary", "-", type(error).__name__)
+            raise
+        if tour:
+            # 한국관광공사는 오류를 HTTP 200 본문으로도 보낸다(2027-01-01 점검 QA-46). 그런 답도 실패로 센다(app/tour_places.observed_failure).
+            from .tour_places import observed_failure
+
+            try:
+                state["failed"] = observed_failure(url, response)
+            except Exception:
+                state["failed"] = response.status_code >= 400
+        else:
+            state["failed"] = response.status_code >= 400
         return response
 
 
