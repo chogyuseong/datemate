@@ -43,9 +43,11 @@
 """
 
 import hashlib
+import logging
 import os
 import re
 from datetime import date
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -133,22 +135,131 @@ def _text(value):
     return text[:200] or None
 
 
-def tour_body(response):
-    """KorService2 응답의 body(dict). 오류 응답이면 ValueError.
+# 공공데이터포털 결과 코드 → (정해진 오류 이름, 갈래). 2027-01-01 점검 QA-46: 관광공사 요청이 모두 HTTP 200 인데 쓸 수 있는 자료가 없었고
+# 운영 기록에는 오류 0건으로 남았다. 200 으로 온 오류도 실패로 세고, 서버 로그에서 하루 한도(quota)·키 문제(key)·잠깐 끊김(temporary)을
+# 가를 수 있게 한다. 로그에는 이 표의 이름과 결과 코드(숫자 4자리까지)만 남긴다 — 키·요청 주소·매개변수·응답 원문(resultMsg 등)은 남기지 않는다.
+# 자료가 왜 끊겼는지(사용량·활용 기간 등)는 코드로 짐작하지 않는다. 표에 없거나 모양을 모르면 unknown(알 수 없음)이다.
+TOUR_RESULT_CODES = {
+    "01": ("APPLICATION_ERROR", "temporary"),
+    "02": ("DB_ERROR", "temporary"),
+    "03": ("NODATA_ERROR", "unknown"),
+    "04": ("HTTP_ERROR", "temporary"),
+    "05": ("SERVICETIMEOUT_ERROR", "temporary"),
+    "10": ("INVALID_REQUEST_PARAMETER_ERROR", "request"),
+    "11": ("NO_MANDATORY_REQUEST_PARAMETERS_ERROR", "request"),
+    "12": ("NO_OPENAPI_SERVICE_ERROR", "request"),
+    "20": ("SERVICE_ACCESS_DENIED_ERROR", "key"),
+    "21": ("TEMPORARILY_DISABLE_THE_SERVICEKEY_ERROR", "key"),
+    "22": ("LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR", "quota"),
+    "30": ("SERVICE_KEY_IS_NOT_REGISTERED_ERROR", "key"),
+    "31": ("DEADLINE_HAS_EXPIRED_ERROR", "key"),
+    "32": ("UNREGISTERED_IP_ERROR", "key"),
+    "33": ("UNSIGNED_CALL_ERROR", "key"),
+    "99": ("UNKNOWN_ERROR", "unknown"),
+}
+_TOUR_OK_CODES = ("0000", "00")
+_TOUR_CODE = re.compile(r"^\d{1,4}$")
+_TOUR_XML_CODE = re.compile(r"<(?:returnReasonCode|resultCode)>\s*(\d{1,4})\s*</")
+# 로그에 적는 관광공사 기능 이름(이 목록 밖이면 'other'). 주소 전체가 아니라 마지막 이름만.
+TOUR_OPERATIONS = {
+    "areaBasedList2", "searchKeyword2", "searchFestival2", "detailIntro2", "detailImage2", "detailCommon2", "locationBasedList2",
+}  # fmt: skip
 
-    정상 응답은 {"response": {"header": {"resultCode": "0000"}, "body": …}} 이다. 오류는 다른 모양으로 온다(2026-11-20 실제 응답):
-      · 키 미등록: HTTP 403 + {"OpenAPI_ServiceResponse": {"cmmMsgHeader": {"errMsg": "SERVICE_KEY_IS_NOT_REGISTERED_ERROR", …}}}
-      · 매개변수 오류 등 서비스 오류: HTTP 200 + {"responseTime": …, "resultCode": "11", "resultMsg": "NO_MANDATORY_REQUEST_PARAMETERS_ERROR1(…)"}
+
+class TourError(ValueError):
+    """관광공사 오류 응답. kind·code·name 은 TOUR_RESULT_CODES 의 정해진 값뿐이다(응답 원문·키·주소는 담지 않음).
+    ValueError 라서 예전처럼 ValueError 를 잡는 곳은 그대로 '실패'로 처리한다."""
+
+    def __init__(self, kind, code="-", name="UNKNOWN"):
+        super().__init__("provider_error")
+        self.kind, self.code, self.name = kind, code, name
+
+
+def _failure(code, status=200):
+    """결과 코드 → (갈래, 코드, 이름). 코드처럼 보이지 않는 값은 옮기지 않는다."""
+    code = str(code or "").strip()
+    if not _TOUR_CODE.match(code):
+        return ("temporary" if status >= 500 else "unknown", "-", "UNKNOWN")
+    name, kind = TOUR_RESULT_CODES.get(code, ("UNKNOWN", "unknown"))
+    return (kind, code, name)
+
+
+def tour_failure(response, data=None):
+    """관광공사 응답이 오류면 (갈래, 결과 코드, 정해진 이름), 정상이면 None. data: 이미 읽은 json(없으면 읽는다).
+
+    정상 응답은 {"response": {"header": {"resultCode": "0000"}, "body": …}} 이다. 오류 모양(2026-11-20·2027-01-01):
+      · 맨 위 결과 코드: HTTP 200 + {"responseTime": …, "resultCode": "11", "resultMsg": "…"}
+      · 머리의 결과 코드가 0000 이 아님: {"response": {"header": {"resultCode": "30", …}}}
+      · 게이트웨이: HTTP 403(또는 200) + OpenAPI_ServiceResponse.cmmMsgHeader.returnReasonCode, XML 로 오기도 한다.
+      · HTTP 5xx: 잠깐 끊김."""
+    status = int(getattr(response, "status_code", 200) or 200)
+    if data is None:
+        try:
+            data = response.json()
+        except Exception:
+            data = None
+    if isinstance(data, dict):
+        inner = data.get("response")
+        header = inner.get("header") if isinstance(inner, dict) else None
+        if isinstance(header, dict):
+            code = str(header.get("resultCode"))
+            if code in _TOUR_OK_CODES and status < 400:
+                return None
+            return _failure(code, status)
+        if "resultCode" in data:
+            return _failure(data.get("resultCode"), status)
+        gateway = data.get("OpenAPI_ServiceResponse")
+        head = gateway.get("cmmMsgHeader") if isinstance(gateway, dict) else None
+        if isinstance(head, dict):
+            return _failure(head.get("returnReasonCode"), status)
+        return _failure(None, status)
+    try:
+        text = str(getattr(response, "text", "") or "")[:4000]
+    except Exception:
+        text = ""
+    found = _TOUR_XML_CODE.search(text)
+    return _failure(found[1] if found else None, status)
+
+
+def observed_failure(url, response):
+    """telemetry.observed_http 가 관광공사 응답마다 부른다. 실패로 셀지(bool)를 돌려주고, 실패면 정해진 값만 서버 로그에 남긴다.
+    검색어만 거절된 답(HTTP 400·사유 10, public_places._rejected_parameter)은 장애가 아니라 세지도 적지도 않는다(2026-11-25 QA-06)."""
+    from .public_places import _rejected_parameter
+
+    op = urlsplit(url).path.rsplit("/", 1)[-1]
+    op = op if op in TOUR_OPERATIONS else "other"
+    status = int(getattr(response, "status_code", 200) or 200)
+    if op == "searchKeyword2" and _rejected_parameter(response):
+        return False
+    failure = tour_failure(response)
+    if failure is None:
+        return status >= 400
+    log_failure(op, status, *failure)
+    return True
+
+
+def log_failure(op, status, kind, code="-", name="UNKNOWN"):
+    """관광공사 실패 한 줄(정해진 값만). 연결이 끊긴 경우 name 은 예외 종류 이름(예: ConnectTimeout)이다."""
+    logging.getLogger(__name__).warning(
+        "tour_api_failed op=%s status=%d kind=%s code=%s name=%s", op, status, kind, code, name
+    )
+
+
+def tour_body(response):
+    """KorService2 응답의 body(dict). 오류 응답이면 TourError(ValueError).
+
     XML 이면 json() 이 ValueError 를 낸다. 'response' 와 그 머리(resultCode 0000)가 없는 응답은 모두 오류로 본다 — 예전에는 머리가 없으면
-    기본값 '0000' 으로 읽어, 200 으로 온 오류를 '항목 0개'(없음)로 저장했다(관광공사 목록 7일, 장소 사진 6시간, 축제 1시간)."""
-    data = response.json()
-    if not isinstance(data, dict) or not isinstance(data.get("response"), dict):
-        raise ValueError("provider_error")
-    header = data["response"].get("header")
-    if not isinstance(header, dict) or str(header.get("resultCode")) not in ("0000", "00"):
-        raise ValueError("provider_error")
-    body = data["response"].get("body")
-    return body if isinstance(body, dict) else {}
+    기본값 '0000' 으로 읽어, 200 으로 온 오류를 '항목 0개'(없음)로 저장했다(관광공사 목록 7일, 장소 사진 6시간, 축제 1시간).
+    오류의 모양은 tour_failure."""
+    try:
+        data = response.json()
+    except ValueError:
+        data = None
+    failure = tour_failure(response, data if isinstance(data, dict) else None)
+    if failure is None and isinstance(data, dict) and isinstance(data.get("response"), dict):
+        body = data["response"].get("body")
+        return body if isinstance(body, dict) else {}
+    raise TourError(*(failure or ("unknown", "-", "UNKNOWN")))
 
 
 def _items(response):

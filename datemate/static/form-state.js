@@ -4,7 +4,7 @@ const FormState={
   allowed:new Set(['people','budget','count','transport','setting','reservation','priority','max_walk','include_meal','themes','theme_mode','date_category','date_subcategory','meeting_type']),
   summary(data){
     const transport={walk:'도보',transit:'대중교통',car:'자가용',bicycle:'자전거'};
-    return `${data.visit_date} · ${data.start}–${data.end} · ${data.people}명 · ${data.budget_unlimited?'예산 무관':Number(data.budget).toLocaleString('ko-KR')+'원'} ·${data.count}곳 · ${transport[data.transport]||data.transport}`;
+    return `${data.visit_date} · ${data.start}–${data.end} · ${data.people}명 · ${data.budget_unlimited?'예산 무관':Number(data.budget).toLocaleString('ko-KR')+'원'} · ${data.count}곳 · ${transport[data.transport]||data.transport}`;
   }
 };
 // 'input'(입력하는 순간)에서도 기록한다. 'change'(칸을 벗어날 때)만 보면, 예산을 입력하고 칸을 벗어나기 전에

@@ -214,7 +214,7 @@ async function showPlace(id, placeMode) {
     hero = node('div', undefined, 'place-hero');
   name.id = 'dialog-title';
   hero.hidden = true;
-  head.append(node('span', p.demo ? '가상 장소 · 시연용' : '실제 장소 메타데이터 · 운영정보 확인 필요', 'tag'), name,
+  head.append(node('span', p.demo ? '가상 장소 · 시연용' : '실제 장소 · 영업 정보는 확인이 필요해요', 'tag'), name,
     node('p', [p.category, visit?.arrival && `${visit.arrival} – ${visit.departure}`].filter(Boolean).join(' · '), 'place-sub'));
   root.replaceChildren(hero, head);
   // 네이버 검색으로 찾은 장소: '네이버 검색결과' 표시와 원본 링크(특약 1.1·1.2).
@@ -249,7 +249,7 @@ async function showPlace(id, placeMode) {
     ['자료 유형', p.source_type],
     ['외부 평점', p.rating ? JSON.stringify(p.rating) : '확보한 자료 없음'],
     ['권리', p.license]
-  ]), link('메타데이터 원문', p.source), node('h3', '사진 · 영상'));
+  ]), link('자료 출처 보기', p.source), node('h3', '사진 · 영상'));
   if (!p.demo && statusData?.map_js_key) {
     const map = node('div', 'NAVER Maps', 'map');
     root.append(map);

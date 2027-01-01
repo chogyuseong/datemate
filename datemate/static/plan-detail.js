@@ -451,7 +451,8 @@ function renderDetail() {
   // 합계에 무엇이 들어갔고 무엇이 빠졌는지(개선안 22). 가정 가격은 합계에 '들어간' 추정이고, 미확인은 합계에서 '빠진' 항목이다.
   const assumed = p.costs.filter(c => c.price_kind === 'planning_assumption');
   if (assumed.length) foldBody.append(node('p', '합계에 들어간 가정 가격(실제 단가 아님): ' + assumed.map(c => `${c.name} ${range(c.amount)}`).join(', '), 'hint cost-assumed'));
-  if (p.unknown.length) foldBody.append(node('p', '합계에서 빠진 항목(추가 확인 필요): ' + p.unknown.join(', ') + ' · 0원으로 처리하지 않았습니다.', 'warning'));
+  // 금액을 모르는 비용만(plan-results.js unknownCosts, 2027-01-01 QA-48). 영업시간·휴무 미확인은 방문 전 확인 칸에서 알린다.
+  if (unknownCosts(p).length) foldBody.append(node('p', '합계에서 빠진 항목(추가 확인 필요): ' + unknownCosts(p).join(', ') + ' · 0원으로 처리하지 않았습니다.', 'warning'));
   // 공유·인쇄 구역. 결정 패널은 2026-12-29 점검 F1 로 일정 바로 아래로 옮겼다(위 decisionPanel).
   const share = node('section', undefined, 'plan-share');
   share.setAttribute('aria-label', '코스 저장과 공유');

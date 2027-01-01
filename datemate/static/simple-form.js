@@ -116,8 +116,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   function findInRegion(name){
     whenReady(()=>{
       originInput.value=`${name} ${REGION_HUBS[name]}`;
-      areaStatus.textContent=`${name}에서 시작할 곳을 찾고 있어요. 아래 결과에서 하나를 고르거나, 칸에 동네·역을 다시 검색해 주세요.`;
-      searchOrigin();
+      const finding=`${name}에서 시작할 곳을 찾고 있어요.`;
+      areaStatus.textContent=finding;
+      // 결과가 나오면 '골라 주세요'로 바꾼다(2027-01-01 QA-54 — '찾고 있어요'가 남았다). 그사이 다른 안내로 바뀌었으면 두고, 결과가 없으면 검색 줄의 안내를 따른다.
+      searchOrigin().then(()=>{if(areaStatus.textContent===finding)areaStatus.textContent=searchResults.length?`${name}에서 시작할 곳을 골라 주세요. 아래 결과에서 하나를 고르거나, 칸에 동네·역을 다시 검색해 주세요.`:'';});
     });
   }
   regionSelect.addEventListener('change',()=>{const name=regionSelect.value;if(name)findInRegion(name);});
@@ -465,11 +467,15 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(showAll)return;
     const order=['where','when','how'],next=order[order.indexOf(from)+1];
     const active=document.activeElement,lost=!active||active===document.body;
-    const inside=steps[from].body.contains(active)||(lost&&steps[from].body.contains(lastFocus));
+    const inside=steps[from].body.contains(active)||(lost&&(steps[from].body.contains(lastFocus)||pointerStep===from));
     setStep(from,false);if(next)setStep(next,true,true);
     if(next&&inside){steps[next].head.focus({preventScroll:true});revealAboveBar(steps[next].head);}
   }
   let lastFocus=null;document.addEventListener('focusin',event=>{lastFocus=event.target;});
+  // 포커스가 없는 채(BODY) 단계 안을 눌러 고른 경우(시·도 선택 뒤 검색 결과 누르기 — 고른 상자가 포커스를 놓았다)도 단계 안에서 고른 것으로 본다.
+  // 전에는 다음 단계 머리로 옮기지 않아, 접힌 '어디서' 높이만큼 '언제' 제목과 날짜가 화면 위로 밀려났다(2027-01-01 점검 QA-54).
+  // 누른 항목은 고른 뒤 목록에서 지워지므로(closeResults) 누를 때 어느 단계였는지만 적어 둔다.
+  let pointerStep='';document.addEventListener('pointerdown',event=>{pointerStep=event.target.closest?.('.plan-step-body')?.parentElement?.dataset.step||'';},true);
   // nearest 는 scroll-padding(고정 줄 높이 포함, home-stage.css 4))을 지켜 줄 위에 멈춘다.
   function revealAboveBar(target){
     const box=target.getBoundingClientRect(),header=document.querySelector('body > header');
@@ -478,7 +484,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(box.top<top||box.bottom>bottom)target.scrollIntoView({block:'nearest'});
   }
   // 테마 카드·바로 시작 칩(theme-cards.js)도 같은 동작을 쓴다. refresh: 값만 넣는 자유 입력 해석(app.js)이 화면을 맞출 때.
-  window.PlanSteps={advance,open:key=>setStep(key,true,true),refresh:()=>{detailSummary();refresh();}};
+  window.PlanSteps={advance,open:key=>setStep(key,true,true),refresh:()=>{detailSummary();refresh();},areaPending:()=>Boolean(pendingArea)};
   if(showAll)setAll(true);else{for(const key in steps)setStep(key,key===(locationState.origin?'when':'where'));syncToggle();}
   // 접힌 단계 안의 칸이 잘못되면(브라우저 검사: 빈 날짜·지난 날짜 등) 그 단계를 펼친다. 브라우저가 그 칸으로 포커스를 옮긴다 —
   // 못 옮겼으면(펼치기 전에 시도한 경우) 다음 그림에서 옮긴다.
@@ -685,6 +691,44 @@ document.addEventListener('DOMContentLoaded',()=>{
     again.append(action,node('p','오늘 날짜로 바로 추천해요. 시작 시각이 지났으면 내일로 맞춰요. 조건을 바꾸려면 아래에서 고르세요.','hint'));
   }
   let savedWait=null;
+  // 2027-01-01 점검 QA-50: 전에는 시간·예산·인원·장소 수·이동 수단만 되돌리고 적어 둔 글·테마·활동·날씨·상세 조건은 그대로 보내
+  // 단추에 없는 조건이 섞였다('선택한 테마 외의 활동 유형까지 넓혔어요'). 단추에 적힌 조건만 쓰고 나머지는 처음 연 화면의 값(pristine)으로 돌린다.
+  // 처음 값은 이 준비가 끝난 때(아래 LastConditions.changed 바로 뒤, 사용자가 만지기 전) 한 번 잰다. 서버 상태를 받은 뒤 생기는 분류 체크(themes·
+  // date_subcategory)는 처음에 고른 것이 없다. 적어 둔 글은 지우되 말없이 사라지지 않게 '적어 둔 글 되돌리기'를 둔다(추천이 실패하거나 취소돼도).
+  const SAVED_FIELDS=new Set(['mode','region','origin_name','home_name','visit_date','start','end','budget','budget_unlimited','people','count','transport']);
+  let pristine=null;
+  function snapshotPristine(){
+    pristine=new Map();
+    for(const el of form.elements)if(el.name&&!SAVED_FIELDS.has(el.name))pristine.set(el,el.type==='checkbox'||el.type==='radio'?el.checked:el.value);
+  }
+  function resetToPristine(){
+    for(const el of form.elements){
+      if(!el.name||SAVED_FIELDS.has(el.name))continue;
+      const value=pristine?.get(el),check=el.type==='checkbox'||el.type==='radio';
+      if(check)el.checked=value===undefined?false:value;
+      else if(value!==undefined)el.value=value;
+      else if(el.tagName!=='SELECT'&&el.type!=='hidden')el.value='';
+    }
+    // 분류 고르기는 소분류를 다시 만들고 테마 체크를 모두 끈다(date-categories.js).
+    const category=[...(pristine||new Map())].find(([el])=>el.name==='date_category')?.[1]||'콘셉트별';
+    if(typeof setDateClassification==='function')setDateClassification(category,'');
+    // 글 해석이 넣은 값의 기록(app.js)·고른 테마 안내(theme-cards.js)·지난 결과에서 고정한 장소도 처음으로.
+    requestApplied.clear();requestAvoid.clear();locks.clear();
+    ThemePresets.forget();
+    const banner=document.getElementById('preset-tags');
+    if(banner&&banner.getAttribute('aria-label')==='고른 테마로 채운 조건')banner.hidden=true;
+    document.querySelectorAll('#curation .curation-card').forEach(card=>card.setAttribute('aria-pressed','false'));
+  }
+  function offerDream(text){
+    if(!text)return;
+    const notice=document.getElementById('parse-notice');
+    const restore=button('적어 둔 글 되돌리기',()=>{
+      const request=form.elements.request;request.value=text;request.dispatchEvent(new Event('input',{bubbles:true}));
+      const dream=form.querySelector('.simple-dream');if(dream)dream.open=true;
+      notice.textContent='적어 둔 글을 되돌렸어요.';request.focus();
+    },'request-restore');
+    notice.append(' 적어 둔 글은 이번 추천에 쓰지 않았어요. ',restore);
+  }
   function useSaved(saved){
     // 서버가 켜지는 중에 누른 ‘지난번처럼 추천’은 준비되면 그대로 진행한다.
     if(!statusData&&ServerWake.waiting){
@@ -693,18 +737,24 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
     if(!ready())return;
     if(document.getElementById('submit-plan').disabled){toast('코스를 찾는 중이에요. 끝난 뒤 다시 눌러 주세요.');return;}
+    const dream=form.elements.request.value.trim();
+    resetToPristine();
     applyArea(saved.region,saved.origin);
     setValue('visit_date',today());
     for(const name of ['start','end','budget','people','count','transport'])setValue(name,saved[name]);
     setUnlimited(saved.budget_unlimited===true);tier=null;
+    // 단추에 적힌 값만 직접 고른 조건이다(값이 같아 이벤트가 나지 않은 칸도 같게 센다).
+    FormState.edited.clear();for(const name of ['people','budget','count','transport'])FormState.edited.add(name);
     let note='';
     if(startPassed(saved.start)){setValue('visit_date',dayAfter(1));note=' 오늘은 시작 시각이 지나 내일로 맞췄어요.';}
     whenNote.textContent='';
-    refresh();
+    refresh();detailSummary();
     document.getElementById('parse-notice').textContent='지난번 조건으로 추천해요.'+note;
+    offerDream(dream);
     form.requestSubmit();
   }
   LastConditions.changed=renderAgain;renderAgain();
+  snapshotPristine();
 
   // 다른 화면(테마 카드·지도 창·축제)이 값을 바꾼 뒤에도 칩 상태를 맞춘다.
   for(const type of ['input','change','submit'])form.addEventListener(type,()=>setTimeout(refresh));

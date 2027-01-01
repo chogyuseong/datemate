@@ -13,7 +13,13 @@ function sameActivities(a,b){const kinds=p=>p.places.map(x=>x.category).sort().j
 function planTotalLegs(p){return [...(p.legs||[]),...(p.festival_visit?.leg?[p.festival_visit.leg]:[])];}
 function knownWalking(p){return Number.isFinite(p.walking)&&planTotalLegs(p).every(leg=>Number.isFinite(leg?.walking))?p.walking:null;}
 function knownTravel(p){const legs=p.legs||[];return Number.isFinite(p.decision_summary?.travel_minutes)||(legs.length&&legs.every(leg=>Number.isFinite(leg?.minutes)))?travelMinutes(p):null;}
-function knownBudget(p){const t=p.total;return Array.isArray(t)&&t.every(Number.isFinite)&&!(p.unknown||[]).length?t:null;}
+/* 합계에서 빠진 '금액을 모르는 비용'(2027-01-01 점검 QA-48). p.unknown 에는 영업시간·휴무·예약 여부도 들어 있다(app/planner.py evaluate) —
+   비용 칸은 가격·주차비·교통 또는 대여 비용·통행료만 센다. 예산 사용률·코스 탭·코스 카드·지도 옆 요약·비교 표·네 가지 확인·비용 표가 이 한 계산을 쓴다.
+   영업시간·휴무 미확인은 방문 전 확인 칸(할 일 순서·네 가지 확인의 영업·예약)에서만 보인다. 예산 계산(합계·판정)은 서버 그대로다. */
+function unknownCosts(p){return (p?.unknown||[]).filter(item=>/(?:가격|주차비|비용|통행료)$/.test(String(item)));}
+// 계획용 가정 가격으로 합계에 넣은 곳 수(app/pricing.py planning_assumption, recommendation_summary assumed_prices 와 같은 기준).
+function assumedPrices(p){return (p?.costs||[]).filter(row=>row.price_kind==='planning_assumption').length;}
+function knownBudget(p){const t=p.total;return Array.isArray(t)&&t.every(Number.isFinite)&&!unknownCosts(p).length?t:null;}
 const deltaSign=value=>value>0?'+':'−';
 function wonDelta(value){const abs=Math.abs(value);return deltaSign(value)+(abs>=1000?(abs/10000).toFixed(1).replace(/\.0$/,'')+'만원':abs.toLocaleString('ko-KR')+'원');}
 // [{kind,text}] — 1안(base) 대비. kind: walk·budget·travel. less=true 면 줄었다(도보·예산·이동 모두 적을수록 가볍다).
@@ -55,14 +61,14 @@ function optionTabContent(p,i,active){
   // 3줄은 하루 구성만 보여 준다. 이동 시간은 4줄에 있으므로 서버 제목의 "도보 이동 약 8분 · " 같은 앞부분을 다시 쓰지 않는다.
   const title=node('span',p.decision_summary?.activity_label||p.decision_summary?.title||courseTitle(p),'option-title');
   const mode=travelMode(p),basis=mode.basis==='네이버 길찾기'?'길찾기':mode.basis.startsWith('일부')?'일부 추정':'추정';
-  const unknown=p.decision_summary?.unknown_prices??p.unknown?.length??0;
+  const unknown=unknownCosts(p).length;
   const facts=node('span',undefined,'option-facts');
   // 맨 앞에 고정한 축제가 있으면 그 시작이 코스의 첫 시각이다(app/festival_time.py). 코스 끝·중간에 둔 축제는 첫 장소가 첫 시각이다.
   const leading=p.festival_visit&&p.festival_visit.position!=='last'&&festivalMiddleAfter(p)===null;
   const parts=[`${(leading&&p.festival_visit.arrival)||p.timeline?.[0]?.arrival||p.conditions.start}–${p.finish}`,`${mode.name} ${travelMinutes(p)}분(${basis})`];
   parts.forEach(text=>facts.append(node('span',text,'nowrap'),document.createTextNode(' · ')));
   facts.append(rangeLines(p.total));
-  if(unknown)facts.append(document.createTextNode(' · '),node('span','가격 미확인 '+unknown,'nowrap'));
+  if(unknown)facts.append(document.createTextNode(' · '),node('span','비용 미확인 '+unknown,'nowrap'));
   // 1안은 '비교 기준' 배지만 둔다(차이 설명 줄 없음). 이동 분 차이는 배지(optionDeltaBadges)로 옮겼다.
   const base=plans[0],content=[label,optionDeltaBadges(p,i),line,route,title,facts].filter(Boolean);
   if(i&&base){
@@ -81,14 +87,31 @@ async function restoreShownPlans(saved){
   const found=(await Promise.all(saved.ids.map(id=>api('/plans/'+encodeURIComponent(id)).catch(()=>null)))).filter(Boolean);
   if(JSON.stringify(PlanRestore.saved())!==JSON.stringify(saved)||plans.length)return false;
   if(!found.length){PlanRestore.forget();return false;}
-  plans=found;selected=found.find(plan=>plan.id===saved.selected)||found[0];
+  showSavedPlans(found,saved.selected,false);
+  return true;
+}
+// 받은 저장 코스를 결과 화면에 그린다(위 새로고침 복원 · 아래 '추천 결과'로 다시 열기).
+function showSavedPlans(found,chosen,navigate){
+  plans=found;selected=found.find(plan=>plan.id===chosen)||found[0];
   mode=selected.conditions.mode;locks=new Set(Object.keys(selected.conditions.locked||{}).map(Number));
   form.elements.count.value=selected.conditions.count;
   renderResults();renderDetail();
   try{FestivalPanel.restore(selected.conditions);}catch{}
-  showPlannerPage(true,false);
+  if(navigate)setTab(false);
+  showPlannerPage(true,navigate);
   resultsStatus(`추천 결과를 다시 불러왔어요 · ${plans.length}개 일정`);
-  return true;
+}
+// 탭을 닫았다 연 뒤 '추천 결과'를 눌렀을 때 기억한 코스(plan-progress.js PlanMemory, 2027-01-01 QA-49)를 다시 받는다.
+// 서버에 없음(404·410 — 보관 기한이 지났거나 지운 코스)과 통신 실패(연결 끊김·5xx·429)를 나눈다: 하나라도 받으면 그것을 보이고,
+// 모두 없으면 기록을 지우고, 실패가 섞여 하나도 못 받으면 기록을 남긴다(다음에 다시 누를 수 있게).
+const GONE_STATUS=new Set([400,404,410,422]);
+async function showRememberedPlans(saved){
+  const answers=await Promise.all(saved.ids.map(id=>api('/plans/'+encodeURIComponent(id)).then(plan=>({plan}),error=>({gone:GONE_STATUS.has(error?.status)}))));
+  if(plans.length||PlanSearch.pending())return 'busy';
+  const found=answers.map(answer=>answer.plan).filter(plan=>plan&&plan.can_edit!==false);
+  if(found.length){showSavedPlans(found,saved.selected,true);return 'shown';}
+  if(answers.every(answer=>answer.gone)){PlanMemory.forget();return 'gone';}
+  return 'failed';
 }
 /* 완료 안내(#progress, role=status·aria-live). 2026-12-29 점검 F6: 코스가 있으면 바로 위 제목('N가지를 찾았어요')과 같은 말이라
    눈에는 숨기고(.is-quiet, results-flow.css) 화면 읽기에는 그대로 알린다. 0개·실패·검색 중 안내는 숨기지 않는다
@@ -147,6 +170,8 @@ function renderResults(result={}){
   // (전에는 핵심 수치 → 조건 안내 → 이유·제안 문장 → 코스 탭이라 390×844 휴대폰에서 탭이 1.4화면, 첫 장소가 3.8화면 아래였다.)
   // 2. 코스 카드(탭). 휴대폰에서는 가로로 넘기는 한 줄(results-flow.css)이라 세 코스가 한 화면 높이 안에 든다.
   if(plans.length){const tabs=node('div',undefined,'plan-option-tabs');tabs.setAttribute('aria-label','데이트 코스 옵션');plans.forEach((p,i)=>{const active=selected?.id===p.id,tab=button('',()=>choose(p),active?'primary':'secondary');tab.append(...optionTabContent(p,i,active));tab.dataset.option=String(i+1);tab.setAttribute('aria-pressed',String(active));tabs.append(tab);});root.append(tabs);keepTabInView(tabs,stripLeft);}
+  // 2027-01-01 점검 QA-46: 한국관광공사 자료를 받지 못한 채 짠 코스(서버 source_notice, app/recommendation_service.py)는 탭 바로 아래에 한 번 알린다.
+  if(current?.source_notice)root.append(node('p',current.source_notice,'warning source-notice'));
   // 3. 조건을 넓히거나 달라진 조건 안내: 그 사실 한 줄은 늘 탭 바로 아래에 보이고, 세부만 접는다(conditionNotice). 경고(.warning)는 접지 않는다.
   // 이유·제안 문장도 조건 안내의 세부라 안내가 있으면 그 접힘 안에, 없으면 그대로 보이게 둔다.
   const notes=[];
@@ -170,11 +195,11 @@ function renderResults(result={}){
     card.append(node('h3',p.decision_summary?.title||courseTitle(p)));
     if(p.conditions.festival)card.append(node('p',p.festival_visit?`‘${p.conditions.festival.title}’ ${p.festival_visit.arrival}~${p.festival_visit.departure} 축제${p.festival_visit.position==='last'?'로 마무리하는':festivalMiddleAfter(p)!==null?'를 장소 사이에 들르는':'부터 시작하는'} 코스`:festivalVenueApart(p)?`‘${p.conditions.festival.title}’ 축제는 지금 코스 시간에 맞지 않아 일정에서 빠졌어요`:`‘${p.conditions.festival.title}’ 축제 장소에서 출발하는 코스`,'festival-course-tag'));
     if(p.fresh_place)card.append(node('p',`새로운 곳: ${p.places[p.fresh_place.index]?.name}(${p.fresh_place.label}) · 최근 코스에 드물던 종류`,'hint fresh-place-note'));
-    if(p.decision_summary){const summary=p.decision_summary;const fit=node('div',undefined,'fit-reasons');for(const reason of summary.fit_reasons||[summary.reason])fit.append(node('p',reason));card.append(fit);if(summary.unknown_prices||summary.assumed_prices)card.append(node('p',`가격 미확인 ${summary.unknown_prices}항목 · 계획용 가정 ${summary.assumed_prices}항목`,'hint'));}
+    if(p.decision_summary){const summary=p.decision_summary;const fit=node('div',undefined,'fit-reasons');for(const reason of summary.fit_reasons||[summary.reason])fit.append(node('p',reason));card.append(fit);const unknownCount=unknownCosts(p).length,assumed=assumedPrices(p),costNote=[unknownCount&&`비용 미확인 ${unknownCount}항목`,assumed&&`계획용 가정 ${assumed}항목`].filter(Boolean);if(costNote.length)card.append(node('p',costNote.join(' · '),'hint'));}
     if(p.diversity_note)card.append(node('p',p.diversity_note,'hint'));
     const stats=node('div',undefined,'stats');
     const mode=travelMode(p);
-    for(const [value,label] of [[range(p.total),p.unknown?.length?'확인한 항목의 예상 비용':p.costs.some(x=>x.status!=='confirmed')?'예상 전체 비용 · 추정 포함':'등록 단가 기준 비용'],[`${travelMinutes(p)}분`,`이동 시간 · ${mode.label}`],[`${p.minutes}분`,'이동 + 체류 전체']]){const box=node('div');box.append(node('b',value),node('small',label));stats.append(box);}
+    for(const [value,label] of [[range(p.total),unknownCosts(p).length?'확인한 항목의 예상 비용':p.costs.some(x=>x.status!=='confirmed')?'예상 전체 비용 · 추정 포함':'등록 단가 기준 비용'],[`${travelMinutes(p)}분`,`이동 시간 · ${mode.label}`],[`${p.minutes}분`,'이동 + 체류 전체']]){const box=node('div');box.append(node('b',value),node('small',label));stats.append(box);}
     card.append(stats);
     // 사진 미리보기는 접어 두고 접힘 제목에 장소 수를 적는다.
     const photos=planPhotoPreview(p);
@@ -306,16 +331,17 @@ function resultsCheckChips(p){
   box.append(list,node('p','영업시간·휴무는 방문 전 각 카드의 네이버 지도 버튼에서 확인해 주세요.','hint results-checks-note'));
   return box;
 }
-// 예산 사용률: 예상 비용 상한(total[1]) ÷ 예산(conditions.budget). 예산 무관이면 막대 없이 금액만. 가격 미확인 항목이 있으면 '제외'라고 적는다.
+// 예산 사용률: 예상 비용 상한(total[1]) ÷ 예산(conditions.budget). 예산 무관이면 막대 없이 금액만. 금액을 모르는 비용(unknownCosts)이 있으면 '제외'라고,
+// 없고 계획용 가정 가격이 있으면 '가정 가격 N곳 포함'이라고 적는다(2027-01-01 QA-48).
 // 상한이 예산을 넘으면 막대를 주황(is-over)으로. 막대는 장식이라 숫자 글자가 같은 내용을 말한다.
 function resultsKpis(p){
   const box=node('div',undefined,'results-kpis');box.setAttribute('aria-label','선택한 코스 요약');
   const won=n=>Number(n).toLocaleString('ko-KR')+'원';
-  const budget=Number(p.conditions?.budget),free=Boolean(p.conditions?.budget_unlimited),hi=Array.isArray(p.total)?p.total[1]:null,unknown=(p.unknown||[]).length;
+  const budget=Number(p.conditions?.budget),free=Boolean(p.conditions?.budget_unlimited),hi=Array.isArray(p.total)?p.total[1]:null,unknown=unknownCosts(p).length,assumed=assumedPrices(p);
   const meter=node('div',undefined,'kpi kpi-budget'),text=node('div',undefined,'kpi-text');
   text.append(node('span','예산 사용률','kpi-label'));
   const amount=hi==null?'모름':free||!budget?`${won(hi)}${free?' (예산 무관)':''}`:`${won(hi)} / ${won(budget)}`;
-  text.append(node('strong',amount+(unknown?` · 미확인 ${unknown}항목 제외`:''),'kpi-value'));
+  text.append(node('strong',amount+(unknown?` · 미확인 ${unknown}항목 제외`:assumed?` · 가정 가격 ${assumed}곳 포함`:''),'kpi-value'));
   meter.append(text);
   if(hi!=null&&!free&&budget>0){
     const bar=node('span',undefined,'kpi-bar'),fill=node('i');bar.setAttribute('aria-hidden','true');
@@ -369,7 +395,7 @@ function planRailSummary(p){
   const stats=node('dl',undefined,'rail-stats');
   const stat=(label,note,value,kind)=>{const row=node('div',undefined,'rail-stat'),dt=node('dt',label),dd=node('dd');row.dataset.stat=kind;
     if(note)dt.append(node('span',' · '+note,'rail-stat-note'));dd.append(value);row.append(dt,dd);stats.append(row);};
-  const unknown=(p.unknown||[]).length,walk=knownWalking(p);
+  const unknown=unknownCosts(p).length,walk=knownWalking(p);
   stat('예상 예산',unknown?`미확인 ${unknown}항목 제외`:`${p.conditions?.people||2}명`,p.total?rangeLines(p.total):'모름','budget');
   stat('총 도보',walk===null?'일부 구간 모름':'',walk===null?'모름':`${walk}분`,'walk');
   stat('총 소요',p.conditions?.start&&p.finish?`${p.conditions.start}–${p.finish}`:'',durationText(p.minutes)||'모름','time');

@@ -373,3 +373,42 @@ def test_area_chip_pressed_before_status_loads_is_applied_when_ready(server):
         assert page.evaluate('form.elements.origin_name.value').startswith('부산')
         assert area_chip(page, '부산 해운대').get_attribute('aria-pressed') == 'true'
         assert area_chip(page, '서울 성수').get_attribute('aria-pressed') == 'false'
+
+
+SAVED = {'region': '제주', 'origin': {'name': '제주 애월 한담해변 지역 중심', 'lat': 33.4621, 'lon': 126.3104},
+         'start': '13:00', 'end': '19:00', 'budget': 450000, 'people': 3, 'count': 3, 'transport': 'transit'}
+DREAM = '조용한 카페랑 전시 보고 싶어'
+
+
+def test_last_conditions_send_only_what_the_button_says(server):
+    """2027-01-01 점검 QA-50: '지난번처럼 추천'에 지금 적어 둔 글과 고른 테마가 섞여 '선택한 테마 외의 활동 유형까지 넓혔어요'가 나왔다.
+    단추에 적힌 조건(지역·시간·인원·예산·장소 수·이동 수단)만 쓰고 나머지는 처음 연 화면의 값으로 보낸다. 적어 둔 글은 말없이 사라지지 않는다."""
+    with opened(server) as (page, _):
+        bodies = intercept_jobs(page)
+        page.evaluate('([key,value])=>localStorage.setItem(key,JSON.stringify(value))', [STORE_KEY, SAVED])
+        # 기준: 아무것도 건드리지 않은 화면에서 누른 '지난번처럼 추천'.
+        load(page, server)
+        page.locator('.last-conditions .again-button').click()
+        plain = wait_job(page, bodies, 1)
+        # 점검 재현: 테마 '평일 저녁 3시간'을 고르고, 한 줄 글을 적어 '이 마음으로 조건 채우기'를 누른 뒤 '지난번처럼 추천'.
+        load(page, server)
+        page.get_by_role('tab', name='만나는 상황').click()
+        page.locator('#curation .curation-card[data-theme-key="after-work"]').click()
+        open_dream(page)
+        page.locator('[name=request]').fill(DREAM)
+        page.locator('#parse').click()
+        page.wait_for_function('document.querySelector("#parse-notice").textContent.includes("직접 수정한 조건은 유지해요")')
+        assert page.evaluate('[...document.querySelectorAll("[name=themes]:checked")].length') > 0
+        page.locator('.last-conditions .again-button').click()
+        mixed = wait_job(page, bodies, 2)
+        assert mixed['request'] == '' and mixed['themes'] == [] and mixed['course_query'] == ''
+        assert {k: v for k, v in mixed.items()} == plain, {k: (plain.get(k), v) for k, v in mixed.items() if plain.get(k) != v}
+        # 추천이 실패해도(이 시험의 가짜 응답) 적어 둔 글은 되돌릴 수 있다.
+        back_to_conditions(page)
+        assert page.locator('[name=request]').input_value() == ''
+        notice = page.locator('#parse-notice')
+        assert '적어 둔 글은 이번 추천에 쓰지 않았어요' in notice.inner_text()
+        restore = notice.get_by_role('button', name='적어 둔 글 되돌리기', exact=True)
+        restore.click()
+        assert page.locator('[name=request]').input_value() == DREAM
+        assert '적어 둔 글을 되돌렸어요' in notice.inner_text()

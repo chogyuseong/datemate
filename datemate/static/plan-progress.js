@@ -148,6 +148,7 @@ const PlanRestore={
     const shown=document.body.classList.contains('show-date-plan')&&!document.querySelector('.results-area')?.hidden;
     if(!shown||!plans.length||new URLSearchParams(location.search).has('plan'))return this.forget();
     try{sessionStorage.setItem(this.key,JSON.stringify({ids:plans.map(plan=>plan.id),selected:selected?.id||null}));}catch{}
+    PlanMemory.remember();
   },
   // 나중 묶음을 받지 못하면 남긴 것을 둔다(다음 새로고침에 다시). 서버에 없으면(404 등) restoreShownPlans 가 지운다.
   async restore(){
@@ -156,6 +157,42 @@ const PlanRestore={
   }
 };
 PlanRestore.hold();
+// 탭을 닫았다 열어도 방금 본 코스로 돌아가기(2027-01-01 점검 QA-49). 위 PlanRestore(12-25 결정 · sessionStorage · 결과 화면을 떠나면 지움)는 그대로 두고,
+// 따로 localStorage 에 코스 번호(id)·고른 id·저장 시각만 24시간 둔다 — 장소 이름·주소·네이버 내용은 남기지 않는다(받을 때 서버에서 최신 내용을 받는다).
+// 첫 화면은 저절로 바뀌지 않는다: '추천 결과'(header-mode.js)를 누를 때만 reopenLastPlans 가 GET /api/plans/{id}(만든 브라우저만)로 다시 보인다.
+// 링크로 연 코스(?plan=)·만든 브라우저가 아닌 코스(can_edit false)는 남기지 않는다. 내 데이터 삭제(privacy-controls.js)가 함께 지운다.
+const PlanMemory={
+  key:'datemate-last-plans',ttl:24*60*60*1000,
+  id:/^[A-Za-z0-9_-]{1,100}$/,
+  saved(){
+    let value;
+    try{value=JSON.parse(localStorage.getItem(this.key));}catch{this.forget();return null;}
+    if(value==null)return null;
+    const now=Date.now(),ids=value.ids;
+    const ok=Array.isArray(ids)&&ids.length>0&&ids.length<=10&&ids.every(id=>typeof id==='string'&&this.id.test(id))&&Number.isFinite(value.at);
+    if(!ok||now-value.at>this.ttl||value.at>now+60000){this.forget();return null;}
+    return {ids,selected:ids.includes(value.selected)?value.selected:null,at:value.at};
+  },
+  remember(){
+    const own=plans.filter(plan=>plan?.id&&plan.can_edit!==false&&this.id.test(plan.id));
+    if(!own.length||new URLSearchParams(location.search).has('plan'))return;
+    const chosen=own.some(plan=>plan.id===selected?.id)?selected.id:null;
+    try{localStorage.setItem(this.key,JSON.stringify({ids:own.map(plan=>plan.id),selected:chosen,at:Date.now()}));}catch{}
+  },
+  forget(){try{localStorage.removeItem(this.key);}catch{}}
+};
+// '추천 결과'를 눌렀고 지금 코스가 없을 때. 'shown'(다시 보임) · 'gone'(서버에 없음 · 만료 — 기록을 지움) · 'failed'(통신 실패 — 기록을 남김) ·
+// 'none'(기억한 것 없음) · 'busy'(받는 중에 또 누름 · 그사이 새 검색을 시작함). 결과 화면 코드(나중 묶음)를 먼저 기다린다.
+let reopening=null;
+function reopenLastPlans(){
+  if(reopening)return Promise.resolve('busy');
+  const saved=PlanMemory.saved();if(!saved)return Promise.resolve('none');
+  reopening=(async()=>{
+    try{await DatemateLater.need();return await showRememberedPlans(saved);}
+    catch{return 'failed';}
+  })().finally(()=>{reopening=null;});
+  return reopening;
+}
 async function createPlanWithProgress(data,festival){
   const generation=PlanSearch.generation;
   let job;

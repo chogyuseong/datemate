@@ -525,3 +525,159 @@ def test_tab_focus_is_never_fully_hidden_behind_the_bars(server, width, height, 
                 hidden.append(box)
         assert seen >= 15, seen
         assert hidden == [], (width, hidden)
+
+
+# ── 2027-01-01 점검 QA-49: 탭을 닫았다 열면 방금 본 코스로 돌아갈 길이 없었다 ─────────────────────────────────────
+# 12-25 결정(PlanRestore, sessionStorage · 결과 화면을 떠나면 지움)은 그대로 두고, 따로 localStorage 에 코스 번호(id)·고른 id·저장 시각만
+# 24시간 둔다. 첫 화면은 그대로이고 '추천 결과'를 눌렀을 때만 GET /api/plans/{id} 로 다시 보인다.
+MEMORY_KEY = "datemate-last-plans"
+TOAST = "document.querySelector('#toast').textContent"
+
+
+def fresh_tab(page, base):
+    """새 탭처럼: 같은 브라우저(쿠키·localStorage)로 sessionStorage 없이 첫 화면을 연다."""
+    page.evaluate("sessionStorage.clear()")
+    page.goto(base + "/", wait_until="networkidle")
+    page.wait_for_function("typeof statusData!=='undefined'&&!!statusData&&DatemateLater.loaded")
+
+
+def memory(page):
+    raw = page.evaluate(f"localStorage.getItem('{MEMORY_KEY}')")
+    return None if raw is None else (raw, json.loads(raw))
+
+
+def test_results_menu_reopens_the_last_plans_only_when_pressed(audit_page):
+    page, base, errors = audit_page
+    page.set_viewport_size(DESKTOP)
+    generate(page)
+    page.locator(".plan-option-tabs button").nth(1).click()
+    page.wait_for_function('document.querySelector(".plan-option-tabs button:nth-child(2)").getAttribute("aria-pressed")==="true"')
+    wait_for_selected_detail(page)
+    ids, chosen = page.evaluate("plans.map(p=>p.id)"), page.evaluate("selected.id")
+    raw, saved = memory(page)
+    assert set(saved) == {"ids", "selected", "at"} and saved["ids"] == ids and saved["selected"] == chosen
+    # 장소 이름·주소·네이버 내용은 남기지 않는다.
+    for place in page.evaluate("plans.flatMap(p=>p.places.map(x=>[x.name,x.address||'']))"):
+        assert place[0] not in raw and (not place[1] or place[1] not in raw)
+    # 결과 화면을 떠나면 12-25 대로 sessionStorage 는 지우지만, 기억한 코스 번호는 남는다.
+    page.locator("#edit-conditions").click()
+    page.wait_for_function("!document.body.classList.contains('show-date-plan')")
+    assert page.evaluate(f"sessionStorage.getItem('{RESULTS_KEY}')") is None and memory(page)
+    # 새 탭: 첫 화면이 저절로 결과로 바뀌지 않고, 코스도 받지 않는다. 넓은 화면에도 '추천 결과' 메뉴가 보인다.
+    seen = count_requests(page)
+    fresh_tab(page, base)
+    page.wait_for_timeout(500)
+    assert page.evaluate("plans.length") == 0 and seen["plans"] == []
+    assert page.locator(".conditions.panel").is_visible() and page.locator(".results-area").is_hidden()
+    menu = page.locator("#nav-results")
+    assert menu.is_visible()
+    menu.click()
+    page.wait_for_function("plans.length>0&&document.body.classList.contains('show-date-plan')", timeout=15000)
+    wait_for_selected_detail(page)
+    assert page.evaluate("plans.map(p=>p.id)") == ids and page.evaluate("selected.id") == chosen
+    assert sorted(set(seen["plans"])) == sorted(ids) and seen["jobs"] == 0
+    # 내 데이터 삭제로 함께 지운다.
+    page.locator("footer .footer-privacy").click()
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_response(lambda r: r.request.method == "DELETE" and r.url.endswith("/me/data")):
+        page.get_by_role("button", name="이 브라우저의 저장 데이터 삭제", exact=True).click()
+    page.wait_for_url(base + "/")
+    page.wait_for_function("typeof statusData!=='undefined'&&!!statusData")
+    assert memory(page) is None
+    assert "기억한 코스 번호" in page.locator(".privacy-controls > p").first.text_content()
+    assert not errors
+
+
+def failing(answer):
+    return lambda route: answer(route) if route.request.method == "GET" else route.continue_()
+
+
+def test_remembered_plans_that_fail_to_load_are_kept_but_missing_ones_are_dropped(audit_page):
+    page, base, errors = audit_page
+    page.set_viewport_size(DESKTOP)
+    generate(page)
+    kept = memory(page)[1]
+    fresh_tab(page, base)
+    menu = page.locator("#nav-results")
+    # 통신 실패(5xx·연결 끊김): '없음'으로 다루지 않고 기록을 남긴 채 따로 안내한다.
+    for failure in (lambda route: route.fulfill(status=503, json={"detail": "점검"}), lambda route: route.abort("connectionreset")):
+        page.route("**/api/plans/*", failing(failure))
+        menu.click()
+        page.wait_for_function(f"{TOAST}.includes('지난 코스를 불러오지 못했어요')", timeout=15000)
+        assert "아직 만든 코스가 없어요" not in page.evaluate(TOAST)
+        assert memory(page)[1] == kept and page.evaluate("plans.length") == 0
+        page.unroute("**/api/plans/*")
+        page.evaluate("document.querySelector('#toast').textContent=''")
+    # 서버에 없음(404): 기록을 지우고 지금 문구.
+    page.route("**/api/plans/*", lambda route: route.fulfill(status=404, json={"detail": "일정을 찾을 수 없습니다."})
+               if route.request.method == "GET" else route.continue_())
+    menu.click()
+    page.wait_for_function(f"{TOAST}.includes('아직 만든 코스가 없어요')", timeout=15000)
+    assert memory(page) is None and page.evaluate("plans.length") == 0
+    page.wait_for_function("!document.querySelector('#nav-results').classList.contains('has-plans')")
+    assert menu.is_hidden()
+    assert not errors
+
+
+def test_remembered_plans_expire_after_a_day_and_links_are_not_remembered(audit_page):
+    page, base, errors = audit_page
+    page.set_viewport_size(DESKTOP)
+    generate(page)
+    ids = page.evaluate("plans.map(p=>p.id)")
+    # 24시간이 지난 기록은 읽을 때 지우고 메뉴도 내놓지 않는다.
+    page.evaluate(f"(()=>{{const v=JSON.parse(localStorage.getItem('{MEMORY_KEY}'));v.at-=24*60*60*1000+1000;"
+                  f"localStorage.setItem('{MEMORY_KEY}',JSON.stringify(v));}})()")
+    fresh_tab(page, base)
+    page.wait_for_timeout(300)
+    assert page.locator("#nav-results").is_hidden() and memory(page) is None
+    # 망가진 기록(이상한 id)은 쓰지 않는다.
+    page.evaluate(f"localStorage.setItem('{MEMORY_KEY}',JSON.stringify({{ids:['../me/data'],selected:null,at:Date.now()}}))")
+    fresh_tab(page, base)
+    assert page.locator("#nav-results").is_hidden() and memory(page) is None
+    # ?plan= 링크로 연 코스는 기억하지 않는다.
+    page.goto(f"{base}/?plan={ids[0]}", wait_until="networkidle")
+    page.wait_for_function("plans.length===1&&document.body.classList.contains('show-date-plan')", timeout=15000)
+    page.wait_for_timeout(300)
+    assert memory(page) is None
+    assert not errors
+
+
+# ── 2027-01-01 점검 QA-54: 시·도를 고른 뒤 안내와 화면 위치 ───────────────────────────────────────────────────────
+ULSAN = [{"name": "울산 남구 삼산동", "road_address": "울산광역시 남구 삼산로 1", "jibun_address": "울산광역시 남구 삼산동 1",
+          "place_name": "", "lat": 35.5384 + i / 1000, "lon": 129.3390} for i in range(5)]
+AREA_STATUS = "document.querySelector('#conditions .area-status')?.textContent||''"
+WHEN_BOX = """()=>{const s=document.querySelector('.plan-step[data-step="when"]'),h=s.querySelector('.plan-step-head').getBoundingClientRect(),
+  d=s.querySelector('[name=visit_date]')?.closest('label,.when-date,.field')?.getBoundingClientRect()||h,hd=document.querySelector('body > header').getBoundingClientRect();
+  return {head:h.top,headBottom:h.bottom,date:d.top,header:getComputedStyle(document.querySelector('body > header')).position==='fixed'||
+    getComputedStyle(document.querySelector('body > header')).position==='sticky'?hd.bottom:0,y:scrollY,inner:innerHeight};}"""
+
+
+@pytest.mark.parametrize("pick", ["click", "keyboard"])
+def test_region_pick_says_choose_after_results_and_keeps_the_next_step_in_view(server, pick):
+    with browser_page(server, {"width": 500, "height": 900}) as (page, _):
+        open_home(page, server)
+        page.route("**/api/locations/search", lambda route: route.fulfill(json={"status": "ok", "results": ULSAN, "message": ""}))
+        page.locator("#conditions .region-pick select").select_option("울산")
+        page.get_by_role("listbox", name="지역 검색 결과").wait_for()
+        page.wait_for_timeout(100)
+        status = page.evaluate(AREA_STATUS)
+        # 결과가 나온 뒤에는 '찾고 있어요'가 아니라 '골라 주세요'.
+        assert "찾고 있어요" not in status and "울산에서 시작할 곳을 골라 주세요" in status, status
+        # 결과가 보이는 만큼 내려 본 상태에서 하나를 고른다(점검: 결과를 누르면 '언제' 제목과 날짜가 화면 위로 밀려남).
+        page.locator(".origin-search-option").nth(2).scroll_into_view_if_needed()
+        page.evaluate(SETTLE)
+        if pick == "click":
+            page.locator(".origin-search-option").nth(2).click()
+        else:
+            field = page.locator("[name=origin_name]")
+            field.focus()
+            for _ in range(3):
+                field.press("ArrowDown")
+            field.press("Enter")
+        page.wait_for_function("!!locationState.origin")
+        page.wait_for_timeout(150)
+        page.evaluate(SETTLE)
+        box = page.evaluate(WHEN_BOX)
+        assert box["head"] >= box["header"] - 1 and box["headBottom"] <= box["inner"], box
+        assert box["date"] >= box["header"] - 1 and box["date"] < box["inner"], box
+        assert "울산" in page.evaluate(AREA_STATUS)

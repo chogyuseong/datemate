@@ -160,6 +160,19 @@ def _record(owner, started, trace=None, **values):
         logging.getLogger(__name__).warning("recommendation_metric_write_failed")
 
 
+# 2027-01-01 점검 QA-46: 관광공사 목록을 받지 못한 채(실패·하루 상한) 짠 코스에 결과 위쪽에 한 번 보이는 안내(plan-results.js).
+# 관광공사가 답했는데 반경 안에 0곳인 것(not_found·available)은 '정말 없음'이라 알리지 않는다. 왜 받지 못했는지는 짐작해 적지 않는다.
+TOUR_MISSING_NOTICE = "오늘은 한국관광공사 관광지 자료를 받지 못해 그 자료 없이 코스를 짰어요."
+
+
+def tour_missing(discovery):
+    """공공 후보 찾기(intent_discovery)에서 관광공사 목록을 받지 못했는지."""
+    sources = (discovery or {}).get("sources") or []
+    return any(
+        s.get("source") == "tour" and s.get("status") in ("unavailable", "limited") for s in sources
+    )
+
+
 def _research(data):
     """후보 장소를 찾고 코스를 짠다.
 
@@ -243,6 +256,8 @@ def _research(data):
         n = play_count(data)
         if n < MIN_PER_KIND:
             result.setdefault("reasons", []).insert(0, play_notice(data, n))
+    if tour_missing(intent_discovery):
+        result["source_notice"] = TOUR_MISSING_NOTICE
     if evidence:
         result["course_search"] = evidence
         if intent_discovery is not None:
@@ -468,6 +483,11 @@ def _finish(data, result, owner):
         for p in result["plans"]:
             if result.get("resource_notice"):
                 p["resource_notice"] = result["resource_notice"]
+            # 관광공사 장소가 하나라도 든 코스(받아 둔 목록에서 온 곳)에는 붙이지 않는다.
+            if result.get("source_notice") and not any(
+                place.get("public_source") == "tour" for place in p["places"]
+            ):
+                p["source_notice"] = result["source_notice"]
             p["verification"] = verification_summary(p)
     from .recommendation_summary import enrich
 

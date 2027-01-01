@@ -699,6 +699,9 @@ button.condition-chip:not(.is-area):not(:disabled):hover { border-color:var(--in
 button.condition-chip[aria-expanded="true"] { box-shadow:0 0 0 3px var(--night-ring); }
 .condition-print { display:none; }
 .condition-editor { flex:1 0 100%; order:10; max-width:640px; max-height:calc(100vh - var(--site-header-height,88px) - 120px); overflow:auto; padding:18px; border:0; border-radius:var(--radius-group); background:var(--bg-surface); box-shadow:0 0 0 .5px var(--border-strong),var(--shadow-float); }
+/* 2027-01-01 점검 QA-51: 창의 최대 폭(640px) 때문에 넓은 줄(1600px 이상)에서는 창이 칩과 같은 줄에 들어가 칩 칸을 0 가까이 눌렀다.
+   창이 열린 동안 창 앞에 폭 100%·높이 0 인 줄 나눔을 두어 창은 늘 칩 아래 줄에 연다(칩 줄의 폭은 그대로). */
+.results-bar:has(> .condition-editor:not([hidden]))::after { content:''; flex:0 0 100%; order:9; height:0; margin-top:-8px; }
 .condition-editor-title { margin:0 0 2px; font-size:19px; color:var(--ink-primary); }
 .condition-editor-hint { margin:0 0 12px; font-size:13px; }
 .condition-editor-row { display:grid; grid-template-columns:minmax(150px,1.4fr) repeat(2,minmax(100px,1fr)); gap:0 10px; }

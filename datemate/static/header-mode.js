@@ -37,7 +37,9 @@
     const tab = document.getElementById('nav-results');
     if (!tab) return;
     const count = typeof plans !== 'undefined' && Array.isArray(plans) ? plans.length : 0;
-    tab.classList.toggle('has-plans', count > 0);
+    // 탭을 닫았다 연 뒤에도 기억한 코스가 있으면(plan-progress.js PlanMemory, 2027-01-01 QA-49) 넓은 화면에서 메뉴를 보인다. 숫자 배지는 지금 받은 코스만.
+    const remembered = !count && typeof PlanMemory !== 'undefined' && Boolean(PlanMemory.saved());
+    tab.classList.toggle('has-plans', count > 0 || remembered);
     const badge = tab.querySelector('.nav-count');
     // 0 이면 숫자를 비운다 — 숨겨도 textContent 에 '0'이 남아 메뉴 이름을 읽는 곳(화면 읽기 대체 글·테스트)에 섞였다.
     if (badge) { badge.textContent = count ? String(count) : ''; badge.hidden = count === 0; }
@@ -158,9 +160,15 @@
   new MutationObserver(() => syncHeaderNav()).observe(body, { attributes: true, attributeFilter: ['class'] });
   window.syncHeaderNav();
   // '코스 결과'(휴대폰 하단 바): 만든 코스가 있으면 결과 화면으로, 없으면 조건 화면으로 옮기고 알린다. plans 는 app.js 의 전역 목록.
-  document.getElementById('nav-results')?.addEventListener('click', () => {
-    if (typeof plans !== 'undefined' && plans.length) { setTab(false); showPlannerPage(true); }
-    else { navigateHomeSection('#planner-section'); if (typeof toast === 'function') toast('아직 만든 코스가 없어요. 조건을 고르고 3가지 코스를 비교해 보세요.'); }
+  // 탭을 닫았다 열어 지금 코스가 없어도 기억한 코스가 있으면 그것을 다시 받는다(plan-progress.js reopenLastPlans, 2027-01-01 QA-49).
+  // 받지 못한 까닭이 통신 실패면 '없음' 문구 대신 따로 알린다(기록은 남는다).
+  document.getElementById('nav-results')?.addEventListener('click', async () => {
+    if (typeof plans !== 'undefined' && plans.length) { setTab(false); showPlannerPage(true); return; }
+    const result = typeof reopenLastPlans === 'function' ? await reopenLastPlans() : 'none';
+    syncResultsTab();
+    if (result === 'shown' || result === 'busy') return;
+    if (result === 'failed') { if (typeof toast === 'function') toast('지난 코스를 불러오지 못했어요. 연결을 확인하고 잠시 후 다시 눌러 주세요.'); return; }
+    navigateHomeSection('#planner-section'); if (typeof toast === 'function') toast('아직 만든 코스가 없어요. 조건을 고르고 3가지 코스를 비교해 보세요.');
   });
 
   // 3) 스크롤 상태(머리말 3)). 사용자가 직접 움직인 때(휠·터치 뒤 0.4초 안)만 아래 메뉴를 줄인다.

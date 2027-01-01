@@ -163,3 +163,28 @@ def test_shared_page_waits_for_a_sleeping_server(server):
         page.wait_for_selector('#server-wake', state='hidden')
         assert page.locator('#shared-status').inner_text() == '두 사람의 의견을 모아요.'
         assert '작은 전시실' in page.locator('#shared-places').inner_text()
+
+
+def test_missing_area_is_reported_before_waiting_for_the_server(server):
+    """2027-01-01 점검 QA-55: 서버가 쉬는 동안 지역 없이 추천을 누르면 '준비되면 바로 코스를 찾을게요'라고 한 뒤 몇 초 지나 '지역을 골라 주세요'가 나왔다.
+    지역·귀가지·시간 순서처럼 서버 없이 알 수 있는 것은 기다리기 전에 먼저 알린다."""
+    with browser_page(server) as (page, _):
+        statuses = hold(page, '**/api/status')
+        page.goto(server)
+        page.wait_for_selector('.simple-plan-form')
+        page.wait_for_selector('#server-wake:not([hidden])')
+        toast = 'document.querySelector("#toast").textContent'
+        # 지역을 고르지 않음.
+        page.locator('#submit-plan').click()
+        page.wait_for_function(f'{toast}.includes("데이트할 지역을")', timeout=3000)
+        assert '서버를 준비하고 있어요' not in page.evaluate(toast)
+        assert not page.locator('#submit-plan').is_disabled()
+        # 지역은 골랐지만 종료가 시작보다 이름: 시간 안내가 먼저.
+        # (서버가 쉬는 동안 동네 칩은 준비된 뒤에 적용되므로 출발지는 직접 넣는다.)
+        page.evaluate("applyArea('부산',{name:'부산 해운대역 지역 중심',lat:35.1631,lon:129.1635})")
+        page.evaluate("form.elements.start.value='18:00';form.elements.end.value='12:00'")
+        page.evaluate('document.querySelector("#toast").textContent=""')
+        page.locator('#submit-plan').click()
+        page.wait_for_function(f'{toast}.includes("종료 시간은 시작 시간보다 늦게")', timeout=3000)
+        assert len(statuses) <= 1
+        statuses[0].continue_() if statuses else None

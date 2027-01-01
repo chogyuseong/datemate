@@ -173,3 +173,19 @@ def test_toast_in_a_dialog_rises_above_the_on_screen_keyboard(audit_page):
     assert box['host'] == 'DIALOG' and box['shown'] and box['overlap'] == 0, box
     assert box['bottom'] <= 844 - 300 - 8, box
     assert not errors, errors
+
+
+def test_place_dialog_and_applied_conditions_use_plain_words(audit_page):
+    """2027-01-01 점검 QA-56: 장소 정보 창 맨 위의 '실제 장소 메타데이터 · 운영정보 확인 필요'·'메타데이터 원문'을 쉬운 말로,
+    찾는 중 화면의 '적용 조건'(FormState.summary)에서 빠진 띄어쓰기('120,000원 ·3곳')를 고친다."""
+    page, base, errors = audit_page
+    fake_media(page, base, photos=False)
+    open_place(page)
+    text = page.locator('#dialog-content').inner_text()
+    assert '메타데이터' not in text and '운영정보' not in text, text
+    assert page.locator('#dialog .place-head .tag').first.inner_text() == '실제 장소 · 영업 정보는 확인이 필요해요'
+    source = page.locator('#dialog-content').get_by_role('link', name='자료 출처 보기', exact=False)
+    assert source.count() == 1 and source.get_attribute('href') == PLACE['source']
+    summary = page.evaluate("FormState.summary({visit_date:'2027-01-02',start:'11:00',end:'19:00',people:2,budget:120000,count:3,transport:'transit'})")
+    assert summary == '2027-01-02 · 11:00–19:00 · 2명 · 120,000원 · 3곳 · 대중교통', summary
+    assert not errors, errors

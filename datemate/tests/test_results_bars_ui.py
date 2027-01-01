@@ -120,3 +120,87 @@ def test_rail_budget_card_sits_right_under_the_map(audit_page):
     page.wait_for_function("""(()=>{const s=document.querySelector('#plan-map-rail .plan-rail-summary');
       return s&&s.previousElementSibling?.matches('.naver-plan-map')})()""")
     assert page.locator('#plan-map-rail .plan-rail-summary').count() == 1
+
+
+# 2027-01-01 점검 QA-48: 예산 사용률 옆 '미확인 8항목 제외'가 가격이 아닌 것(영업시간·휴무·예약 여부, app/planner.py)까지 셌다.
+# 비용 칸은 금액을 모르는 것(가격·주차비·교통 또는 대여 비용·통행료)만 세고, 여섯 자리가 한 계산(unknownCosts)을 쓴다. 예산 계산 자체는 그대로다.
+COST_VIEWS = """()=>{
+  const p=selected;
+  renderResults();renderDetail();
+  const text=s=>[...document.querySelectorAll(s)].map(e=>e.innerText).join(' | ');
+  return {kpi:text('#results .results-kpis .kpi-value'),tab:text('.plan-option-tabs [aria-pressed=true] .option-facts'),
+          card:text('#results .plan-card'),rail:text('.plan-rail-summary .rail-stat[data-stat=budget] dt'),
+          known:knownBudget(p),costs:typeof unknownCosts==='function'?unknownCosts(p):null,
+          compare:courseComparisonNotes([Object.assign({},plans[0],{unknown:[]}),p]).join(' '),
+          exec:executionSummary(p).innerText,
+          detail:text('#plan-detail')};
+}"""
+
+
+def set_unknown(page, unknown, assumed=0):
+    page.evaluate("""([unknown,assumed])=>{const p=selected;p.unknown=unknown;
+      p.costs=p.costs.map((row,i)=>i<assumed?Object.assign({},row,{amount:row.amount||[0,20000],status:'estimated',price_kind:'planning_assumption'}):
+        Object.assign({},row,{price_kind:row.price_kind==='planning_assumption'?undefined:row.price_kind}));
+      if(p.decision_summary){p.decision_summary.unknown_prices=0;p.decision_summary.assumed_prices=assumed;}}""", [unknown, assumed])
+
+
+def test_budget_views_count_only_unknown_costs_not_opening_hours(audit_page):
+    page, base, errors = audit_page
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    generate(page)
+    wait_for_selected_detail(page)
+    names = page.evaluate('selected.places.map(p=>p.name)')
+    # 영업시간·휴무·예약 여부만 모르는 코스(점검 화면: '미확인 8항목 제외'인데 가격 미확인 0항목).
+    set_unknown(page, [f'{n} {kind}' for n in names for kind in ('영업시간', '휴무', '예약 여부')], assumed=2)
+    views = page.evaluate(COST_VIEWS)
+    assert '미확인' not in views['kpi'] and '가정 가격 2곳 포함' in views['kpi'], views['kpi']
+    assert views['costs'] == [] and views['known'] is not None
+    assert '미확인' not in views['tab'] and '미확인' not in views['rail'], views
+    assert '비용 미확인' not in views['card'] and '확인한 항목의 예상 비용' not in views['card']
+    assert '미확인 비용' not in views['compare'] and '추가 확인 비용 있음' not in views['exec'] and '합계에서 빠진 항목' not in views['detail']
+    # 금액을 모르는 것(가격·주차비)이 있으면 그것만 센다.
+    set_unknown(page, [f'{names[0]} 영업시간', f'{names[0]} 가격', f'{names[1]} 주차비', '통행료'])
+    views = page.evaluate(COST_VIEWS)
+    assert views['costs'] == [f'{names[0]} 가격', f'{names[1]} 주차비', '통행료'] and views['known'] is None
+    assert '미확인 3항목 제외' in views['kpi'] and '가정 가격' not in views['kpi'], views['kpi']
+    assert '미확인 3항목 제외' in views['rail'] and '비용 미확인 3' in views['tab'] and '비용 미확인 3항목' in views['card'], views
+    assert '미확인 비용이 있어 빠진 금액이 있어요' in views['compare'] and '추가 확인 비용 있음' in views['exec']
+    assert '영업시간' not in views['detail'].split('합계에서 빠진 항목')[1].split('0원으로')[0]
+
+
+# 2027-01-01 점검 QA-51: 1920px 에서 '예산' 칩을 누르면 고치는 창(최대 640px)이 칩과 같은 줄에 들어가 칩 칸(flex 1 1 0)을 0 가까이 눌렀다
+# (지역·날짜·인원 칩이 안 보임). 모든 너비에서 창은 칩 아래 줄에 열리고, 칩은 창을 열기 전과 같은 자리·같은 폭으로 보인다.
+CHIPS = """()=>{const meta=document.querySelector('#results-meta').getBoundingClientRect();
+  return {meta:{left:meta.left,right:meta.right,bottom:meta.bottom,width:meta.width},
+          chips:[...document.querySelectorAll('#results-meta > button.condition-chip')].map(b=>{const r=b.getBoundingClientRect();
+            return {text:b.innerText,left:r.left,right:r.right,width:r.width,visible:Math.max(0,Math.min(r.right,meta.right)-Math.max(r.left,meta.left))};})};}"""
+
+
+@pytest.mark.parametrize('width', [1920, 1600, 1400, 1366, 768, 500, 390, 375])
+def test_condition_editor_opens_below_the_chips_at_every_width(audit_page, width):
+    page, base, errors = audit_page
+    page.set_viewport_size({'width': width, 'height': 900})
+    generate(page)
+    wait_for_selected_detail(page)
+    before = page.evaluate(CHIPS)
+    assert len(before['chips']) >= 4, before
+    budget = page.locator('#results-meta button.condition-chip', has_text='예산').first
+    budget.click()
+    page.wait_for_selector('#condition-editor:not([hidden])')
+    page.wait_for_timeout(150)
+    after = page.evaluate(CHIPS)
+    editor = page.evaluate("(()=>{const r=document.querySelector('#condition-editor').getBoundingClientRect();return {top:r.top,width:r.width}})()")
+    assert editor['top'] >= after['meta']['bottom'] - 1, (width, after['meta'], editor)
+    # 칩 줄은 창을 열기 전과 같은 폭이고, 칩마다 열기 전에 보이던 만큼 그대로 보인다.
+    assert abs(after['meta']['width'] - before['meta']['width']) <= 2, (width, before['meta'], after['meta'])
+    # 칩이 줄에 다 들어가던 폭이면 모든 칩이 그대로 온전히 보인다. 넘치던 폭(휴대폰의 옆으로 넘기는 칩 줄)은 누른 칩이 온전히 보이게
+    # 줄을 넘긴다(condition-edit.js, 2026-12-29 F7) — 그때도 칩 줄 폭은 그대로라 옆으로 넘겨 다른 칩을 볼 수 있다.
+    fitted = all(chip['visible'] >= chip['width'] - 1 for chip in before['chips'])
+    if fitted:
+        assert all(chip['visible'] >= chip['width'] - 1 for chip in after['chips']), (width, after)
+    pressed = next(chip for chip in after['chips'] if '예산' in chip['text'])
+    assert pressed['visible'] >= pressed['width'] - 1, (width, pressed)
+    assert sum(chip['visible'] > 0 for chip in after['chips']) >= (4 if width >= 1366 else 2), (width, after)
+    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth')
+    page.keyboard.press('Escape')
+    page.wait_for_selector('#condition-editor', state='hidden')

@@ -111,6 +111,8 @@
 .festival-demo-note { padding:8px 12px; background:var(--platform); color:var(--ink); border-radius:var(--radius-md); }
 #festival-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr)); gap:1rem; margin-top:1rem; }
 #festival-more { margin-top:1rem; }
+/* 축제 자료를 받지 못했을 때만 보이는 '다시 불러오기'(festivals.js failed, 2027-01-01 QA-46). 격자 한 칸을 다 채우지 않는다. */
+#festival-results > .festival-retry { justify-self:start; min-height:44px; }
 .festival-card { display:grid; gap:.35rem; min-width:0; padding:1rem; overflow-wrap:anywhere; border:1px solid var(--line); border-radius:var(--radius-lg); background:#fff; box-shadow:none; }
 .festival-card>.tag { justify-self:start; }
 .festival-card>button { justify-self:start; max-width:100%; white-space:normal; }
