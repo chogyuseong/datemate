@@ -5,7 +5,7 @@
 필요한 것만 순서대로 적은 것입니다. 기능 소개는 README.md, 상세 설정은 datemate/README.md 를 보세요.
 
 
-★ 지금 상태 (2026-12-31 기준)
+★ 지금 상태 (2027-01-01 기준)
 ----------------------------------------------------------------------
 main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니다(관리자 포함). 모든 변경은 브랜치 → PR → CI 5개
   (container·python-audit·security·test (sqlite)·test (postgres)) 성공 → 병합입니다. 브랜치가 main 최신이어야 병합됩니다.
@@ -21,8 +21,8 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
     - 375px: 첫 화면 제목 32.25px, 강릉 카드·칩 새 문구, 귀가지 칸은 토글을 켜야 보임.
   · 되돌리는 법: npx wrangler rollback 0c0c4b04(118차).
 
-다음에 이어서 할 일(2026-12-31 141차 배포 뒤, Windows):
-  운영 = 141차(아래), main 과 운영의 앱 코드 같음. 급한 할 일 없음. 다음 운영 근거 재확인은 2027-01-20 쯤 시작(2027-01-27 만료). 짧은 요약은 저장소 맨 위 배포-이어하기.txt.
+다음에 이어서 할 일(2027-01-01 142차 배포 뒤, Windows):
+  운영 = 142차(아래), main 과 운영의 앱 코드 같음. 급한 할 일 없음. 다음 운영 근거 재확인은 2027-01-20 쯤 시작(2027-01-27 만료). 짧은 요약은 저장소 맨 위 배포-이어하기.txt.
   새로 남은 것: ㉠ production-status.yml 이 실제로 돌았는지 Actions 에서 확인(2026-12-25 18:27 까지 실행 기록 없음. 예정 시각은 한국 03·09·15·21시 17분).
      ㉡ Copilot 설정의 Neon 전체 권한 API 키를 안 쓰면 폐기. ㉢ (급하지 않음) 검색 도중 새로고침하면 첫 화면 → 결과 화면으로 바뀌며 한 번 밀림
      (390px 0.36, 1440px 0.16, 전부터 있던 것). 고치려면 head 에 렌더를 막는 외부 스크립트가 필요해 첫 방문마다 요청이 하나 늘어남.
@@ -53,6 +53,24 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
   배포 주의: wrangler deploy 전에 Docker Desktop 이 켜져 있어야 함(`open -a Docker` 뒤 `docker info`). 120차도 첫 시도는 Docker 꺼짐으로 실패.
   CI 주의: 화면 소스(주석 포함)에 새 한글 글자를 쓰면 test_core_fonts 의 core 글꼴 검사에 걸린다(PR #3 에서 '꺾' 하나로 실패).
     새 글자를 꼭 써야 하면 python scripts/build_core_fonts.py 로 woff2·line.css 를 다시 만들어 함께 커밋.
+
+142번째 배포(2027-01-01 14:55 Windows, main e9dc4cb = PR #55 병합, Version 7432042e-e68e-4d3e-91d8-15b429d5a1e7):
+  · 바뀐 것(1월 1일 점검 QA-46~56, 11건). DB 구조·추천 계산 변경 없음.
+    - QA-46: 관광공사가 HTTP 200 으로 보낸 오류도 실패로 셈(app/tour_places.py observed_failure). 로그 한 줄 'tour_api_failed op status kind code name'(키·주소·원문 없음).
+      자료 없이 짠 코스에 안내(source_notice), 축제 칸에 '다시 불러오기'(누를 때만 다시 부름).
+    - QA-47: 지도 검색어가 17개 시·도 모두 '지역 + 시·군·구 + 이름'(static/app.js addressStart·addressArea).
+    - QA-48: 비용의 '미확인'은 금액을 모르는 항목만(static/plan-results.js unknownCosts 한 곳에서 계산).
+    - QA-49: '추천 결과'를 누르면 24시간 안에 본 코스를 다시 엶(PlanMemory, localStorage 에 코스 번호·시각만). 12-25 의 PlanRestore 결정은 그대로.
+    - QA-50: '지난번처럼 추천'은 단추에 적힌 조건만. 적어 둔 글은 되돌리기 단추.
+    - QA-51 조건 창 줄, QA-52 사진 제목, QA-53 둘러보기 제목(원인은 section-indicator 줄이 덮은 것), QA-54 시·도 안내·위치, QA-55 지역 먼저 확인, QA-56 문구.
+  · 배포 도구: ws 취약점 4건 공개로 security 검사가 실패 → package.json overrides 로 ws 8.23.4. wrangler 최신(4.177.0)도 아직 8.23.1 을 씀.
+  · 테스트: 첫 화면 JS 상한 365,000 → 372,000(실제 371,307, LF 기준). PR 검사 17개 통과, test:security 27 통과.
+    푸시 전 Linux 전체는 컴퓨터 메모리 부족으로 멈춤 → 바꾼 테스트 파일 12개만 Linux 에서 197 통과, 전체는 CI 로 확인.
+  · 운영 확인(14:57, 390·1440px, Edge): 새 묶음(index.js?v=6fe7381189ef), 지도 검색어 5개 지역, 지역 없이 누르면 바로 안내, 둘러보기 제목 안 가려짐, 페이지 오류 0, 가로 넘침 0.
+    코스는 만들지 않음. 실제 휴대폰은 보지 않음.
+  · 관광공사 자료: 서울 둘러보기 0곳. 운영 로그 2건 모두 status=200 kind=temporary code=04 name=HTTP_ERROR(한도 22·만료 31 아님). 관광공사 쪽 장애로 추정.
+  · 컨테이너 로그 보는 법(확인됨): Cloudflare Workers Logs 에서 dataset 'containers', 'tour_api_failed' 로 찾기.
+  · 되돌리는 법: npx wrangler rollback 3a9f8b89-e8a7-4b37-86c7-1c73aad1675e(141차).
 
 141번째 배포(2026-12-31 00:02 Windows, main 5858ff3 = PR #53 병합, Version 3a9f8b89-e8a7-4b37-86c7-1c73aad1675e):
   · 바뀐 것: '지난번처럼 추천' 안내 글. 저장된 시작 시각이 지났으면 내일로 추천하는데 글은 늘 오늘이라고 했음. static/simple-form.js 한 줄. 동작·추천 계산·API·DB 변경 없음.
